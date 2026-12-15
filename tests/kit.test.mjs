@@ -7,9 +7,9 @@ test('The legacy load keeps all owned tools and the new game purchases each one 
  assert.equal(kitEntry(s,'water').level,4);
  assert(Object.keys(KIT_TOOLS).every(id=>hasTool(s,id)));assert(!s.kit.auto);
  const fresh=newGame();loadKit(fresh);
- assert(Object.keys(KIT_TOOLS).every(id=>!hasTool(fresh,id)));
- const sum=Object.values(KIT_TOOLS).reduce((a,v)=>a+v.price,0);assert(sum<=fresh.money);
- for(const id of Object.keys(KIT_TOOLS)){assert(buyKitTool(fresh,id).ok);assert(!buyKitTool(fresh,id).ok);}
+ assert.deepEqual(Object.keys(KIT_TOOLS).filter(id=>hasTool(fresh,id)),['clear','pickaxe']);
+ const sum=Object.values(KIT_TOOLS).reduce((a,v)=>a+(hasTool(fresh,v.id)?0:v.price),0);assert(sum<=fresh.money);
+ for(const id of Object.keys(KIT_TOOLS)){if(!hasTool(fresh,id))assert(buyKitTool(fresh,id).ok);assert(!buyKitTool(fresh,id).ok);}
  assert.equal(fresh.money,180-sum);
 });
 test('Named seeds and manually arranged slots survive reload, empty seed packets do not substitute',()=>{

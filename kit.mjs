@@ -1,13 +1,13 @@
 /** Mochila y cinturón persistentes de Valle del Alisio. No depende del DOM. */
-import {CROPS, ITEMS, itemCount} from './engine.mjs';
+import {CROPS, ITEMS, ORCHARD, itemCount, toolProfile, SEASONS} from './engine.mjs';
 
-export const KIT_VERSION=1;
+export const KIT_VERSION=2;
 export const BELT_SIZE=9;
 export const KIT_TOOLS=Object.freeze({
- clear:{id:'clear',name:'Hacha',price:22,shop:'upgrade',vendor:'Herrería de Maia',desc:'Limpia ramas, hierba y piedras pequeñas.'},
+ clear:{id:'clear',name:'Hacha de mano',price:22,shop:'upgrade',vendor:'Herrería de Maia',desc:'Corta ramas y troncos por golpes. Mejora el filo en la herrería.'},
  hoe:{id:'hoe',name:'Azada',price:24,shop:'upgrade',vendor:'Herrería de Maia',desc:'Abre surcos en suelo limpio.'},
  water:{id:'water',name:'Regadera',price:25,shop:'shop',vendor:'La Alacena',desc:'Riega tus cultivos para que crezcan.'},
- pickaxe:{id:'pickaxe',name:'Pico',price:34,shop:'upgrade',vendor:'Herrería de Maia',desc:'Rompe vetas y rocas en la mina.'},
+ pickaxe:{id:'pickaxe',name:'Pico corto',price:34,shop:'upgrade',vendor:'Herrería de Maia',desc:'Rompe vetas y rocas en la mina.'},
  sword:{id:'sword',name:'Espada',price:34,shop:'upgrade',vendor:'Herrería de Maia',desc:'Defiéndete de las criaturas de las cuevas.'},
  rod:{id:'rod',name:'Caña de pescar',price:26,shop:'shop',vendor:'La Alacena',desc:'Lanza la línea desde un punto de pesca.'}
 });
@@ -25,7 +25,7 @@ const error=(reason,message)=>({ok:false,reason,message});
 export const hasTool=(s,id)=>own(KIT_TOOLS,id)&&s.kit?.owned?.[id]===true;
 function isAssignable(s,key){
  if(own(KIT_TOOLS,key))return hasTool(s,key);
- return own(KIT_HELPERS,key)||own(CROPS,key)||key==='fertilizer'||(own(ITEMS,key)&&ITEMS[key].kind==='decoration');
+ return own(KIT_HELPERS,key)||own(CROPS,key)||own(ORCHARD,key)||key==='fertilizer'||(own(ITEMS,key)&&ITEMS[key].kind==='decoration');
 }
 function cleanBelt(s,raw){
  const seen=new Set(),a=Array(BELT_SIZE).fill(null);
@@ -37,9 +37,10 @@ function cleanBelt(s,raw){
 }
 export function loadKit(s,rawSave=null){
  const raw=plain(rawSave?.kit)?rawSave.kit:null,old=plain(rawSave)&&!raw;
- const owned=Object.fromEntries(Object.keys(KIT_TOOLS).map(id=>[id,old||(raw?.owned?.[id]===true)||(Array.isArray(raw?.owned)&&raw.owned.includes(id))]));
+ const starter=id=>id==='clear'||id==='pickaxe';
+ const owned=Object.fromEntries(Object.keys(KIT_TOOLS).map(id=>[id,old||((!raw||raw.version<KIT_VERSION)&&starter(id))||(raw?.owned?.[id]===true)||(Array.isArray(raw?.owned)&&raw.owned.includes(id))]));
  s.kit={version:KIT_VERSION,owned,belt:[],active:-1,auto:false,equipped:null};
- const fallback=old?legacy:['seed_turnip','seed_bean',null,null,'harvest'];
+ const fallback=old?legacy:['seed_turnip','seed_bean','clear','pickaxe','harvest'];
  s.kit.belt=cleanBelt(s,Array.isArray(raw?.belt)?raw.belt:fallback);
  const active=raw?.active;
  if(indexOK(active)&&s.kit.belt[active]&&kitEntry(s,s.kit.belt[active])?.usable)s.kit.active=active;
@@ -52,12 +53,15 @@ export function loadKit(s,rawSave=null){
 export function kitEntry(s,key){
  if(own(KIT_TOOLS,key)){
   const spec=KIT_TOOLS[key],owned=hasTool(s,key);
-  return {...spec,key,kind:'tool',action:key,count:owned?1:0,level:owned?(s.tools?.[key]||1):0,owned,usable:owned,assignable:owned};
+  const p=owned&&['clear','pickaxe'].includes(key)?toolProfile(s,key):null;
+  return {...spec,...(p?{name:p.name,desc:spec.desc+' '+p.power+' de fuerza · '+p.energy+' de energía.'}:null),key,kind:'tool',action:key,count:owned?1:0,level:owned?(s.tools?.[key]||1):0,owned,usable:owned,assignable:owned};
  }
  if(own(KIT_HELPERS,key))return {...KIT_HELPERS[key],key,kind:'helper',action:key,count:1,owned:true,usable:true,assignable:true};
  if(!own(ITEMS,key))return null;
  const item=ITEMS[key],count=countOf(s,key),crop=own(CROPS,key)?CROPS[key]:null;
  if(crop)return {...item,key,kind:'seed',shortName:crop.name,action:'plant',seed:key,count,owned:count>0,usable:count>0,assignable:true,crop,inSeason:crop.seasons.includes(s.season)};
+ const tree=ORCHARD[key];
+ if(tree)return {...item,key,kind:'sapling',shortName:tree.name,action:'plantTree',decor:key,count,owned:count>0,usable:count>0,assignable:true,note:tree.days+' días sin riego · Cosecha en '+(SEASONS.find(q=>q.id===tree.season)?.name||tree.season).toLowerCase()+'.'};
  if(item.kind==='decoration'||key==='fertilizer')return {...item,key,action:'build',decor:key,count,owned:count>0,usable:count>0,assignable:true};
  return {...item,key,count,owned:count>0,usable:false,assignable:false,edible:EDIBLE_ITEMS.includes(key)};
 }

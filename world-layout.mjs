@@ -5,7 +5,7 @@ export const OVERWORLD_IDS=Object.freeze(['farm','town','river','ridge','beach']
 export const ORIGINS=Object.freeze(Object.fromEntries(Object.entries({
  farm:[0,0],town:[40,-1],river:[16,36],ridge:[86,-1],beach:[56,37]
 }).map(([id,[x,y]])=>[id,Object.freeze({x,y})])));
-export const WORLD_BOUNDS=Object.freeze({minX:-5,minY:-9,maxX:131,maxY:70,width:136,height:79});
+export const WORLD_BOUNDS=Object.freeze({minX:-5,minY:-4,maxX:131,maxY:70,width:136,height:74});
 export const isOverworld=map=>Object.hasOwn(ORIGINS,typeof map==='string'?map:map?.id);
 export function toWorld(map,x,y){
  const o=ORIGINS[typeof map==='string'?map:map?.id];
@@ -14,9 +14,7 @@ export function toWorld(map,x,y){
 const LINKS=Object.freeze([
  {id:'finca-villa',from:'farm',to:'town',label:'Camino de la Villa',points:[[39,11],[40,11]]},
  {id:'finca-ribera',from:'farm',to:'river',label:'Senda de los Frutales',points:[[26,29],[26,36]]},
- {id:'villa-ribera',from:'town',to:'river',label:'Camino de la Acequia',points:[[60,28],[60,33],[20,33],[20,36]]},
  {id:'villa-sierra',from:'town',to:'ridge',label:'Senda de la Cantera',points:[[79,12],[86,12]]},
- {id:'villa-sierra-norte',from:'town',to:'ridge',label:'Vuelta del Alto',points:[[68,-1],[68,-5],[83,-5],[83,31],[94,31],[94,28]]},
  {id:'ribera-playa',from:'river',to:'beach',label:'Camino de los Veleros',points:[[55,53],[56,53]]},
 ]);
 export const ATLAS_LINKS=LINKS;

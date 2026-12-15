@@ -82,7 +82,7 @@ test('La escena del primer corazón se guarda y las patas consumen su ración',(
 
 test('Rebrote de árboles y semilla perenne del segundo año',()=>{
  const s=E.newGame()
- assert(E.fell(s,3,5).ok)
+ for(let i=0;i<4;i++){const hit=E.fell(s,3,5);assert(hit.ok);assert.equal(hit.gone,i===3);}
  assert(E.felled(E.loadGame(s),3,5))
  Object.assign(s.inventory,{gem:1,flour:2})
  assert(!E.exchange(s).ok)

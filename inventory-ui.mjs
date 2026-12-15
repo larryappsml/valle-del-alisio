@@ -25,6 +25,7 @@ const grown=id=>palette[id];
 function pictogram(e){
  if(!e)return '<path fill="#a78b6e" d="M10 7h4v4h4v2h-4v4h-4v-4H6v-2h4z"/>';
  if(e.kind==='tool'||e.kind==='helper')return toolEmblems[e.key]||panelEmblems.bag;
+ if(e.kind==='sapling')return packet('#9fbe73','#477e57');
  if(e.kind==='seed')return packet(...(palette[e.crop.harvest]||['#baca8e','#688865']));
  if(fish.has(e.key)||e.kind==='fish')return panelEmblems.fish;
  if(food.has(e.key)||e.edible&&e.kind!=='crop')return bread;
@@ -44,6 +45,7 @@ const countBadge=e=>e&&e.kind!=='tool'&&e.kind!=='helper'&&!e.empty;
 const label=e=>e?.shortName||e?.name||'Vacía';
 const locked=e=>e?.kind==='tool'&&!e.owned;
 function itemHint(e){
+ if(e.kind==='sapling')return e.note;
  if(e.kind==='seed')return e.crop.days+' días con riego · '+e.crop.seasons.map(x=>SEASONS.find(a=>a.id===x)?.name).filter(Boolean).join(' / ');
  if(locked(e))return e.price+' soles · '+e.vendor;
  if(e.kind==='tool')return 'Nivel '+e.level+' · '+e.desc;
@@ -112,7 +114,7 @@ function allInventory(s,tab){
  }
  return Object.keys(ITEMS).flatMap(k=>{
   const e=kitEntry(s,k);
-  return e?.count>0&&((tab==='seeds')===(e.kind==='seed'))?[e]:[];
+  return e?.count>0&&((tab==='seeds')===(['seed','sapling'].includes(e.kind)))?[e]:[];
  }).sort((a,b)=>a.name.localeCompare(b.name,'es'));
 }
 const tabs=[['gear','Equipo'],['seeds','Semillas'],['goods','Despensa']];
@@ -126,7 +128,7 @@ export function renderInventory(root,s,callbacks={}){
  const rerender=()=>renderInventory(root,s,callbacks);
  const changed=(slot,key,msg)=>{
   if(Number.isInteger(slot))ui.slot=slot;
-  if(key){ui.chosen=key;const e=kitEntry(s,key);ui.tab=e?.kind==='seed'?'seeds':e?.kind==='tool'||e?.kind==='helper'?'gear':'goods';}
+  if(key){ui.chosen=key;const e=kitEntry(s,key);ui.tab=['seed','sapling'].includes(e?.kind)?'seeds':e?.kind==='tool'||e?.kind==='helper'?'gear':'goods';}
   ui.note=msg||'Cinturón guardado.';
   callbacks.onChange?.(s.kit);
  };
@@ -165,7 +167,7 @@ export function renderInventory(root,s,callbacks={}){
   b.dataset.item=e.key;b.dataset.kind=e.kind;b.title=itemHint(e);
   b.setAttribute('aria-pressed',String(e.key===ui.chosen));
   b.setAttribute('aria-label',e.name+(countBadge(e)?', '+e.count+' disponibles':locked(e)?', sin comprar':''));
-  b.append(icon(e),$('strong',label(e)), $('small',locked(e)?e.price+' soles':e.kind==='seed'?'Semillas':e.kind==='tool'?'Nivel '+e.level:e.kind==='helper'?(e.key==='auto'?'Opcional':'Gratis'):'Existencias'));
+  b.append(icon(e),$('strong',label(e)), $('small',locked(e)?e.price+' soles':e.kind==='seed'?'Semillas':e.kind==='sapling'?'Frutal':e.kind==='tool'?'Nivel '+e.level:e.kind==='helper'?(e.key==='auto'?'Opcional':'Gratis'):'Existencias'));
   putCount(b,e);
   if(e.assignable&&e.usable){b.draggable=true;b.addEventListener('dragstart',ev=>transfer(ev,e.key,null));}
   b.addEventListener('click',()=>{
@@ -202,7 +204,7 @@ export function renderInventory(root,s,callbacks={}){
    actions.append(selection,assign);
   }
   if(entry.usable&&entry.action&&callbacks.onEquip){
-   const b=button(entry.action==='build'?(entry.key==='fertilizer'?'Abonar':'Colocar'):entry.key==='auto'?'Activar Auto':'Equipar','kit-secondary');
+   const b=button(entry.action==='plantTree'?'Plantar':entry.action==='build'?(entry.key==='fertilizer'?'Abonar':'Colocar'):entry.key==='auto'?'Activar Auto':'Equipar','kit-secondary');
    b.addEventListener('click',()=>{
     const r=equipKitItem(s,entry.key);
     if(r.ok)callbacks.onEquip(r);

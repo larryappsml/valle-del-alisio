@@ -1,7 +1,7 @@
 
 /** Hand-authored 40×30 tile districts for Valle del Alisio. Positions are tile coordinates. */
 export const GROUND_SIZE=32;
-export const SPAWN=Object.freeze({map:'farm',x:10,y:9});
+export const SPAWN=Object.freeze({map:'farm',x:17,y:9});
 export const BRIDGE=Object.freeze({map:'river',x:19,y:15,cost:{wood:18,stone:10}});
 const W=40,H=30;
 function map(id,name,spawn={x:20,y:15}){
@@ -36,7 +36,9 @@ function actor(m,npc,x,y,label){
  obj(m,'npc',x,y,{id:npc,npc,action:'talk',label});
 }
 function spot(m,x,y,id,label){
- obj(m,'sign',x,y,{id:'fish_'+id,action:'fish',spot:id,label});
+ const kind=id==='lake'?'fishBank':id==='sea'&&y>=23?'fishRock':'fishDock';
+ const facing=m.id==='river'&&x>=24?'left':m.id==='beach'&&kind==='fishDock'?'up':'right';
+ obj(m,kind,x,y,{id:'fish_'+id,spot:id,label,opts:{facing}});
 }
 function connect(m,x,y,to,tx,ty,label){
  const e={id:m.id+'_'+to,x,y,to,tx,ty,label,action:'travel'};
@@ -57,22 +59,36 @@ function woods(m,n,seed,allow){
   obj(m,kind,x,y,{solid:kind==='pine'||kind==='tree',opts:{seed:i+seed,size:i%11===0?1.18:1}});
  }
 }
-const farm=map('farm','Finca del Alisio',{x:10,y:9});hedge(farm);
-ellipse(farm,'darkGrass',7,8,7,5);ellipse(farm,'darkGrass',21,22,10,5);
-rect(farm,'grass',6,10,16,11);ellipse(farm,'grass',14,8,11,5);
-path(farm,[[7,7],[13,7],[14,9],[26,9],[32,11],[39,11]],2);
-path(farm,[[29,10],[28,15],[26,18],[26,24],[26,29]],2);
+const farm=map('farm','Finca del Alisio',{x:17,y:9});hedge(farm);
+// Courtyard between stone and wood: the clear opens diagonally toward the south-west.
+ellipse(farm,'darkGrass',4,15,7,13);ellipse(farm,'darkGrass',7,26,10,5);
+ellipse(farm,'darkGrass',33,6,9,7);ellipse(farm,'darkGrass',35,26,8,7);
+ellipse(farm,'darkGrass',26,5,6,5);ellipse(farm,'grass',15,11,13,8);
+ellipse(farm,'grass',17,20,12,8);ellipse(farm,'grass',27,18,8,8);
+ellipse(farm,'sand',17,7,6,3);ellipse(farm,'stone',17,7,4,2);
+path(farm,[[17,7],[17,8],[17,9],[20,9],[23,9],[26,10],[30,11],[39,11]],2);
+path(farm,[[28,11],[29,14],[29,17],[28,20],[27,23],[27,25],[26,27],[26,29]],2);
+path(farm,[[17,9],[15,9],[12,8],[9,8],[6,9],[4,9]],1);
 ellipse(farm,'sand',33,21,5,4);ellipse(farm,'water',33,21,4,3);
-building(farm,'farmhouse',9,6,3,2,'Entrar en casa','home');
-obj(farm,'chest',13,8,{action:'shipping',id:'shipping',label:'Cajón de envíos'});
-obj(farm,'sign',6,9,{action:'quests',label:'Tablón de encargos'});
-for(const x of [5,6,7,8,11,12])obj(farm,'fence',x,7,{solid:x<7});
-for(const y of [11,12,13,16,17,18,19])obj(farm,'fence',5,y,{solid:true,opts:{dir:'down'}});
-scatter(farm,'tree',[[3,5],[5,4],[12,3],[16,5],[22,5],[27,8],[28,19],[32,17],[36,16],[4,21],[8,24]],true);
-scatter(farm,'bush',[[8,7],[11,7],[17,7],[21,8],[30,18],[34,25],[28,23],[6,22]]);
-scatter(farm,'flower',[[7,8],[15,8],[17,8],[24,8],[20,21],[7,21],[34,17],[36,24],[31,22],[23,14],[23,16],[3,12]]);
+building(farm,'farmhouse',17,6,3,2,'Entrar en casa','home');
+farm.objects.at(-1).id='farm_farmhouse_9_6';
+obj(farm,'chest',15,8,{action:'shipping',id:'shipping',label:'Cajón de envíos'});
+obj(farm,'sign',19,9,{action:'quests',id:'farm_sign_6_9',label:'Tablón de encargos'});
+for(const x of [11,12,13,21,22,23])obj(farm,'fence',x,7,{opts:{seed:x*21}});
+for(const y of [11,12,15,16,19,20])obj(farm,'fence',5,y,{opts:{dir:'down'}});
+const farmSigns=[
+ {id:'farm-sign-yard',x:12,y:9,label:'Patio y molino',notice:'Al norte quedan la casa, el pozo y el molino. Las tierras de labor se abren al sur.'},
+ {id:'farm-sign-town',x:30,y:10,label:'Villa de la Sal →',notice:'Sigue el camino hacia levante para llegar a la plaza de la Villa de la Sal.'},
+ {id:'farm-sign-river',x:25,y:25,label:'↓ Ribera de los Álamos',notice:'La senda baja hacia el río. Rodea el estanque por el lado del sendero.'}
+];
+for(const {x,y,id,label,notice} of farmSigns)obj(farm,'sign',x,y,{id,label,notice,action:'notice',opts:{signpost:true}});
+// Wild trunks are pale oak and dark stone pine; orchard fruit is never placed by the map.
+const grove=[['tree',3,5],['pine',5,4],['tree',8,3],['pine',12,3],['tree',10,5],['tree',4,11],['pine',3,13],['tree',4,16],['tree',3,18],['pine',5,20],['tree',4,22],['pine',3,25],['tree',6,26],['pine',8,27],['tree',10,25],['tree',12,27],['pine',15,27],['tree',19,27],['tree',22,26],['pine',22,23],['tree',24,23],['tree',27,21],['pine',35,25],['tree',37,24],['tree',37,18],['pine',36,15],['tree',34,16],['pine',33,8],['tree',34,6],['pine',36,5],['tree',32,3],['pine',29,5],['tree',30,7],['tree',26,7],['pine',26,3],['tree',23,3],['tree',20,3]];
+for(const [kind,x,y] of grove)obj(farm,kind,x,y,{solid:true,opts:{seed:x*41+y*103,wildTree:true,fruit:false,scale:1+(x%3)*.07}});
+for(const [x,y,size] of [[4,7,1.3],[3,15,1.4],[5,23,1.6],[7,26,1.4],[13,26,1.45],[22,25,1.65],[25,23,1.40],[36,25,1.45],[37,16,1.3],[33,7,1.6],[30,4,1.5],[27,6,1.5],[12,4,1.35]]){
+ obj(farm,'rock',x,y,{solid:true,opts:{seed:x*21+y*37,size,resource:'rock'}});
+}
 scatter(farm,'bench',[[30,19],[30,20]]);
-woods(farm,90,4,(x,y)=>x>28&&y<8||y>23&&x<25||x<5&&y>9);
 connect(farm,39,11,'town',1,12,'Villa de la Sal');
 connect(farm,26,29,'river',10,1,'Ribera de los Álamos');
 
@@ -99,8 +115,6 @@ scatter(town,'tree',[[3,8],[7,7],[9,9],[26,8],[29,8],[31,10],[3,20],[8,22],[27,2
 scatter(town,'bush',[[8,9],[13,9],[15,9],[22,9],[24,9],[27,12],[30,11],[34,12],[28,20]]);
 woods(town,120,7,(x,y)=>y<6||y>24||x>33&&y>16||x<8&&y>16);
 connect(town,0,12,'farm',38,11,'Finca del Alisio');
-connect(town,28,0,'ridge',8,28,'Sierra Bermeja');
-connect(town,20,29,'river',4,1,'Ribera de los Álamos');
 connect(town,39,13,'ridge',1,13,'Senda de la cantera');
 
 const river=map('river','Ribera de los Álamos',{x:10,y:1});hedge(river);
@@ -116,8 +130,8 @@ path(river,[[4,0],[4,6],[7,10],[11,15],[11,21],[8,26]],2);
 path(river,[[24,15],[29,15],[36,17],[39,17]],1);
 rect(river,'water',20,10,4,11);rect(river,'sand',24,10,1,11);
 rect(river,'path',19,15,1,1);rect(river,'path',24,15,1,1);
-obj(river,'sign',19,15,{action:'repair',label:'Puente de madera'});
-obj(river,'sign',24,15,{action:'repair',label:'Puente de madera'});
+obj(river,'bridgeRepair',19,15,{action:'repair',label:'Puente de madera',opts:{facing:'right'}});
+obj(river,'bridgeRepair',24,15,{action:'repair',label:'Puente de madera',opts:{facing:'left'}});
 spot(river,18,8,'river','Pescar en la ribera');
 spot(river,18,21,'river','Pescar desde el embarcadero');
 spot(river,25,11,'river','Pescar en la orilla este');
@@ -128,7 +142,6 @@ scatter(river,'pine',[[6,8],[4,12],[9,20],[6,21],[16,26],[28,5],[35,8]],true);
 scatter(river,'flower',[[11,11],[12,14],[14,12],[8,16],[10,19],[13,25],[15,17],[15,18],[20,26],[30,14],[33,18],[35,15]]);
 woods(river,130,13,(x,y)=>x<3||x>27&&y<12||x<8&&y>18||x>27&&y>=22);
 connect(river,10,0,'farm',26,28,'Finca del Alisio');
-connect(river,4,0,'town',20,28,'Villa de la Sal');
 connect(river,39,17,'beach',1,16,'Playa de los Veleros');
 
 const ridge=map('ridge','Sierra Bermeja',{x:8,y:27});hedge(ridge);
@@ -156,7 +169,7 @@ for(let y=0;y<H;y++){
 path(beach,[[0,16],[8,16],[13,18],[16,17],[20,16]],2);
 path(beach,[[19,16],[28,16]],1,'bridge');
 rect(beach,'bridge',28,15,1,3);
-spot(beach,27,17,'sea','Pescar en el mar');
+spot(beach,28,17,'sea','Pescar en el mar');
 spot(beach,18,23,'sea','Pescar desde las rocas');
 scatter(beach,'flower',[[4,14],[5,16],[9,14],[11,13],[9,21],[12,21],[10,25],[19,8],[17,25],[20,26],[18,5]]);
 scatter(beach,'rock',[[18,22],[19,22],[16,24],[21,20],[21,6],[22,6]],true);
@@ -175,7 +188,7 @@ obj(house,'chest',18,12,{action:'chest',label:'Cofre de casa',solid:true})
 obj(house,'table',24,13,{action:'craft',label:'Banco de trabajo',solid:true})
 for(const x of [23,25])obj(house,'bench',x,14)
 for(const x of [13,27])obj(house,'flower',x,12)
-connect(house,20,18,'farm',9,7,'Salir a la finca')
+connect(house,20,18,'farm',17,7,'Salir a la finca')
 building(farm,'mill',21,6,3,2,'Molino del Alisio','mill')
 export const MAPS=Object.freeze({farm,town,river,ridge,beach,house})
 actor(town,'alba',11,17,'Alba');
@@ -235,27 +248,28 @@ function stagger(m,cx,cy,points){
 }
 const flowerBed=[['flower',-1,0],['flower',0,0],['flower',1,1],['flower',2,1],['bush',2,-1],['flower',3,0],['weeds',-2,0]];
 const wildBank=[['weeds',-1,0],['weeds',0,-1],['flower',0,0],['bush',1,-1],['flower',1,1],['flower',2,0]];
-// A domestic entrance court framed by fruit trees, terracotta pots and stacked logs.
-patch(farm,'sand',8,8,4,2);patch(farm,'stone',12,7,3,2);patch(farm,'path',2,9,2,3);
-garden(farm,'tree',[[4,4],[12,4],[15,5],[17,5],[20,5],[3,15],[3,18]],{fruit:true});
-garden(farm,'fence',[[5,5],[6,5],[5,6],[12,6],[13,6],[14,6],[15,6]]);
-// Keep the entrance, shipping approach and southbound field lane clear.
-garden(farm,'wood',[[4,6],[3,7],[4,7],[24,18],[25,19]]);
-garden(farm,'barrel',[[4,8],[15,7]]);
-garden(farm,'table',[[14,7],[24,22]]);
-garden(farm,'bench',[[14,8],[25,22]]);
-garden(farm,'pot',[[5,6],[15,8],[13,7]]);
-garden(farm,'flower',[[8,9],[16,7],[18,9],[19,8],[23,9]]);
-garden(farm,'bush',[[5,10],[16,6],[22,8]]);
-garden(farm,'weeds',[[3,9],[16,9],[19,9]]);
-garden(farm,'flower',[[19,9],[22,10],[23,11],[22,12],[23,13],[22,16],[22,18],[22,20],[22,21],[20,21],[18,21],[17,22],[14,21],[13,22],[12,21],[11,21],[9,22],[8,21],[6,21]]);
-garden(farm,'bush',[[4,11],[4,14],[4,17],[4,20],[22,11],[22,14],[22,17],[22,19],[15,21],[10,21],[7,22]]);
-patch(farm,'darkGrass',26,18,3,4);patch(farm,'darkGrass',10,24,7,3);
-patch(farm,'stone',24,23,2,1);
-garden(farm,'tree',[[23,11],[25,13],[24,17],[27,21],[24,24],[29,23],[7,24],[11,25],[13,25],[17,24],[21,23]],{fruit:true});
-garden(farm,'barrel',[[24,21],[29,18],[36,21]]);
-garden(farm,'wood',[[3,23],[5,24],[12,26],[14,26],[23,26]]);
-stagger(farm,34,19,wildBank);stagger(farm,31,24,wildBank);
+// Southwest scrub and orchard-clearing glades, separate from planted trees and crop state.
+const allFarmPlots=(x,y)=>(x>=6&&x<=21&&y>=10&&y<=24)||(x>=22&&x<=26&&y>=13&&y<=20);
+function farmEdge(kind,cx,cy,rx,ry){
+ for(let y=Math.max(1,cy-ry);y<=Math.min(H-2,cy+ry);y++)for(let x=Math.max(1,cx-rx);x<=Math.min(W-2,cx+rx);x++){
+  if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1&&natural(farm,x,y)&&!allFarmPlots(x,y))farm.tiles[y][x]=kind;
+ }
+}
+farmEdge('darkGrass',3,17,3,7);farmEdge('darkGrass',9,27,6,2);farmEdge('darkGrass',25,24,3,4);
+farmEdge('darkGrass',33,7,6,3);farmEdge('darkGrass',37,22,3,4);
+farmEdge('stone',24,8,3,2);farmEdge('sand',27,19,2,2);
+const farmPaint=(kind,coords)=>{
+ garden(farm,kind,coords.filter(([x,y])=>!allFarmPlots(x,y)));
+};
+farmPaint('wood',[[10,7],[11,8],[9,6],[24,7],[25,7]]);
+farmPaint('barrel',[[12,8],[22,8],[23,8],[30,18],[36,24]]);
+farmPaint('table',[[20,8],[31,19]]);
+farmPaint('bench',[[21,8],[30,18]]);
+farmPaint('pot',[[15,7],[19,7],[24,6],[27,9],[29,19]]);
+farmPaint('bush',[[8,7],[10,6],[11,6],[5,8],[6,7],[4,12],[4,14],[4,18],[5,21],[4,24],[7,25],[9,25],[11,27],[17,26],[20,26],[22,24],[23,22],[25,22],[25,24],[27,22],[30,22],[31,25],[35,24],[36,20],[35,16],[32,16],[31,8],[33,6],[28,7],[26,8],[22,7]]);
+farmPaint('flower',[[7,7],[8,8],[9,7],[11,9],[12,7],[13,8],[14,8],[16,7],[19,8],[20,7],[22,9],[25,9],[26,9],[28,10],[29,12],[31,12],[32,12],[35,12],[4,10],[4,13],[3,14],[4,17],[4,19],[4,21],[5,24],[6,25],[7,25],[8,25],[11,26],[14,25],[18,26],[20,25],[22,22],[24,22],[25,21],[27,24],[28,23],[30,23],[31,25],[34,23],[36,23],[32,17],[33,17],[34,18],[34,9],[32,10]]);
+farmPaint('weeds',[[3,12],[2,14],[3,16],[3,17],[2,20],[4,20],[3,22],[5,22],[6,26],[8,26],[10,26],[11,25],[12,25],[16,25],[17,25],[19,25],[21,25],[22,21],[23,21],[23,23],[24,24],[26,22],[27,22],[27,26],[28,18],[28,19],[29,23],[31,23],[31,24],[35,23],[36,22],[36,17],[34,19],[32,18],[32,7],[31,6],[34,8],[35,7],[33,4],[32,3],[28,4],[27,5]]);
+
 // Town: broad calçada, flowered fountain perimeter, plaza market and shaded cafe.
 patch(town,'stone',8,11,3,3);patch(town,'stone',30,14,4,3);
 patch(town,'grass',25,20,5,2);patch(town,'stone',26,19,3,2);
@@ -294,7 +308,7 @@ garden(beach,'rock',[[17,8],[20,7],[20,9],[18,11],[23,12],[20,13],[20,20],[22,21
 
 // Optional valley landmarks use the existing interaction radius without reserving any walkable tile.
 export const LANDMARKS=Object.freeze([
- {id:'lime-well',map:'farm',x:18,y:7,label:'Pozo de Cal',description:'Un pozo de piedra clara y madera, bajo un tejadillo que da sombra entre el patio y el molino.',notice:'Por dentro, la cuerda todavía huele a cáñamo. El agua siempre está más fresca al alba.'},
+ {id:'lime-well',map:'farm',x:14,y:7,label:'Pozo de Cal',description:'Un pozo de piedra clara y madera, bajo un tejadillo que da sombra entre el patio y el molino.',notice:'Por dentro, la cuerda todavía huele a cáñamo. El agua siempre está más fresca al alba.'},
  {id:'salt-pavilion',map:'town',x:17,y:17,label:'Pabellón de la Sal',description:'Un banco a la sombra, junto al extremo sur de la plaza de la Villa de la Sal.',notice:'En una esquina del banco, alguien talló el dibujo de una barca pequeña.'},
  {id:'reed-lookout',map:'river',x:19,y:13,label:'Mirador de los Juncos',description:'El embarcadero alcanza los juncos más altos. Las marcas de su baranda sirven para seguir las crecidas.',notice:'Desde estas tablas se ve cómo cambia la corriente detrás de la curva.'},
  {id:'survey-hut',map:'ridge',x:21,y:9,label:'Caseta de Agrimensura',description:'Oculta en la ladera, una caseta de mampostería guarda los primeros planos de la cantera.',notice:'Hay marcas claras en los minerales; el mapa enseña dónde la veta cambia de color.'},
@@ -302,7 +316,7 @@ export const LANDMARKS=Object.freeze([
 ].map(site=>Object.freeze({...site,kind:'landmark',action:'landmark',solid:false,opts:Object.freeze({landmark:site.id})})));
 for(const landmark of LANDMARKS)MAPS[landmark.map].objects.push(landmark);
 // Small compositions frame the new landmarks without adding collisions to old saves.
-garden(farm,'pot',[[17,6],[19,6]]);garden(farm,'barrel',[[19,7]]);
+garden(farm,'pot',[[14,6],[16,8]]);garden(farm,'barrel',[[13,8]]);
 garden(town,'pot',[[16,17],[18,17]]);garden(town,'flower',[[16,18],[17,18]]);
 garden(river,'weeds',[[19,12],[19,14]]);garden(river,'barrel',[[18,13]]);
 garden(ridge,'wood',[[20,9],[22,9]]);garden(ridge,'rock',[[20,8],[22,8]]);
@@ -353,6 +367,23 @@ for(const o of farm.objects){
 }
 for(const o of beach.objects){
  if(o.kind==='barrel'&&o.y===17&&(o.x===20||o.x===21)){o.y+=o.x===21?1:0;o.x=12;}
- else if(o.action==='fish'&&o.x===27&&o.y===17)o.x=28;
+ else if(o.kind==='fishDock'&&o.x===27&&o.y===17)o.x=28;
 }
 for(let x=19;x<=21;x++)if(beach.tiles[17][x]==='path')beach.tiles[17][x]='bridge';
+
+// Compatibility helper for old avatars saved on a new obstacle. Normal safe spots never move.
+export function farmLanding(x,y,state){
+ if(canWalk('farm',x,y,state))return {x,y};
+ if(Number.isInteger(x)&&Number.isInteger(y)){
+  for(let d=1;d<=6;d++){
+   for(let v=-d;v<=d;v++)for(const u of new Set([d-Math.abs(v),Math.abs(v)-d])){
+    if(canWalk('farm',x+u,y+v,state))return {x:x+u,y:y+v};
+   }
+  }
+ }
+ return {x:SPAWN.x,y:SPAWN.y};
+}
+
+rect(town,'darkGrass',26,0,5,2);
+rect(town,'darkGrass',19,28,4,2);
+rect(river,'darkGrass',3,0,4,2);

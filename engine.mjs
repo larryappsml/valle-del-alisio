@@ -1,5 +1,5 @@
 /** Simulación original de Valle del Alisio. Coordenadas de casilla, días enteros y moneda «soles». */
-export const WIDTH=40,HEIGHT=30,DAY_LENGTH=1440,DAYS_PER_SEASON=28,FARM={x1:6,y1:10,x2:21,y2:20};
+export const WIDTH=40,HEIGHT=30,DAY_LENGTH=1440,DAYS_PER_SEASON=28,FARM={x1:6,y1:10,x2:21,y2:24};
 export const SEASONS=[{id:'spring',name:'Primavera'},{id:'summer',name:'Verano'},{id:'autumn',name:'Otoño'},{id:'winter',name:'Invierno'}];
 const crops={
  seed_beet:['Remolacha roja','beet',4,15,39,['spring','autumn']],
@@ -30,11 +30,21 @@ export const NPCS=[
  {id:'irene',name:'Irene',role:'Panadera del Limonero',location:'home-limonero',likes:['wheat','flour','egg'],lines:['Cuando huele a pan hecho, apago el horno. Cuando huele a pan quemado, también, pero con más prisa.']},
  {id:'dario',name:'Darío',role:'Carpintero del Patio',location:'home-patio',likes:['wood','fence','lantern'],lines:['Si te vas a sentar en ese banco, empieza por el lado que no se mueve. Lo he arreglado hasta la mitad.']},
 ];
+export const ORCHARD=Object.freeze({
+ sapling_apricot:{name:'Albaricoquero',fruit:'apricot',fruitName:'Albaricoque',season:'spring',days:11,price:112,sell:45,qty:2},
+ sapling_fig:{name:'Higuera',fruit:'fig',fruitName:'Higo morado',season:'summer',days:12,price:128,sell:54,qty:2},
+ sapling_persimmon:{name:'Caqui',fruit:'persimmon',fruitName:'Caqui',season:'autumn',days:13,price:140,sell:60,qty:2},
+ sapling_lemon:{name:'Limonero',fruit:'lemon',fruitName:'Limón de invierno',season:'winter',days:12,price:132,sell:51,qty:2},
+});
 const materials={flour:['Harina tostada',48],loaf:['Pan de campo',113],duckegg:['Huevo de pata',53],lantern:['Farol de cobre',36],egg:['Huevo de corral',31],grain:['Mezcla para gallinas',5,9],chick:['Gallina joven',0,120],fiber:['Fibra',3],wood:['Madera',5],stone:['Piedra',4],coal:['Carbón',8],copper:['Cobre bruto',18],quartz:['Cuarzo lechoso',29],amber:['Ámbar del Alisio',54],gem:['Calcita celeste',85],moss:['Musgo de cueva',12],trout:['Trucha de luna',38],carp:['Carpa de río',30],smelt:['Pejerrey de corriente',48],inkfish:['Pez tinta',72],minnow:['Alevín plateado',15],eel:['Anguila de niebla',56],snack:['Pan de romero',14,25],bait:['Cebo de lino',3,7],fence:['Valla de castaño',4,11],path:['Losa clara',3,8],flowerpot:['Maceta de brezo',11,25],fertilizer:['Compost suave',4,12],copper_bar:['Lingote de cobre',47]};
 export const ITEMS=Object.fromEntries(Object.entries(materials).map(([id,[name,sell,price]])=>[id,{id,name,sell,price:price||0,kind:['fence','path','flowerpot','lantern'].includes(id)?'decoration':'material'}]));
 for(const c of Object.values(CROPS)){
  ITEMS[c.id]={id:c.id,name:'Semillas de '+c.name.toLowerCase(),price:c.price,sell:Math.floor(c.price/2),kind:'seed'};
  ITEMS[c.harvest]={id:c.harvest,name:c.name,price:0,sell:c.sell,kind:'crop'};
+}
+for(const [id,t] of Object.entries(ORCHARD)){
+ ITEMS[id]={id,name:'Plantón de '+t.name.toLowerCase(),price:t.price,sell:Math.floor(t.price*.5),kind:'sapling'};
+ ITEMS[t.fruit]={id:t.fruit,name:t.fruitName,price:0,sell:t.sell,kind:'crop'};
 }
 export const QUESTS=[
  {id:'first_plant',title:'Un primer surco',desc:'Siembra tres semillas.',metric:'planted',goal:3,coins:35},
@@ -59,8 +69,8 @@ const clamp=(x,low,high)=>Math.max(low,Math.min(high,x));
 const success=(message,more={})=>({ok:true,message,...more});
 const fail=(reason,message)=>({ok:false,reason,message});
 const coord=(x,y)=>x+','+y;
-const farm=(s,x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=FARM.x1&&y>=FARM.y1&&y<=FARM.y2&&(x<=FARM.x2||s.expanded&&x<=26&&y>=13);
-const tint=new Set(['grass','twig','stone']);
+const farm=(s,x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=FARM.x1&&y>=FARM.y1&&y<=FARM.y2&&(x<=FARM.x2||s.expanded&&x<=26&&y>=13&&y<=20);
+const tint=new Set(['grass','twig','stone','log','boulder']);
 const shopQty=n=>Number.isSafeInteger(n)&&n>=1&&n<=999;
 const timeInfo=(s)=>{
  const y=Math.floor((s.day-1)/(DAYS_PER_SEASON*4));
@@ -76,18 +86,19 @@ export function itemCount(s,id){return s.inventory[id]||0;}
 function add(s,id,n){if(!Object.hasOwn(ITEMS,id))return;s.inventory[id]=(s.inventory[id]||0)+n;if(s.inventory[id]<=0)delete s.inventory[id];}
 function xp(s,skill,n){s.skills[skill]=(s.skills[skill]||0)+n;}
 export const level=(s,skill)=>Math.min(10,1+Math.floor(Math.sqrt((s.skills[skill]||0)/18)));
-const freshTile=()=>({debris:null,tilled:false,watered:false,crop:null,age:0,decor:null,compost:false});
+const freshTile=()=>({debris:null,debrisHP:null,tilled:false,watered:false,crop:null,age:0,decor:null,compost:false});
 function seededTile(seed,x,y){
  const t=freshTile();
- if(x>=11&&x<=15&&y>=11&&y<=13)return t;
- const r=hash(x,y,seed);
- t.debris=r<.15?'grass':r<.20?'twig':r<.25?'stone':null;
+ if(x>=11&&x<=18&&y>=11&&y<=13)return t;
+ const r=hash(x,y,seed),wild=y>=19||x<10;
+ t.debris=wild?(r<.23?'grass':r<.31?'twig':r<.38?'stone':r<.43?'log':r<.48?'boulder':null)
+   :(r<.20?'grass':r<.27?'twig':r<.34?'stone':r<.367?'log':r<.394?'boulder':null);
  return t;
 }
 export function newGame(seed=18331){
  seed=whole(seed,1,0x7fffffff);
  const s={version:1,seed,day:1,minute:360,energy:100,maxEnergy:100,hp:100,money:180,
- stumps:{},mill:false,chest:{},scenes:{},ducks:0,duckeggs:0,inventory:{seed_turnip:8,seed_bean:4,snack:1},tools:{clear:1,hoe:1,water:1,pickaxe:1,sword:1,rod:1},
+ stumps:{},rockDamage:{},treeDamage:{},orchard:{},mill:false,chest:{},scenes:{},ducks:0,duckeggs:0,inventory:{seed_turnip:8,seed_bean:4,snack:1},tools:{clear:1,hoe:1,water:1,pickaxe:1,sword:1,rod:1},
  tiles:{},quests:{},skills:{farming:0,foraging:0,fish:0,mining:0,combat:0,social:0},
  friendship:{},shipping:{},stats:stats0(),museum:{},mine:{floor:0,maxFloor:1,nodes:[],enemies:[],opened:false},fishing:null,
  location:'farm',x:13,y:8,rain:false,lastSale:0,expanded:false,coop:null,foraged:{}};
@@ -122,9 +133,19 @@ export function loadGame(raw){
  if(plain(raw.foraged)){for(const [id,k] of Object.entries(raw.foraged).slice(0,200))if(/^reed-[0-9]+$|^wood-[0-9]+$|^stone-[0-9]+$/.test(id))s.foraged[id]=whole(k,0,s.day);}
  if(plain(raw.tiles))for(const [k,t] of Object.entries(s.tiles)){
    const r=raw.tiles[k];if(!plain(r))continue;
-   t.debris=tint.has(r.debris)?r.debris:null;t.tilled=r.tilled===true;t.watered=r.watered===true;t.compost=r.compost===true;
+   t.debris=tint.has(r.debris)?r.debris:null;t.debrisHP=Number.isFinite(r.debrisHP)&&['log','boulder'].includes(t.debris)?whole(r.debrisHP,1,t.debris==='log'?6:8):null;t.tilled=r.tilled===true;t.watered=r.watered===true;t.compost=r.compost===true;
    t.crop=Object.hasOwn(CROPS,r.crop)?r.crop:null;
    t.age=whole(r.age,0,30);t.decor=ITEMS[r.decor]?.kind==='decoration'?r.decor:null;
+ }
+ for(const [field,max,min] of [['treeDamage',8,1],['rockDamage',10,0]])if(plain(raw[field]))for(const [k,hp] of Object.entries(raw[field])){
+   const pos=k.split(',').map(Number);
+   if(pos.length===2&&resourceCoord(...pos)&&coord(...pos)===k&&Number.isFinite(hp)&&hp<max&&hp>=min)s[field][k]=whole(hp,min,max-1);
+ }
+ if(plain(raw.orchard))for(const [k,v] of Object.entries(raw.orchard)){
+   const pos=k.split(',').map(Number),t=tileAt(s,...pos);
+   if(pos.length!==2||coord(...pos)!==k||!t||t.crop||t.decor||t.debris||!plain(v)||!Object.hasOwn(ORCHARD,v.sapling))continue;
+   const planted=whole(v.planted,1,s.day);
+   s.orchard[k]={sapling:v.sapling,planted,lastPick:whole(v.lastPick,0,s.day),...(Number.isFinite(v.axeHp)&&v.axeHp>0&&v.axeHp<8?{axeHp:Math.floor(v.axeHp)}:{})};
  }
  if(plain(raw.mine)){
    s.mine.maxFloor=whole(raw.mine.maxFloor,1,30);const floor=whole(raw.mine.floor,0,s.mine.maxFloor);
@@ -141,6 +162,12 @@ function payEnergy(s,n){
 export function farmAction(s,x,y,action='auto',item){
  const t=tileAt(s,x,y);
  if(!t)return fail('outside','Esta casilla no pertenece a la parcela.');
+ const tree=treeAt(s,x,y);
+ if(action==='plantTree'||action==='plant'&&Object.hasOwn(ORCHARD,item))return plantTree(s,x,y,item);
+ if(action==='harvestTree'||tree&&(action==='harvest'||action==='auto'))return harvestTree(s,x,y);
+ if(action==='removeTree'||tree&&action==='clear')return removeTree(s,x,y);
+ if(tree)return fail('occupied','Aquí crece un frutal. Recoge la fruta o usa el hacha para retirarlo.');
+ if(action==='pickaxe'&&(t.debris==='stone'||t.debris==='boulder'))action='clear';
  if(action==='auto'){
    if(t.debris)action='clear';
    else if(t.crop&&t.age>=CROPS[t.crop].days)action='harvest';
@@ -159,6 +186,17 @@ export function farmAction(s,x,y,action='auto',item){
  }
  if(action==='clear'){
    if(!t.debris)return fail('empty','La tierra ya está limpia.');
+   if(t.debris==='log'||t.debris==='boulder'){
+     const wood=t.debris==='log',profile=toolProfile(s,wood?'clear':'pickaxe'),maxHp=wood?6:8;
+     if(!payEnergy(s,profile.energy))return fail('energy','No tienes energía. Come pan o descansa.');
+     const hp=Math.max(0,(t.debrisHP??maxHp)-profile.power),gone=hp===0;
+     tick(s,5);
+     const item=wood?'wood':'stone',qty=wood?4:5;
+     const feedback={tile:t,hp,maxHp,gone,damage:profile.power,kind:wood?'log':'boulder',shakeMs:310,chipCount:gone?13:7};
+     if(gone){t.debris=t.debrisHP=null;add(s,item,qty);xp(s,wood?'foraging':'mining',8);return success('Recoges '+qty+' × '+ITEMS[item].name.toLowerCase()+'.',{...feedback,item,qty});}
+     t.debrisHP=hp;
+     return success(wood?'El tronco empieza a abrirse.':'La roca empieza a resquebrajarse.',feedback);
+   }
    if(!energy(action))return fail('energy','No tienes energía. Come pan o descansa.');
    const found={grass:'fiber',twig:'wood',stone:'stone'}[t.debris];t.debris=null;add(s,found,1);xp(s,'foraging',4);tick(s,4);
    return success('Recoges '+ITEMS[found].name.toLowerCase()+'.',{item:found,tile:t});
@@ -242,7 +280,7 @@ export function upgrade(s,tool){
  if(!c)return fail('level','No se puede mejorar más esta herramienta.');
  if(s.money<c.money||itemCount(s,'copper')<c.copper||itemCount(s,'copper_bar')<c.bar)return fail('cost','No tienes todos los materiales de la mejora.');
  s.money-=c.money;if(c.copper)add(s,'copper',-c.copper);if(c.bar)add(s,'copper_bar',-c.bar);s.tools[tool]++;
- return success(TOOLS[tool].name+' al nivel '+s.tools[tool]+'.',{level:s.tools[tool],cost:c});
+ return success('Equipas '+toolProfile(s,tool).name+'.',{level:s.tools[tool],cost:c,profile:toolProfile(s,tool)});
 }
 export const recipes={loaf:{flour:1,egg:1},lantern:{copper:1,wood:2,coal:1},copper_bar:{copper:3,coal:1},fence:{wood:2},path:{stone:2},flowerpot:{fiber:3,stone:1},fertilizer:{fiber:2}};
 export function craft(s,id){
@@ -463,14 +501,82 @@ export function buyDuck(s){
  s.money-=190;s.ducks++;return success('Una pata se une al corral.')
 }
 
-export function felled(s,x,y){
- const day=s.stumps[coord(x,y)]
- return !!day&&s.day-day<7
+const AXES=['Hacha de mano','Hacha de cobre','Hacha de filo ancho','Hacha de guarda pesada','Hacha maestra'];
+const PICKS=['Pico corto','Pico de cobre','Pico de cantera','Pico de punta templada','Pico maestro'];
+export function toolProfile(s,tool){
+ const tier=whole(s.tools?.[tool],1,5),table=tool==='clear'?AXES:tool==='pickaxe'?PICKS:null;
+ return {tier,name:table?table[tier-1]:(TOOLS[tool]?.name||tool)+' · nivel '+tier,power:table?[2,3,5,7,10][tier-1]:tier,energy:table?([3,3,2,2,1][tier-1]):(TOOLS[tool]?.energy??1)};
 }
-export function fell(s,x,y){
- if(s.location!=='farm'||felled(s,x,y)||!payEnergy(s,5))return fail('tree','No puedes talar ahora.')
- s.stumps[coord(x,y)]=s.day;add(s,'wood',4);tick(s,12);xp(s,'foraging',6)
- return success('Recoges cuatro maderas. El árbol rebrotará en una semana.')
+function resourceCoord(x,y){return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<WIDTH&&y<HEIGHT;}
+export function felled(s,x,y){
+ const k=coord(x,y),day=s.stumps?.[k],t=tileAt(s,x,y);
+ return !!day&&(s.day-day<7||!!(s.orchard?.[k]||t?.tilled||t?.crop||t?.decor));
+}
+export function rockGone(s,x,y){return s.rockDamage?.[coord(x,y)]===0;}
+export function resourceAt(s,x,y,kind){
+ if(!resourceCoord(x,y)||!['tree','rock'].includes(kind))return null;
+ const isTree=kind==='tree',maxHp=isTree?8:10,record=isTree?s.treeDamage:s.rockDamage,gone=isTree?felled(s,x,y):rockGone(s,x,y);
+ return {kind,x,y,hp:gone?0:(record?.[coord(x,y)]??maxHp),maxHp,gone};
+}
+export function hitResource(s,x,y,kind){
+ const info=resourceAt(s,x,y,kind);
+ if(s.location!=='farm'||!info||info.gone)return fail('resource','No queda nada que retirar aquí.');
+ const isTree=kind==='tree',profile=toolProfile(s,isTree?'clear':'pickaxe');
+ if(!payEnergy(s,profile.energy))return fail('energy','No tienes energía. Come pan o descansa.');
+ const k=coord(x,y),hp=Math.max(0,info.hp-profile.power),gone=hp===0;
+ const record=isTree?(s.treeDamage??={}):(s.rockDamage??={});
+ tick(s,5);
+ const feedback={...info,hp,gone,damage:Math.min(info.hp,profile.power),shakeMs:isTree?390:290,chipCount:gone?16:7};
+ if(gone){
+  if(isTree){delete record[k];(s.stumps??={})[k]=s.day;}else record[k]=0;
+  const item=isTree?'wood':'stone',qty=isTree?6:7;add(s,item,qty);xp(s,isTree?'foraging':'mining',12);
+  return success(isTree?'El árbol cae. Recoges seis maderas.':'La roca cede. Recoges siete piedras.',{...feedback,item,qty});
+ }
+ record[k]=hp;
+ return success(isTree?'La madera cede bajo el filo.':'La grieta se abre un poco más.',feedback);
+}
+export function fell(s,x,y){return hitResource(s,x,y,'tree');}
+export function treeAt(s,x,y){
+ const r=s.orchard?.[coord(x,y)],t=r&&ORCHARD[r.sapling];
+ if(!t)return null;
+ const age=Math.max(0,s.day-r.planted),mature=age>=t.days;
+ const ripe=mature&&s.season===t.season&&(!r.lastPick||s.day-r.lastPick>=2);
+ const stage=mature?3:Math.min(2,Math.floor(age*3/t.days));
+ return {...t,...r,x,y,age,stage,mature,ripe,daysLeft:Math.max(0,t.days-age)};
+}
+export function plantTree(s,x,y,sapling){
+ const t=tileAt(s,x,y),tree=Object.hasOwn(ORCHARD,sapling)?ORCHARD[sapling]:null;
+ if(!tree||!itemCount(s,sapling))return fail('seed','Elige un plantón de la mochila. Vera los vende en la Alacena.');
+ if(!t||t.debris||t.crop||t.decor||t.compost||treeAt(s,x,y))return fail('occupied','Planta el frutal en una casilla libre.');
+ for(let u=x-1;u<=x+1;u++)for(let v=y-1;v<=y+1;v++){
+  if(u===x&&v===y)continue;
+  const n=tileAt(s,u,v);
+  if(n&&(n.crop||n.decor||n.debris||treeAt(s,u,v)))return fail('spacing','Deja limpia una casilla alrededor del plantón.');
+ }
+ if(!payEnergy(s,4))return fail('energy','No tienes energía para plantar.');
+ t.tilled=false;t.watered=false;add(s,sapling,-1);tick(s,8);xp(s,'farming',7);
+ (s.orchard??={})[coord(x,y)]={sapling,planted:s.day,lastPick:0};
+ return success('Plantas un '+tree.name.toLowerCase()+'. No necesita riego.',{tree:treeAt(s,x,y),tile:t});
+}
+export function harvestTree(s,x,y){
+ const t=treeAt(s,x,y);
+ if(!t)return fail('tree','Aquí no hay un frutal.');
+ if(!t.mature)return fail('immature','Le quedan '+t.daysLeft+' días para crecer. No necesita riego.');
+ if(!t.ripe)return fail('unripe',s.season!==t.season?'Esta no es su estación de fruta.':'Aún no tiene más fruta madura.');
+ s.orchard[coord(x,y)].lastPick=s.day;
+ add(s,t.fruit,t.qty);tick(s,5);xp(s,'farming',13);s.stats.harvested+=t.qty;
+ return success('Recoges '+t.qty+' × '+t.fruitName.toLowerCase()+'.',{item:t.fruit,qty:t.qty,tree:treeAt(s,x,y)});
+}
+export function removeTree(s,x,y){
+ const t=treeAt(s,x,y);
+ if(!t)return fail('tree','Aquí no hay un frutal.');
+ const profile=toolProfile(s,'clear'),key=coord(x,y);
+ if(!payEnergy(s,t.mature?profile.energy:2))return fail('energy','No tienes energía para retirar el frutal.');
+ const maxHp=8,hp=t.mature?Math.max(0,(t.axeHp??maxHp)-profile.power):0;
+ if(hp>0){s.orchard[key].axeHp=hp;tick(s,5);return success('La madera del frutal empieza a ceder.',{kind:'tree',hp,maxHp,gone:false,shakeMs:360,chipCount:8});}
+ delete s.orchard[key];tick(s,5);
+ if(t.mature)add(s,'wood',4);else add(s,t.sapling,1);
+ return success(t.mature?'Retiras el frutal y recuperas cuatro maderas.':'Recuperas el plantón.',{kind:'tree',gone:true,hp:0,maxHp,tree:t,chipCount:14});
 }
 export function exchange(s){
  if(s.year<2||!canAfford(s,{gem:1,flour:2}))return fail('exchange','Faltan materiales.')

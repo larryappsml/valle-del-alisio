@@ -21,8 +21,8 @@ test('all districts connect on foot; bridge gates the beach',()=>{
 });
 test('new field becomes 40 farm tiles and survives a reload',()=>{
  const s=E.newGame();s.money=1000;s.inventory.wood=30;s.inventory.stone=30;
- assert.equal(E.tileAt(s,25,15),null);assert(E.expandFarm(s).ok);
- assert(E.tileAt(s,25,15));assert.equal(Object.keys(s.tiles).length,216);
+ const base=Object.keys(s.tiles).length;assert.equal(E.tileAt(s,25,15),null);assert(E.expandFarm(s).ok);
+ assert(E.tileAt(s,25,15));assert.equal(Object.keys(s.tiles).length,base+40);
  const restored=E.loadGame(JSON.parse(JSON.stringify(s)));
  assert(restored.expanded);assert(E.tileAt(restored,25,15));
 });

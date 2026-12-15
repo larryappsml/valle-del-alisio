@@ -1,0 +1,207 @@
+/* Homestead instrument board. Artwork is installed by homestead-emblems.mjs. */
+:root{--hom-ink:#3b3033;--hom-plum:#59434c;--hom-thread:#ddaf76;--hom-leaf:#547668;--hom-clay:#a46649;--hom-beige:#fbefcc;--hom-paper:#fff2cf;}
+.hud{isolation:isolate;}
+.brand .crest{border:none;background:var(--home-tile,none) center/100% no-repeat;background-color:#769487;border-radius:4px;box-shadow:0 2px #3b413e88;width:36px;height:36px;}
+.brand .eyebrow{letter-spacing:.18em;color:#ffefbd;text-shadow:0 2px #354a40;}
+.brand h1{font-weight:850;text-shadow:1px 2px #273c34,0 1px 3px #29423d;}
+/* The calendar, sundial, and coin pocket share a hand-painted wooden bracket. */
+.hud .stats{
+  margin-top:8px;position:relative;align-items:center;gap:3px;padding:8px 9px;
+  max-width:min(100%,365px);width:max-content;min-height:36px;border:1px solid transparent;
+  border-image:var(--home-sign,none) 11 15 fill / 12px 14px / 1px stretch;
+  filter:drop-shadow(0 2px 0 #3c303d69);
+}
+.hud .stats span{
+  position:relative;display:flex;align-items:center;gap:4px;min-height:23px;padding:3px 6px 3px 4px;
+  background:var(--home-linen,none) left top/36px 29px repeat,#fcf0cf;
+  color:#463825;border:1px solid #6c4a3e;border-radius:2px;
+  box-shadow:inset 0 1px #fff8df,0 1px #613e37;font-size:12px;font-weight:840;white-space:nowrap;
+}
+.hud .stats span::before,.hud .top-actions button::before,#bag::before,.taskline::before{
+  content:"";display:inline-block;width:14px;height:14px;flex:none;vertical-align:middle;
+  background-position:center;background-repeat:no-repeat;background-size:contain;image-rendering:pixelated;
+}
+.hud #calendar::before{background-image:var(--home-calendar,none);}
+.hud #clock{font-variant-numeric:tabular-nums;color:#344f45;background:linear-gradient(#c0d0a394,#c0d0a394),var(--home-linen,none) left top/36px 29px repeat,#ecedce;}
+.hud #clock::before{background-image:var(--home-sun,none);}
+.hud #clock[data-home-light=moon]::before{background-image:var(--home-moon,none);}
+.hud #money{background:linear-gradient(#f2cc7494,#f2cc7494),var(--home-linen,none) left top/36px 29px repeat,#edcf83;color:#5e3a23;}
+.hud #money::before{background-image:var(--home-coin,none);}
+.hud .top-actions button,#bag{
+  display:inline-flex;align-items:center;gap:4px;min-width:0;border:1px solid #374d49;
+  box-shadow:inset 0 1px #91ae92,inset 0 -3px #456d62,0 2px #303f40;
+  background:#647e6e;color:#fff4d8;border-radius:3px;font-weight:850;
+}
+.hud #journal::before{background-image:var(--home-book,none);}
+.hud #map::before,.taskline::before{background-image:var(--home-map,none);}
+.hud .top-actions button:hover,#bag:hover{background:#527b6e;color:#fff8e4;}
+#bag::before{background-image:var(--home-bag,none);}
+.hud .quest-note,.taskline{
+  background:var(--home-linen,none) left top/40px 32px repeat,var(--hom-paper);
+  color:#48392a;border:1px solid #8e6e55;border-left:3px solid #78916c;
+  box-shadow:inset 0 1px #fff7da,0 2px #52433b82;gap:2px;
+}
+.hud .quest-note{padding:5px 25px 6px 8px;position:relative;margin-top:8px;}
+.hud .quest-note::after{content:"";position:absolute;right:4px;bottom:2px;width:21px;height:10px;background:var(--home-vine,none) center/contain no-repeat;opacity:.85;}
+.hud .quest-note b{color:#5d5d40;letter-spacing:.14em;}
+.taskline{padding:5px 8px;display:inline-flex;gap:4px;align-items:center;}
+.taskline > span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.toast{background:var(--home-linen,none) left top/36px 30px repeat,#f7e7b9;border-color:#805d4f;color:#493b32;box-shadow:inset 0 0 0 1px #fff6db,0 2px #65493e8c;}
+/* Actual painted leather band. Stitching and grain follow the nine fast slots. */
+.deck .kit-hud,.deck .hotbar{
+  position:relative;margin-bottom:1px;border:1px solid transparent;border-radius:3px;
+  background:#895b46;border-image:var(--home-band,none) 8 12 fill / 10px 13px / 0 stretch;
+  box-shadow:0 3px #482f37,0 5px 0 #352c32aa,0 8px 15px #262c2852;
+  padding:8px 9px;overflow:visible;
+}
+.deck .kit-hud::before,.deck .hotbar::before,.deck .kit-hud::after,.deck .hotbar::after{
+  content:"";position:absolute;left:8px;right:8px;height:5px;pointer-events:none;z-index:1;
+  background:var(--home-stitch,none) left center/16px 5px repeat-x;
+}
+.deck .kit-hud::before,.deck .hotbar::before{top:1px;}
+.deck .kit-hud::after,.deck .hotbar::after{bottom:0;transform:scaleY(-1);}
+.deck .kit-hud .kit-hot-slot,.deck .hotbar .tool{
+  border-radius:2px;background:var(--home-linen,none) left top/36px 30px repeat,#fbefce;border-color:#77523e;
+  box-shadow:inset 0 1px #fff5d5,inset 0 -2px #d5b080;
+}
+.deck .kit-hud .kit-hot-slot.kit-empty{background:none;background-color:#ddbd93;border-color:#775e4c;box-shadow:inset 0 2px #b08461;}
+.deck .kit-hud .kit-hot-slot.active,.deck .hotbar .tool.active{
+  background:#fedf96;border-color:#fff1b1;
+  box-shadow:inset 0 0 0 1px #bd8054,inset 0 -2px #d6a165;outline:1px solid #fff2bd;outline-offset:0;
+}
+.deck .kit-hud .kit-hot-slot.kit-chosen{background:#e5efcc;}
+.deck .kit-hud .kit-hot-slot:hover,.deck .hotbar .tool:hover{filter:brightness(1.055);}
+.deck button:focus-visible,.deck .kit-hud .kit-hot-slot.active:focus-visible{outline:2px solid #89e0dd;outline-offset:2px;}
+.deck .meters{
+  gap:5px;border:1px solid #344d45;background:#43695b;
+  box-shadow:inset 0 1px #7f9e84,0 2px #31453e96;border-radius:3px;
+}
+.deck .meters::before{content:"";width:13px;height:13px;flex:none;background:var(--home-wheat,none) center/contain no-repeat;}
+.deck .meter{height:7px;border-radius:1px;border:1px solid #324c45;}
+.deck .energy{background:linear-gradient(to bottom,#e2e8a4 0 2px,#acbf79 2px 100%);}
+.deck .act{
+  background:#eac48a;border-color:#6e493d;box-shadow:inset 0 1px #ffecc0,inset 0 -2px #b87e58,0 2px #69473d;
+  color:#493625;
+}
+.deck .joystick{border-color:#b9c697;background-color:#355a50a8;}
+.deck .joystick i{
+  background:var(--home-compass,none) center/85% 85% no-repeat,#f1ddb0;border-color:#e6c58e;
+  box-shadow:0 2px #8b6a51;
+}
+.key-tip{border:1px solid #648678;background:#426356;}
+/* Folios: the main focus remains text and actual objects, not ornamental chrome. */
+#panel{
+  background:var(--home-linen,none) left top/40px 32px repeat,#f8ebc3;
+  box-shadow:inset 0 0 0 2px var(--folio-trim),inset 0 0 0 4px #f6e8be,0 4px #402e36,0 14px 31px #263e365e;
+}
+#panel[data-mode] > header{
+  padding-right:11px;background:
+    var(--home-stitch,none) left bottom 1px/16px 5px repeat-x,var(--folio-accent);
+  border-color:#4b453f;box-shadow:inset 0 1px #fff1d16b,inset 0 0 0 2px var(--folio-rim),0 2px #9a7959;
+}
+#panel[data-mode] > header::after{opacity:.82;background:var(--home-vine,none) right center/auto 100% no-repeat;mask:none;width:53px;height:18px;left:auto;right:55px;bottom:9px;}
+#panel .panel-heading{position:relative;z-index:1;}
+#panel[data-mode] .panel-heading #panel-crest{
+  border:0;background:var(--home-tile,none) center/cover no-repeat,#73948b;
+  border-radius:3px;box-shadow:0 1px #1e3e3a;min-width:0;
+}
+#panel .panel-heading #panel-crest svg{filter:drop-shadow(1px 1px #293e3b65);}
+#panel .card{
+  background:var(--home-linen,none) left top/40px 32px repeat,#fff2ce;
+  border-color:#c8ab81;box-shadow:inset 0 1px #fffadf,0 2px #dec69e;
+}
+#panel .card:hover{border-color:#b78f68;}
+#panel .kit-hero{
+  background:var(--home-stitch,none) left bottom/16px 5px repeat-x,#50796d;
+  border-color:#4e634f;border-radius:3px;
+}
+#panel .kit-crest{background:var(--home-linen,none) left top/32px 26px repeat,#f8dc9c;}
+#panel .kit-belt-box{
+  border-image:var(--home-band,none) 8 12 fill / 10px 13px / 0 stretch;
+  background:#895b46;border-radius:3px;
+}
+#panel .kit-edit-slot,#panel .kit-item,#panel .kit-detail{
+  border-radius:3px;background-image:var(--home-linen,none);background-size:35px 28px;
+}
+#panel .kit-edit-slot.kit-chosen,#panel .kit-item.kit-chosen,#panel .kit-edit-slot.kit-drop-target{background-image:none;}
+#panel .card button,#panel .panel-button{
+  box-shadow:inset 0 1px #fff4ce,inset 0 -2px #c09961;background-color:#edcf98;border-radius:2px;
+}
+#panel .card button.secondary,#panel .panel-button.secondary{background-color:#deead1;}
+#panel .card button:disabled,#panel .panel-button:disabled{background-color:#ebdec1;box-shadow:none;}
+#panel .real-atlas{background:var(--home-sign,none) center/100% 100% no-repeat,#bf8a60;}
+#panel .fishbar{
+  background:var(--home-stitch,none) left bottom/16px 5px repeat-x,#537e7d;border-color:#376755;
+}
+/* Dialogue linen + ceramic portrait frame; no layout or control replacement. */
+#conversation,.arrival-card{
+  background:var(--home-linen,none) top left/40px 32px repeat,#f9eabc;
+  box-shadow:0 0 0 2px #49353c,0 5px #50393a,inset 0 0 0 2px #d4a875,inset 0 0 0 4px #fff3cc,0 14px 28px #263b3659;
+}
+#conversation .voice-copy header{position:relative;border-bottom:1px solid #bc9a71;padding-right:25px;}
+#conversation .voice-copy header::after{
+ content:"";position:absolute;right:0;bottom:2px;width:23px;height:10px;
+ background:var(--home-vine,none) right center/contain no-repeat;pointer-events:none;
+}
+#conversation .voice-frame{
+  background:#73918b;border:2px solid #4d554c;border-radius:2px;
+  box-shadow:inset 0 0 0 2px #a4baa1,0 2px #bda07e;
+}
+#conversation .voice-actions button,#conversation .voice-options summary,#conversation #voice-close{border-radius:2px;}
+.arrival-tag{
+  background:var(--home-stitch,none) left bottom/16px 5px repeat-x;
+  border:0;padding-bottom:10px;
+}
+.welcome{
+  background:var(--home-stitch,none) top 6px left/16px 5px repeat-x,
+             var(--home-linen,none) top left/40px 32px repeat,#fae8b3;
+}
+.welcome .cover-mark{background:var(--home-tile,none) center/100% 100% no-repeat,#7b9b8a;border:0;box-shadow:0 2px #805446;}
+/* Sleep transition plaque leaves the painted animated horizon unobstructed. */
+#nightfall .night-copy{
+  width:min(580px,calc(100% - 35px));text-align:center;justify-self:center;align-self:end;
+  margin:0 auto max(8%,env(safe-area-inset-bottom));pointer-events:none;
+}
+#nightfall #night-caption{
+  display:inline-block;padding:3px 6px 6px;max-width:100%;
+  color:#efdaab;font-size:clamp(10px,1.3vw,13px);line-height:1.25;font-weight:820;letter-spacing:.12em;
+  background:var(--home-stitch,none) center bottom/16px 5px repeat-x;
+  text-shadow:0 2px #2b3c42,1px 3px #2b3c42;
+}
+#nightfall #night-heading{
+  margin:3px 0 0;color:#fff0c1;font:825 clamp(32px,5vw,58px)/1.07 Georgia,serif;
+  text-wrap:balance;text-shadow:1px 3px #303b48,1px 5px #2933409c;
+}
+#nightfall[data-phase="dawn"] #night-heading{color:#fff3bd;text-shadow:1px 2px #674d59,1px 5px #48374678;}
+@media (min-width:900px) and (pointer:fine) {
+  .hud .stats{gap:4px;padding:10px 11px;}
+  .hud .stats span{font-size:13px;gap:5px;padding-inline:5px 7px;min-height:26px;}
+  .hud .stats span::before{width:16px;height:16px;}
+  .hud .quest-note{margin-top:8px;}
+  .deck .kit-hud,.deck .hotbar{padding:9px 10px;width:min(594px,calc(100% - 308px));}
+}
+@media (max-width:550px) {
+  .hud .stats{padding:7px 7px;gap:2px;max-width:100%;}
+  .hud .stats span{font-size:11px;gap:2px;padding-inline:3px 4px;}
+  .hud .top-actions button,#bag{gap:3px;}
+  .hud .top-actions button::before,#bag::before,.hud .stats span::before{width:12px;height:12px;}
+  .deck .kit-hud,.deck .hotbar{padding:6px;gap:2px;margin-bottom:0;}
+  .hud .quest-note::after{right:3px;width:16px;}
+  .hud .quest-note{padding-right:21px;}
+  #panel[data-mode] > header::after{display:none;}
+  #nightfall .night-copy{margin-bottom:calc(10px + env(safe-area-inset-bottom));}
+}
+@media (max-width:365px) {
+  .hud .stats span,.hud .top-actions button{font-size:10px;}
+  .hud .top-actions button::before{display:none;}
+  .hud .stats span::before{width:10px;height:10px;}
+  .hud .stats span{padding-inline:3px;}
+  .hud .stats{padding-inline:6px;}
+}
+/* Preserve a usable vertical canvas in very short mobile/landscape windows. */
+@media (max-height:460px){
+  .hud .stats{margin-top:4px;padding-block:4px;}
+  .hud .quest-note{margin-top:4px;padding-block:4px;}
+  .deck .kit-hud,.deck .hotbar{padding-block:5px;}
+  #nightfall .night-copy{margin-bottom:max(12px,env(safe-area-inset-bottom));}
+}

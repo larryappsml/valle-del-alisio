@@ -1,7 +1,7 @@
 export const CHAPTERS=Object.freeze([
  {map:'town',x:17.2,y:13.6,pan:1.55,figure:[12.3,12.7,'left'],actor:'EL VALLE',title:'Donde cambia el viento',line:'Al amanecer, la tartana te deja en Villa de la Sal. Traes una maleta, la llave de una casa y la carta de tu tía Inés.'},
  {map:'town',x:14.5,y:11.3,pan:.75,figure:[12.6,11.8,'right'],actor:'VERA · LA ALACENA',portrait:'vera',title:'Un puñado de semillas',line:'«Tu tía decía que a la tierra no se le mete prisa. Te he dejado unos nabos y unas judías en la mochila. Cuando broten, puedes venderme la cosecha aquí mismo; tengo regaderas junto al mostrador».'},
- {map:'farm',x:11.3,y:7.8,pan:1.4,figure:[10,9,'up'],actor:'CARTA DE INÉS',title:'La llave de la finca',line:'«La cancela se atasca un poco. Hay que levantarla para abrir. Lo demás, ve descubriéndolo tú. Empieza por el claro bajo la casa. Y no te olvides de mirar al mar de vez en cuando».'}
+ {map:'farm',x:17.2,y:7.8,pan:1.4,figure:[17,9,'up'],actor:'CARTA DE INÉS',title:'La llave de la finca',line:'«La cancela se atasca un poco. Hay que levantarla para abrir. Lo demás, ve descubriéndolo tú. Empieza por el claro bajo la casa. Y no te olvides de mirar al mar de vez en cuando».'}
 ]);
 const landmarkIds=['lime-well','salt-pavilion','reed-lookout','survey-hut','sailors-rest'];
 export function loadLandmarks(state,raw){
