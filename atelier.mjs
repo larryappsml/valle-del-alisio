@@ -17,6 +17,9 @@ function brushes(g,seed){
 }
 const ink='#422e40', timber='#743d34',honey='#df9352',cream='#ffdf98'
 import {illustrated} from './illustration.mjs'
+import {drawCrop,drawFurrow} from './farm-crops.mjs'
+import {stampPerson} from './farm-actors.mjs'
+import {drawFarmObject} from './farm-objects.mjs'
 import {frameKey} from './motion.mjs'
 import {frames} from './frames.mjs'
 import {frames as triple} from './frames3.mjs'
@@ -48,12 +51,13 @@ export function sprite(g,k,x,y,o){
  if(k==='flower'&&o.seed%6)id+=''+(o.seed%6)
  if(k==='tree')id=(o.fruit?'fruit':o.seed%2?'oak':'tree')+season
  if(k==='pine'||k==='bush')id+=season
- if(k==='crop')id=o.crop+o.stage
+ if(k==='crop'){if(drawCrop(g,x,y,o))return true;id=o.crop+o.stage}
  if(k==='ore')id=o.ore||'copper'
  if(k==='fence'&&o.dir==='down')id='rail'
  if(k==='farmhouse'&&o.label?.startsWith('Casa de'))id='villa'
  if(k==='shop'&&o.label?.includes('Taller'))id='forge'
  if(illustrated(g,['villa','forge'].includes(id)?id:k,x,y,o,season))return true
+ if(drawFarmObject(g,k,x,y,o,season))return true
  if(k==='enemy'){
   id=o.type;y+=t?Math.round((o.alert?1:2)*Math.sin(t*(o.alert?.024:.009))):0
   if(o.alert){
@@ -76,13 +80,30 @@ export function person(g,x,y,o){
  const key=frameKey(o)
  const [,oval]=brushes(g,0)
  oval('#182e4255',x+16,y+28,12,4)
- stamp(g,key,x+16,y+29)
+ const scale=density===3&&loaded?3:2
+ stampPerson(g,scale===3?large:atlas,(scale===3?triple:frames)[key],key,scale,x+16,y+29)
  return key
 }
 export function terrain(g,k,x,y,o){
  const [b,e,l,r]=brushes(g,o.seed*17713)
  const detail=()=>stamp(g,'tile'+k+(o.seed%8),x+16,y+16)
- if(['stone','woodFloor','bridge'].includes(k))return detail()
+ if(k==='stone'){
+  // Hand-cut limestone: staggered joints, lit top lip and subdued moss.
+  const grout='#877967';b(grout,x,y,32,32)
+  g.save();g.beginPath();g.rect(x,y,32,32);g.clip()
+  for(let row=0;row<3;row++){
+   const Y=y+[0,10,21][row],h=[9,10,10][row],shift=row%2?6:0
+   for(let i=-1;i<3;i++){
+    const u=x+i*15+shift,w=14,p=['#cabe9b','#d3c4a0','#b9ac8c','#cdb899'][r(4)]
+    b('#a39479',u,Y+1,w,h);b(p,u+1,Y,w-2,h)
+    b('#e5d6ae',u+2,Y,w-4,1);b('#94866e',u+2,Y+h-1,w-4,1)
+    b('#9d927c',u+1+r(9),Y+2+r(4),1+r(3),1)
+    if(r(4)===1)b('#9d9a74',u+4+r(6),Y+h-2,2,1)
+   }
+  }
+  g.restore();return true
+ }
+ if(k==='woodFloor'||k==='bridge')return detail()
  if(k==='water'){
   const t=(o.time||0)/800
   b('#209eab',x,y,32,32);detail()
@@ -113,16 +134,7 @@ export function terrain(g,k,x,y,o){
   }
   return true
  }
- if(['wet','tilled'].includes(k)){
-  const wet=k==='wet'
-  b(wet?'#704046':'#a65132',x,y,32,32)
-  detail()
-  for(let i=0;i<26;i++){
-   let u=r(28),v=r(30)
-   b(i%2?wet?'#904e42':'#c37341':wet?'#5c3941':'#91442c',x+u,y+v,1+r(4),2)
-  }
-  return true
- }
+ if(k==='wet'||k==='tilled'){drawFurrow(g,x,y,o,k==='wet');return true}
  if(!['grass','darkGrass','path','sand'].includes(k)||!['spring','summer'].includes(o.season))return false
  let grass=k.endsWith('rass')
  let c=grass?k==='grass'?'#99cb4a':'#76b64a':k==='sand'?'#f8d793':'#ecb970'

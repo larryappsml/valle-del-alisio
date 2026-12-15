@@ -236,12 +236,16 @@ const wildBank=[['weeds',-1,0],['weeds',0,-1],['flower',0,0],['bush',1,-1],['flo
 patch(farm,'sand',8,8,4,2);patch(farm,'stone',12,7,3,2);patch(farm,'path',2,9,2,3);
 garden(farm,'tree',[[4,4],[12,4],[15,5],[17,5],[20,5],[3,15],[3,18]],{fruit:true});
 garden(farm,'fence',[[5,5],[6,5],[5,6],[12,6],[13,6],[14,6],[15,6]]);
-garden(farm,'barrel',[[7,7],[12,7],[15,7],[3,8]]);
-garden(farm,'wood',[[4,6],[4,7],[4,8],[4,10],[24,18],[25,19]]);
-garden(farm,'table',[[5,8],[14,7],[24,22]]);
-garden(farm,'bench',[[5,7],[14,8],[25,22]]);
-stagger(farm,5,8,flowerBed);stagger(farm,16,8,flowerBed);stagger(farm,21,8,flowerBed);
-garden(farm,'flower',[[7,9],[8,9],[17,9],[18,9],[20,9],[21,9],[22,10],[23,11],[22,12],[23,13],[22,16],[22,18],[22,20],[22,21],[20,21],[18,21],[17,22],[14,21],[13,22],[12,21],[11,21],[9,22],[8,21],[6,21]]);
+// Keep the entrance, shipping approach and southbound field lane clear.
+garden(farm,'wood',[[4,6],[3,7],[4,7],[24,18],[25,19]]);
+garden(farm,'barrel',[[4,8],[15,7]]);
+garden(farm,'table',[[14,7],[24,22]]);
+garden(farm,'bench',[[14,8],[25,22]]);
+garden(farm,'pot',[[5,6],[15,8],[13,7]]);
+garden(farm,'flower',[[8,9],[16,7],[18,9],[19,8],[23,9]]);
+garden(farm,'bush',[[5,10],[16,6],[22,8]]);
+garden(farm,'weeds',[[3,9],[16,9],[19,9]]);
+garden(farm,'flower',[[19,9],[22,10],[23,11],[22,12],[23,13],[22,16],[22,18],[22,20],[22,21],[20,21],[18,21],[17,22],[14,21],[13,22],[12,21],[11,21],[9,22],[8,21],[6,21]]);
 garden(farm,'bush',[[4,11],[4,14],[4,17],[4,20],[22,11],[22,14],[22,17],[22,19],[15,21],[10,21],[7,22]]);
 patch(farm,'darkGrass',26,18,3,4);patch(farm,'darkGrass',10,24,7,3);
 patch(farm,'stone',24,23,2,1);

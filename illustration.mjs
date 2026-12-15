@@ -218,15 +218,44 @@ function cottage(p,k,season){
  for(let d of [-1,1])for(let i=0;i<6;i++)tuft(d*(35+r(20)),r(4),pines)
 }
 
-const sizes={tree:[100,128],pine:[84,124],bush:[56,48],farmhouse:[144,124],villa:[144,124],shop:[144,124],forge:[144,124],barn:[144,124]}
+function wildflower(p,k,season,seed){
+ const {r,b,e,l,leaf}=p,pal=leaves[season],grasses=season===3?['#465f64','#638382','#a4b7a1']:['#37664f','#61934f','#9fbd62']
+ const colors=[
+  ['#743f5b','#b76183','#e993a7','#ffd18a'],
+  ['#5b517e','#7c78af','#a6a4d5','#e2c6e4'],
+  ['#9b4e56','#cf6659','#f38667','#ffcd8b'],
+  ['#896653','#c3a265','#f1cd77','#ffe3aa'],
+  ['#667968','#a6b69b','#e2e4bb','#fff2c3'],
+  ['#584f75','#8b6f9c','#be94bd','#f2bfcc']
+ ];
+ const petal=colors[seed%6],n=k==='weeds'?8:4+seed%3;
+ e('#344e4859',1,1,12,3);
+ for(let i=0;i<n;i++){
+  const u=Math.floor((i-(n-1)/2)*(k==='weeds'?3.4:5)),h=5+r(7)+(k==='flower'?3:1),d=i%2?1:-1;
+  l(grasses[0],u*.5,0,u,-h,2);l(grasses[1],u*.5-1,-1,u-1,-h);
+  leaf(u-d,-4,pal[3],-d);leaf(u,-6,pal[5],d);
+  if(k==='weeds'){b(grasses[2],u-1,-h,1,2);if(i%3===0)b('#c9a677',u,-h-2,2,2);continue;}
+  if(season===3&&i%2===0){b('#d8e3cc',u,-h,3,2);continue;}
+  if(seed%6===1||seed%6===5){
+   for(let j=0;j<4;j++){b(petal[0],u-j%2,-h-j*2,4-j%2,2);b(petal[2],u-j%2,-h-j*2,3-j%2);}
+   b(petal[3],u,-h-6,1);
+  }else{
+   e(petal[0],u,-h,3,2);e(petal[1],u,-h-1,3,2);
+   b(petal[2],u-3,-h-2,3,2);b(petal[2],u+1,-h-2,2,2);b(petal[3],u,-h-1,2);
+  }
+ }
+}
+const sizes={tree:[100,128],pine:[84,124],bush:[56,48],flower:[36,40],weeds:[36,40],farmhouse:[144,124],villa:[144,124],shop:[144,124],forge:[144,124],barn:[144,124]}
 export function illustrated(g,k,x,y,o,season){
  if(!Object.hasOwn(sizes,k))return false
- const [w,h]=sizes[k],seed=o.seed%9,key=[k,seed,o.fruit,season].join('/')
+ const [w,h]=sizes[k],seed=(((o.seed|0)%18)+18)%18,key=[k,seed,o.fruit,season].join('/')
+ season=season<0?0:season
  if(!cache.has(key)){
   const c=document.createElement('canvas');c.width=w;c.height=h
   const p=c.getContext('2d');p.translate(w/2,h-12)
-  if(w===144)cottage(pen(p,seed),k,season)
-  else tree(pen(p,seed),k,season,o.fruit)
+  if(w===144)cottage(pen(p,seed%9),k,season)
+  else if(k==='flower'||k==='weeds')wildflower(pen(p,seed),k,season,seed)
+  else tree(pen(p,seed%9),k,season,o.fruit)
   cache.set(key,c)
  }
  g.drawImage(cache.get(key),x+16-w/2,y+38-h)

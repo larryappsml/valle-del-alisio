@@ -14,13 +14,18 @@ section{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0}figcaption{font:13px
 <canvas id="preview" width="360" height="300"></canvas>
 <h2>Escenario tal como se dibuja en el juego</h2>
 <nav><select id="season" aria-label="Estación"></select></nav><section id="world"></section>
+<h2>Cultivos ilustrados · de brote a cosecha</h2>
+<p>Cada fila muestra las cuatro etapas y alterna tierra seca y regada.</p>
+<section id="crops" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px"></section>
 <h2>Atlas base de Blender</h2>
 <p>Incluye versiones sustituidas por ilustraciones durante el dibujo. Usa los nombres internos para buscar poses y objetos.</p>
 <nav><input id="search" placeholder="Ej. playerdownwater" aria-label="Filtrar por nombre"><output id="count"></output></nav>
 <section id="gallery"></section>
 <script type="module">
 import {frames} from '../frames.mjs'
-import {sprite,person} from '../atelier.mjs'
+import {sprite,person,terrain} from '../atelier.mjs'
+import {cropArtIds} from '../farm-crops.mjs'
+import {ITEMS} from '../engine.mjs'
 import {duration} from '../motion.mjs'
 const $=id=>document.getElementById(id)
 function options(id,items){for(const item of items)$(id).add(new Option(item,item))}
@@ -49,7 +54,7 @@ function card(id,key,w,h){
 }
 function world(){
  $('world').replaceChildren()
- for(const k of ['farmhouse','shop','forge','mill','barn','tree','pine','bush','fence','chest','barrel','rock','bed','chicken','duck','turnip','berry','bean','wheat','pumpkin','melon','corn','radish','snowpea','wild','frost']){
+ for(const k of ['farmhouse','shop','forge','mill','barn','tree','pine','bush','fence','rail','chest','shipping','barrel','bench','table','wood','rock','flower','weeds','bed','chicken','duck','turnip','berry','bean','wheat','pumpkin','melon','corn','radish','snowpea','wild','frost']){
   const crop=!frames[k]&&!!frames[k+'3']&&!['tree','pine','bush'].includes(k)
   const big=['farmhouse','shop','forge','mill','barn'].includes(k)
   const w=big?300:140,h=big?320:['tree','pine'].includes(k)?240:120
@@ -57,7 +62,18 @@ function world(){
   sprite(g,crop?'crop':k==='forge'?'shop':k,w/4-16,h/2-40,{label:k==='forge'?'Taller':'',seed:25,fruit:true,season:$('season').value,crop:k,stage:3,time:900,fixed:true})
  }
 }
-$('season').onchange=world;world()
+function stages(){
+ $('crops').replaceChildren()
+ for(const k of cropArtIds){
+  const g=card('crops',ITEMS[k].name,264,83);g.scale(2,2);
+  for(let stage=0;stage<4;stage++){
+   const x=stage*32+2,y=7
+   terrain(g,stage%2?'wet':'tilled',x,y,{seed:77,soil:{w:stage>0,e:stage<3}})
+   sprite(g,'crop',x,y,{seed:77,season:$('season').value,crop:k,stage})
+  }
+ }
+}
+$('season').onchange=()=>{world();stages()};world();stages()
 const image=new Image();image.src='../atlas.png';await image.decode()
 function gallery(){
  $('gallery').replaceChildren()

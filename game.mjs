@@ -561,7 +561,10 @@ function render(now,dt){
  for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
    const raw=landAt(x,y),effective=effectiveTile(x,y),t=farmTile(x,y),py=y*T,px=x*T;
    if(effective==='water'&&state.location==='town'){ctx.fillStyle='#c9a988';ctx.fillRect(px,py,T,T)}
-   else if(effective==='water'||effective!==raw)drawTile(ctx,effective,px,py,{season:state.season,time:reduced?0:now,seed:x*127+y,edges:waterEdges(x,y,effective)});
+   else if(effective==='water'||effective!==raw){
+     const soil=t?.tilled?{n:farmTile(x,y-1)?.tilled,s:farmTile(x,y+1)?.tilled,w:farmTile(x-1,y)?.tilled,e:farmTile(x+1,y)?.tilled}:null;
+     drawTile(ctx,effective,px,py,{season:state.season,time:reduced?0:now,seed:x*127+y,edges:waterEdges(x,y,effective),soil});
+   }
    if(effective==='water'&&state.location!=='town')decorateWater(ctx,x,y,landAt,state.season,reduced?0:now,state.location==='beach');
    if(!t)continue;
    if(t.crop){const c=E.CROPS[t.crop],stage=Math.min(3,Math.floor(t.age*3/c.days));stack.push({x,y,kind:'crop',opts:{crop:c.harvest,name:c.harvest,stage,ready:t.age>=c.days}});}
@@ -620,7 +623,7 @@ function render(now,dt){
    else {
      const occludes=['tree','pine','mill','farmhouse','shop','barn'].includes(o.kind)&&Math.abs(vX-o.x)<1.25&&o.y>vY&&o.y-vY<2.8
      if(occludes)ctx.globalAlpha=.48
-     drawObject(ctx,o.kind,x,y,{time:reduced?0:now,season:state.season,fixed:state.mill,seed:o.x*131+o.y*37,...o.opts})
+     drawObject(ctx,o.kind,x,y,{time:reduced?0:now,season:state.season,fixed:state.mill,seed:o.x*131+o.y*37,id:o.id,label:o.label,map:state.location,...o.opts})
      ctx.globalAlpha=1
    }
    if(o.kind==='enemy'&&o.hp<o.maxHp){ctx.fillStyle='#362c3f';ctx.fillRect(x+8,y+5,16,2);ctx.fillStyle='#f2ad92';ctx.fillRect(x+8,y+5,Math.round(16*o.hp/o.maxHp),2);}
