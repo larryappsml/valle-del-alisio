@@ -1,3 +1,6 @@
+import {OUTDOOR_MAPS} from '../world-layout.mjs';
+import {makeNoraRoom} from '../carpenter.mjs';
+import {installRouteResidents} from '../valley-residents.mjs';
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as E from '../engine.mjs'
@@ -53,10 +56,12 @@ test('El trigo restaura el molino y alimenta la receta de pan',()=>{
 })
 
 test('Los vecinos tienen destinos transitables y Maia solo aparece en un distrito',()=>{
+ const districts=Object.fromEntries(Object.entries(OUTDOOR_MAPS).map(([id,m])=>[id,{...m,objects:[...m.objects]}]));
+ installRouteResidents(districts);
  for(const t of [360,480,750,930,1150,1230]){
   schedule(t);scheduleVillageInteriors(t)
   const seen=new Set()
-  for(const m of [...Object.values(MAPS),...Object.values(VILLAGE_INTERIORS)])for(const o of m.objects.filter(o=>o.npc&&!o.away&&(m.indoors||!villagerIndoors(o.npc,t)))){
+  for(const m of [...Object.values(districts),...Object.values(VILLAGE_INTERIORS),makeNoraRoom()])for(const o of m.objects.filter(o=>o.npc&&!o.away&&(m.indoors||!villagerIndoors(o.npc,t)))){
    assert(!seen.has(o.npc))
    assert(canWalk(m,o.x,o.y,{}),o.npc)
    seen.add(o.npc)

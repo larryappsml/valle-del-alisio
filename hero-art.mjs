@@ -34,7 +34,7 @@ export function actorBrush(g,ox=0,oy=0,step=1,flip=false){
 const silhouette={
  // Native body exposures: y lift, lean and hand shift, sixteen per motion.
  idle:[[0,0,0,-1,-1,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,-1,-1,0,0,0]],
- walk:[[0,0,-1,-1,-1,-1,0,0,0,0,-1,-1,-1,-1,0,0],[0,0,1,1,1,0,0,0,0,0,-1,-1,-1,0,0,0],[0,1,2,2,1,1,0,0,0,-1,-2,-2,-1,-1,0,0]],
+ walk:[[0,1,1,0,-1,-1,-1,0,0,1,1,0,-1,-1,-1,0],[1,1,0,0,0,0,0,1,1,1,0,0,0,0,0,1],[0,1,1,1,0,0,-1,-1,0,-1,-1,-1,0,0,1,1]],
  run:[[-1,-1,-2,-2,-3,-2,-2,-1,-1,-1,-2,-2,-3,-2,-2,-1],[1,1,1,2,2,2,1,1,1,1,1,2,2,2,1,1],[0,1,2,3,3,3,2,1,0,-1,-2,-3,-3,-3,-2,-1]],
  hoe:[[0,0,-1,-1,-2,-2,-1,-1,1,2,2,1,1,0,0,0],[0,0,0,-1,-1,-1,-1,0,1,2,2,1,1,1,0,0],[0,0,1,1,2,3,2,1,0,-1,-1,-1,0,0,0,0]],
  clear:[[0,0,-1,-1,-2,-2,-2,-1,1,2,2,1,1,0,0,0],[0,0,-1,-1,-1,-1,-1,0,0,2,2,1,1,0,0,0],[0,1,1,1,2,2,2,1,0,-1,-2,-2,-1,0,0,0]],
@@ -45,11 +45,27 @@ const silhouette={
  sword:[[0,0,0,-1,-1,-1,-1,0,1,1,1,0,0,0,0,0],[0,0,0,-1,-1,-1,-1,0,1,2,1,1,0,0,0,0],[0,1,1,2,2,2,2,1,0,-1,-2,-2,-1,0,0,0]],
  fish:[[0,0,-1,-1,-1,-2,-1,-1,0,1,1,1,0,0,0,0],[0,0,0,-1,-1,-1,-1,0,0,1,1,1,1,0,0,0],[0,0,1,1,1,2,2,2,1,0,0,-1,-1,-1,0,0]],
 };
+/* A full gait cycle is 32 logical px for walking, 48 for running.
+ * Each stance moves back by that exact per-exposure distance relative to the
+ * travelling pelvis. The planted sole therefore stays in world space.
+ * Swing is authored separately (toe-off, knee rise, low heel reach). */
 const gait={
- walk:[[-2,-2,-1,-1,0,1,1,2,3,3,2,1,0,-1,-2,-2],[0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0]],
- run:[[-3,-3,-2,-1,0,1,3,4,4,3,2,0,-2,-3,-4,-4],[0,0,0,0,0,0,0,1,1,2,3,3,2,2,1,1]],
+ walk:{stance:8,load:4,speed:1,air:[[-4,1],[-4,2],[-3,3],[-1,4],[1,4],[3,3],[4,2],[5,1]],
+  knee:[-1,-1,0,1,1,1,1,1,2,3,4,4,4,3,2,1],arm:[-3,-3,-2,-1,0,1,2,3,3,3,2,1,0,-1,-2,-3]},
+ run:{stance:6,load:5,speed:1.5,air:[[-4,1],[-5,2],[-5,4],[-4,6],[-1,7],[2,7],[4,6],[5,4],[6,2],[6,1]],
+  knee:[0,1,1,2,2,3,3,4,5,6,6,6,5,5,3,2],arm:[-4,-4,-3,-2,0,2,3,4,4,4,3,2,0,-2,-3,-4]}
 };
 const C=colors;
+export function heroGaitFrame(action,phase,dir='right'){
+ const data=gait[action];if(!data)return null;
+ const n=((Math.trunc(phase)%16)+16)%16,side=dir==='right'||dir==='left';
+ return [-1,1].map(sideOfBody=>{
+  const i=(n+(sideOfBody<0?8:0))%16,planted=i<data.stance;
+  const [advance,lift]=planted?[data.load-i*data.speed,0]:data.air[i-data.stance];
+  const lean=data.knee[i],arm=data.arm[i],sole=planted?(i===0?'heel':i===data.stance-1?'push':'flat'):i===data.stance?'toe':'air';
+  return {sideOfBody,advance,lift,lean,arm,sole,i,side};
+ });
+}
 /* Face layout follows skin, not the brim. Features are a real native texel.
  * Expressions are intentionally small: pixels can turn, widen, soften or close
  * without making villagers lose the asymmetry that gives them their identity. */
@@ -134,14 +150,43 @@ function cap(p,x,y,side,up,blink,dr,mood=''){
  if(dr>0){b(C.hat[2],q-4,y+3,1);b(C.hair[2],q+(side?-4:4),y+11,1);}
 }
 function legs(p,x,y,side,phase,dir,move){
- const {b,line}=p,seq=gait[move],front=dir==='down';
- for(const sideOfBody of [-1,1]){
-  const i=(phase+(sideOfBody<0?8:0))%16,advance=seq?.[0][i]||0,lift=seq?.[1][i]||0;
-  let sx=x+sideOfBody*(side?1:2),fx=side?sx+advance:sx;
-  const fy=(side?0:Math.round((front?1:-1)*advance/3))-lift;
-  line(C.denim[0],sx-1,y,fx-1,fy-3,3);line(C.denim[1],sx,y+1,fx,fy-3,2);
-  b(C.denim[2],fx,fy-4);b(C.boot[0],fx-1,fy-2,4,2);b(C.boot[1],fx-1,fy-2,3);
-  b(C.boot[2],fx,fy-2);
+ const {b,line}=p,seq=heroGaitFrame(move,phase,dir),front=dir==='down';
+ if(!seq){
+   for(const a of [-1,1]){
+    const s=x+a*(side?1:2);
+    line(C.denim[0],s-1,y,s-1,-3,3);line(C.denim[1],s,y+1,s,-3,2);
+    b(C.denim[2],s,-4);b(C.boot[0],s-1,-2,4,2);b(C.boot[1],s-1,-2,3);b(C.boot[2],s,-2);
+   }
+   return;
+ }
+ const foot=(d)=>{
+  const t=d.advance,l=d.lift,a=d.sideOfBody;
+  return {d,fx:side?t+(a<0?-1:0):a*2+(l>=3?a:0),
+   fy:(side?(a<0?-1:0):(front?1:-1)*t)-l,
+   hip:x+a*(side?1:2), knee:side?Math.round((t+x)*.43+d.lean*.32+a*.45):a*2
+  };
+ };
+ const ordered=seq.map(foot);
+ if(!side)ordered.sort((a,b)=>a.fy-b.fy);
+ for(const {d,fx,fy,hip,knee} of ordered){
+  const far=side&&d.sideOfBody<0;
+  const fy0=Math.round(fy),jx=Math.round(fx);
+  const ky=Math.round(y+(fy0-y)*.50-(Math.min(d.lift,4)*.26));
+  const jj=side?knee:knee+(d.lift>=3?d.sideOfBody:0),ankle=fy0-2;
+  const coat=far?'#46566d':C.denim[1],lit=far?'#637688':C.denim[2];
+  line(C.denim[0],hip-1,y,jj-1,ky,3);line(coat,hip,y+1,jj,ky,2);
+  line(C.denim[0],jj-1,ky,jx-1,ankle,3);line(coat,jj,ky+1,jx,ankle,2);
+  b(lit,jj,ky,2);b(C.denim[0],jx-1,ankle,3);
+  const upper=far?'#6c5960':C.boot[1],toe=far?'#956d63':C.boot[2];
+  if(side){
+   if(d.sole==='heel'){b(C.boot[0],jx-1,fy0-2,3,2);b(upper,jx,fy0-2,3);b(toe,jx+2,fy0-2);}
+   else if(d.sole==='push'||d.sole==='toe'){b(C.boot[0],jx-1,fy0-3,3,2);b(C.boot[0],jx+1,fy0-2,2,2);b(upper,jx-1,fy0-3,2);b(toe,jx+1,fy0-2);}
+   else{b(C.boot[0],jx-1,fy0-2,4,2);b(upper,jx-1,fy0-2,3);b(toe,jx+2,fy0-2);}
+  }else if(d.sole==='push'||d.sole==='toe'){
+   b(C.boot[0],jx-1,fy0-3,3,3);b(upper,jx-1,fy0-3,3);b(toe,jx,fy0-2);
+  }else{
+   b(C.boot[0],jx-1,fy0-2,4,2);b(upper,jx-1,fy0-2,3);b(toe,jx,fy0-2,d.sole==='heel'?1:2);
+  }
  }
 }
 function coat(p,x,y,side,up,lag){
@@ -209,9 +254,12 @@ function nativeHero(p,{dir,action,n,anchor,mood=''}){
  const up=dir==='up',side=dir==='right'||dir==='left';
  const [floor,drive,sway]=silhouette[action],bob=floor[n],x=side?drive[n]:0;
  const waist=-20+bob,grip=sway[n],work=anchor!==null;
- const dx=(dir==='left'?-1:1);
+ const dx=(dir==='left'?-1:1),stride=heroGaitFrame(action,n,dir);
  legs(p,x,waist+9,side,n,dir,action);
- if(!side)elbow(p,x-5,waist+2,x-6,waist+5,x-7,waist+8,true);
+ if(stride){
+   const f=stride[0].arm,u=side?x-4+f:x-6-(Math.abs(f)>=3?1:0),v=waist+(side?7:8)+(up?1:-1)*Math.round(f*.55);
+   elbow(p,x-4,waist+2,side?x-5+Math.round(.7*f):x-6,Math.round((v+waist+4)/2),u,v,true);
+ }else if(!side)elbow(p,x-5,waist+2,x-6,waist+5,x-7,waist+8,true);
  else elbow(p,x-5,waist+3,x-6+(work?0:-Math.sign(grip)),waist+6,x-7,waist+9,true);
  let hx=x+(side?6:5),hy=waist+8,tx=0,ty=0;
  if(work){
@@ -219,13 +267,18 @@ function nativeHero(p,{dir,action,n,anchor,mood=''}){
    if(action==='plant'||action==='harvest'){hx=tx;hy=ty;}
    else if(action==='water'){hx=Math.max(-8,Math.min(8,tx-(side?4:3)));hy=Math.max(waist-1,Math.min(waist+9,ty+1));}
    else {hx=Math.max(-8,Math.min(8,Math.round(tx*.43)));hy=waist+(action==='fish'?6:4)-grip;}
- }else if(side){hx+=Math.sign(grip);hy-=grip;}
+ }else if(stride){const f=stride[1].arm;hx=side?x+4+f:x+5+(Math.abs(f)>=3?1:0);hy=waist+(side?8:9)+(up?1:-1)*Math.round(f*.65);}
+ else if(side){hx+=Math.sign(grip);hy-=grip;}
  if(work&&up)implement(p,action,hx,hy,tx,ty,n);
  coat(p,x,waist,side,up,grip);
- if(side){
+ if(side&&stride){
+   const f=stride[0].arm,v=waist+7-Math.round(f*.55),u=x-4+f;
+   if(f<=-2||f>=3){p.b(C.teal[0],u,v-1,2);p.b(C.skin[1],u,v,2);p.b(C.skin[0],u,v+1,2);}
+ }
+ if(side&&!stride){
    p.line(C.teal[0],x-5,waist+5,x-6,waist+7);p.b(C.skin[1],x-7,waist+8);p.b(C.skin[0],x-7,waist+9);
  }
- const ex=x+(side?5:6),ey=Math.round((waist+2+hy)/2);
+ const ex=stride&&side?Math.round((x+5+hx)/2):x+(side?5:6),ey=Math.round((waist+2+hy)/2)+(stride&&action==='run'?-1:0);
  elbow(p,x+4,waist+2,ex,ey,hx,hy,false,work);
  if(work&&!up)implement(p,action,hx,hy,tx,ty,n);
  p.b(C.skin[0],hx,hy,2,2);p.b(C.skin[2],hx,hy);

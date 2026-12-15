@@ -3,6 +3,7 @@ import {ITEMS,tileAt,itemCount} from './engine.mjs';
 export const MACHINES=Object.freeze({
  press:{name:'Prensa de zumos',detail:'Exprime remolachas, calabazas y bayas.',cost:{wood:8,stone:3}},
  prep_station:{name:'Mesa de preparación',detail:'Pela, limpia y trocea verduras.',cost:{wood:6,stone:4}},
+ industrial_kiln:{name:'Horno de tiro largo',detail:'Dos lingotes por carbón. Lo fabrica Nora en el Pinar.',exclusive:true,cost:{}},
  kiln:{name:'Horno de fundición',detail:'Carbón y mineral entran; lingotes salen.',cost:{stone:12,copper:3,coal:2}},
  polisher:{name:'Pulidora de gemas',detail:'Quita las asperezas a cuarzos, ámbares y calcitas.',cost:{wood:7,stone:8,copper:4}}
 });
@@ -15,8 +16,9 @@ export const PRODUCTION=Object.freeze(Object.fromEntries([
  ['press','beet_juice',55,{beet:1}],['press','pumpkin_juice',100,{pumpkin:1}],['press','berry_juice',65,{berry:1}],
  ['prep_station','sliced_pumpkin',40,{pumpkin:1}],['prep_station','peeled_eggplant',40,{eggplant:1}],['prep_station','peeled_potato',30,{potato:1}],['prep_station','chopped_turnip',28,{turnip:1}],
  ['kiln','copper_bar',115,{copper:2,coal:1}],
+ ['industrial_kiln','industrial_copper',55,{copper:4,coal:1},'copper_bar',2],
  ['polisher','quartz_polished',60,{quartz:1}],['polisher','amber_polished',90,{amber:1}],['polisher','gem_polished',120,{gem:1}]
-].map(([machine,id,minutes,cost])=>[id,{id,machine,minutes,cost}])));
+].map(([machine,id,minutes,cost,output=id,yieldQty=1])=>[id,{id,machine,minutes,cost,output,yieldQty}])));
 
 export function registerWorkshop(){
  ITEMS.copper_bar.sell=64;
@@ -56,6 +58,7 @@ export function jobAt(s,x,y){
 export function buildMachine(s,id){
  if(!has(MACHINES,id))return fail('No conoces ese plano.');
  const m=MACHINES[id];
+ if(m.exclusive)return fail('Solo Nora fabrica este horno.');
  if(!stock(s,m.cost))return fail('Materiales necesarios: '+total(m.cost)+'.');
  for(const [item,n] of Object.entries(m.cost))s.inventory[item]-=n;
  s.inventory[id]=itemCount(s,id)+1;
@@ -73,12 +76,13 @@ export function startBatch(s,x,y,recipe,qty=1){
 export function collectBatch(s,x,y){
  const j=jobAt(s,x,y);
  if(j?.status!=='ready'||machineAt(s,x,y)!==PRODUCTION[j.recipe]?.machine)return fail('El lote todavía no está listo.');
- s.inventory[j.recipe]=itemCount(s,j.recipe)+j.qty;
+ const {output,yieldQty}=PRODUCTION[j.recipe],n=j.qty*yieldQty;
+ s.inventory[output]=itemCount(s,output)+n;
  delete s.machines[key(x,y)];
- return ok('Recoges '+j.qty+' × '+ITEMS[j.recipe].name.toLowerCase()+'.');
+ return ok('Recoges '+n+' × '+ITEMS[output].name.toLowerCase()+'.');
 }
 const minerals=new Set(['coal','copper','quartz','amber','gem','copper_bar','quartz_polished','amber_polished','gem_polished']);
-export const accepts=(shop,id)=>shop==='smith'?minerals.has(id):shop==='grocer'&&ITEMS[id]?.sell>0&&!minerals.has(id)&&(['crop','artisan','fish'].includes(ITEMS[id].kind)||['egg','duckegg','flour','loaf'].includes(id));
+export const accepts=(shop,id)=>shop==='smith'?minerals.has(id):shop==='grocer'&&ITEMS[id]?.sell>0&&!minerals.has(id)&&(['crop','artisan','fish'].includes(ITEMS[id].kind)||['egg','duckegg','flour','loaf','oyster_mushroom','copper_mushroom','shell'].includes(id));
 export function sellNow(s,shop,id,qty=1){
  if(!accepts(shop,id))return fail('Aquí no compran ese producto.');
  if(!Number.isInteger(qty)||qty<1||qty>itemCount(s,id))return fail('No llevas tantas unidades.');

@@ -13,7 +13,7 @@ test('gifts, memories and mistakes change the conversation expression',()=>{
  assert.equal(spriteMood('laugh'),'happy');
  assert.equal(voiceMood('elio',{points:30}),'tender');
 });
-test('all seven portrait expressions differ for each of the nine neighbors',()=>{
+test('all seven portrait expressions differ for each of the neighbors',()=>{
  assert.deepEqual([PORTRAIT_W,PORTRAIT_H],[64,64]);
  assert.equal(PORTRAIT_MOODS.length,7);
  const faces=new Set();
@@ -34,5 +34,5 @@ test('all seven portrait expressions differ for each of the nine neighbors',()=>
   }
   assert.equal(frames.size,7,id);
  }
- assert.equal(faces.size,63);
+ assert.equal(faces.size,NPCS.length*PORTRAIT_MOODS.length);
 });

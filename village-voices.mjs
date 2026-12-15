@@ -1,5 +1,27 @@
 /** Conversaciones corrientes. Las escenas, sus regalos y los puntos viven en engine.mjs. */
 const voices={
+ nora:{
+  intro:'Soy Nora. Si la cocina se te queda pequeña, tráeme madera y piedra. Si es el horno lo que no da más de sí, también te puedo ayudar.',
+  work:['El horno de tiro largo usa el mismo calor dos veces. El truco no era avivarlo, sino dejar de desperdiciar lo que ya tenía.','Antes de cortar mido dos veces. Si tiene que encajar en una casa vieja, mido tres y me llevo una cuña.','Deja que asiente el polvo antes de pasar. Si ves una línea hecha con tiza, no la borres: puede que sea tu puerta.'],
+  friend:['Dibujo una estrella en el borde de cada plano. Es el rincón donde me habría sentado de niña.','El primer banco que hice temblaba. Me lo llevé a casa y ahora es el banco en el que desayuno. Ya casi no me acuerdo de arreglarlo.'],
+  rain:['La madera huele distinto antes de la lluvia. No te sabría decir el olor, pero sí que tengo que entrar las tablas.'],
+  season:{spring:'Con el primer sol dejo que se sequen los tablones de afuera.',autumn:'Corto leña antes de que llegue la humedad al taller.'}
+ },
+ mateo:{
+  intro:'Esta senda antes iba por un atajo. Luego plantamos los olivos y decidimos que era mejor pasar despacio.',
+  work:['El agua del manantial se oye antes de verse. Si te pierdes, quédate quieto y escucha.','La cuesta del norte te ahorra barro. Por abajo, en cambio, a veces encuentras fruta que nadie ha venido a buscar.','Hay días en que cruzo la acequia solo para sentarme al otro lado. El banco es igual, pero el sol no.'],
+  friend:['Nunca tuve prisa por salir de aquí. Los olivos llevan cien años sin dar un paso y se enteran de todo.','En el bancal viejo todavía encuentras cosas que no son piedras. Nosotros les dábamos mucho uso antes de que acabaran debajo de una raíz.'],
+  rain:['Si el camino refleja las copas, ve por las piedras. Las moví a propósito para no tener que saltar.'],
+  season:{spring:'Vuelve dentro de una semana y verás qué color coge la acequia.',summer:'En verano te presto la sombra. Los olivos nunca me piden que les pregunte.'}
+ },
+ ines:{
+  intro:'Soy Inés. Cuando baja la marea quedan tres pozas en la cala. Agáchate y espera a que se calme el agua.',
+  work:['No te lleves todas las conchas si el agua aún cubre la roca. Yo dibujo las que no puedo recoger.','Dibujo la cara de abajo de cada concha. Es lo primero que se pierde cuando alguien la pega a una caja.','El alga roja aparece siempre en la misma poza. Yo ya la tengo anotada, pero cada semana la busco igual.'],
+  friend:['Hay días en que sé qué hora es por el agua antes de mirar el reloj. Eso solo me pasa aquí.','De niña me dejaban entrar en el faro si prometía no tocar el cristal. Nunca me dijeron nada de dibujarlo.'],
+  rain:['Si el agua de las pozas no se queda quieta, fíjate en el borde. Así puedes ver qué se mueve y qué no.'],
+  season:{winter:'En invierno los dibujos me salen con líneas torcidas. Las conchas tienen la culpa de quedarse tan frías.',summer:'Es mejor venir temprano. A media mañana la arena ya se te pega al cuaderno.'}
+ },
+
  vera:{
   intro:'Soy Vera, la de los sobres de semillas. ¿Te has quedado con la finca del molino? Empieza por dos surcos. Ya tendrás tiempo de cansarte.',
   work:[
@@ -144,7 +166,7 @@ const voices={
   season:{spring:'Alba quiere dos bancos nuevos al sol. Cuando haga calor me pedirá que los mueva. Le he puesto asas sin decírselo.',summer:'Trabajo con la puerta abierta, pero el gato se empeña en tumbarse en el único sitio donde corre aire.',autumn:'He guardado los recortes grandes para el frío. Los pequeños acabarán en una cuña; siempre aparece algo que calzar.',winter:'Al final del día el banco de trabajo está helado. Dejo el mazo encima para acordarme de que mañana no se empieza con las manos desnudas.'}
  }
 };
-const offsets={vera:0,nil:3,maia:7,elio:11,alba:2,bruna:6,simon:9,irene:4,dario:8};
+const offsets={nora:5,mateo:10,ines:12,vera:0,nil:3,maia:7,elio:11,alba:2,bruna:6,simon:9,irene:4,dario:8};
 const cycle=(lines,i)=>lines[((i%lines.length)+lines.length)%lines.length];
 
 /** Stable within a day with unchanged story state. Does not read or write the save itself. */

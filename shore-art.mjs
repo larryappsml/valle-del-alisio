@@ -14,7 +14,8 @@ const s=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const rgba=(rgb,a=1)=>'rgba('+rgb.join(',')+','+a+')';
 const isWet=id=>id==='water'||id==='deepWater'||id==='bridge';
-const store=new Map(), FMAX=7;
+const store=new Map(), FMAX=9;
+const WATER_DISTRICTS=new Set(['farm','river','beach','pond','orchard-road','pine-pass']);
 const seeds=(x,y,n=0)=>{let z=Math.imul(x+123,1597334677)^Math.imul(y+71,3812015801)^Math.imul(n+9,122949829);z=Math.imul(z^(z>>>16),73244475);return ((z^(z>>>16))>>>0)/4294967296};
 
 function blur(source,out,r,vertical){
@@ -162,6 +163,22 @@ function painter(f,p,g){
 }
 function pondDetails(g,f,p){
  const greens=[rgba(p.grass,.88),rgba(blend(p.grass,p.deep,.38).map(Math.round),.8)];
+ if(f.map==='orchard-road'||f.map==='pine-pass'){
+  for(const {x,y,vx,vy} of f.coasts){
+    const n=seeds(x,y,77);
+    if(n>.105)continue;
+    const h=4+Math.round(n*28),xx=Math.floor(x-vx*2),yy=Math.floor(y-vy*2);
+    g.fillStyle=greens[1];g.fillRect(xx-4,yy,7,2);
+    g.fillRect(xx,yy-h,2,h);g.fillStyle=greens[0];
+    g.fillRect(xx+1,yy-h-2,2,h+2);g.fillRect(xx-2,yy-h+1,2,h-1);
+  }
+  for(const {x,y,id} of f.reflections){
+   if(id%31>2.5)continue;
+   g.fillStyle=greens[1];g.fillRect(x-3,y-1,8,4);
+   g.fillStyle=greens[0];g.fillRect(x-2,y-2,6,3);g.fillRect(x-1,y-3,3,1);
+  }
+  return;
+ }
  // Still island reeds and floating leaves break up the same body of water.
  for(const [x,y] of [[980,622],[985,623],[983,625],[1150,651],[1155,650],[1090,770],[1093,771],[1096,770]]){
   const n=seeds(x,y,48);
@@ -180,12 +197,12 @@ function pondDetails(g,f,p){
 /** The old land generator deliberately skips water. Draw sand under the
     visual water contour so receding edges reveal real, continuous ground. */
 export function waterUnderlay(land,mapId){
- if(!['farm','river','beach'].includes(mapId))return land;
+ if(!WATER_DISTRICTS.has(mapId))return land;
  return (x,y)=>{const k=land(x,y);return k==='water'||k==='deepWater'?'sand':k;};
 }
 const surfaces=new Map();
 function surface(land,map){
- if(!['farm','river','beach','pond'].includes(map))return null;
+ if(!WATER_DISTRICTS.has(map))return null;
  const old=surfaces.get(map);
  if(old?.land===land)return old.f;
  const f=raster(land,map);

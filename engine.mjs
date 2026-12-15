@@ -1,3 +1,4 @@
+import {canPlantTerrace,loadFarmExpansion,registerFarmExpansionItems} from './farm-expansion.mjs';
 /** Simulación original de Valle del Alisio. Coordenadas de casilla, días enteros y moneda «soles». */
 export const WIDTH=40,HEIGHT=30,DAY_LENGTH=1440,DAYS_PER_SEASON=28,FARM={x1:6,y1:10,x2:21,y2:24};
 export const SEASONS=[{id:'spring',name:'Primavera'},{id:'summer',name:'Verano'},{id:'autumn',name:'Otoño'},{id:'winter',name:'Invierno'}];
@@ -20,6 +21,10 @@ const crops={
 export const CROPS=Object.fromEntries(Object.entries(crops).map(([id,[name,harvest,days,price,sell,seasons,regrow]])=>[id,{id,name,harvest,days,price,sell,seasons,regrow}]));
 export const TOOLS={clear:{name:'Desbrozar',energy:2},hoe:{name:'Azada',energy:2},water:{name:'Regadera',energy:1},plant:{name:'Sembrar',energy:1},harvest:{name:'Recoger',energy:0},build:{name:'Colocar',energy:1},pickaxe:{name:'Pico',energy:2},sword:{name:'Espada',energy:2},rod:{name:'Caña',energy:2}};
 export const NPCS=[
+ {id:'nora',name:'Nora',role:'Carpintera y constructora',location:'room-nora',likes:['wood','copper_bar','beet'],lines:['Si la casa se te queda pequeña, tráeme madera y piedra. También fabrico un horno que no encontrarás en la villa.','El horno de tiro largo usa el mismo calor dos veces. El truco no era avivarlo, sino dejar de desperdiciar lo que ya tenía.','Dibujo una estrella en el borde de cada plano. Es el rincón donde me habría sentado de niña.']},
+ {id:'mateo',name:'Mateo',role:'Cuida el camino y los olivos',location:'orchard-road',likes:['fig','wheat','loaf'],lines:['Esta senda iba por un atajo. Luego plantamos los olivos y decidimos que era mejor pasar despacio.','El agua del manantial se oye antes de verse. Si te pierdes, quédate quieto y escucha.','Nunca tuve prisa por salir de aquí. Los olivos llevan cien años sin dar un paso y se enteran de todo.']},
+ {id:'ines',name:'Inés',role:'Naturalista de la costa',location:'beach',likes:['shell','minnow','flowerpot'],lines:['Cuando baja la marea quedan tres pozas en la cala. Al principio parece que no hay nada. Agáchate y espera a que se calme el agua.','No te lleves todas las conchas si el agua aún cubre la roca. Yo dibujo las que no puedo recoger.','Hay días en que sé qué hora es por el agua antes de mirar el reloj. Eso solo me pasa aquí.']},
+
  {id:'vera',name:'Vera',role:'Semillería',location:'town',likes:['turnip','berry','pumpkin'],lines:['La tierra recuerda lo que le das. Empieza por dos o tres surcos.','No te preocupes si un cultivo falla. Aquí cada estación trae otra oportunidad.','El granero parece otro desde que llegaste; ¿te cuento un truco para que cundan las semillas?']},
  {id:'nil',name:'Nil',role:'Pescador',location:'river',likes:['trout','carp','smelt'],lines:['Si el corcho se hunde, espera un latido antes de recoger.','La corriente suave suele esconder buenas carpas.','Un día de lluvia a orillas del Alisio me arregla la semana.']},
  {id:'maia',name:'Maia',role:'Cantera y herramientas',location:'mine',likes:['copper','quartz','amber'],lines:['Los brillos cálidos suelen señalar cobre. Baja con energía de sobra.','Las cuevas tienen sus propios vecinos. Dale espacio a las criaturas y no corras a oscuras.','Cuando encuentre la veta de cristal que busco te enseñaré un atajo.']},
@@ -36,7 +41,7 @@ export const ORCHARD=Object.freeze({
  sapling_persimmon:{name:'Caqui',fruit:'persimmon',fruitName:'Caqui',season:'autumn',days:13,price:140,sell:60,qty:2},
  sapling_lemon:{name:'Limonero',fruit:'lemon',fruitName:'Limón de invierno',season:'winter',days:12,price:132,sell:51,qty:2},
 });
-const materials={flour:['Harina tostada',48],loaf:['Pan de campo',113],duckegg:['Huevo de pata',53],lantern:['Farol de cobre',36],egg:['Huevo de corral',31],grain:['Mezcla para gallinas',5,9],chick:['Gallina joven',0,120],fiber:['Fibra',3],wood:['Madera',5],stone:['Piedra',4],coal:['Carbón',8],copper:['Cobre bruto',18],quartz:['Cuarzo lechoso',29],amber:['Ámbar del Alisio',54],gem:['Calcita celeste',85],moss:['Musgo de cueva',12],trout:['Trucha de luna',38],carp:['Carpa de río',30],smelt:['Pejerrey de corriente',48],inkfish:['Pez tinta',72],minnow:['Alevín plateado',15],eel:['Anguila de niebla',56],snack:['Pan de romero',14,25],bait:['Cebo de lino',3,7],fence:['Valla de castaño',4,11],path:['Losa clara',3,8],flowerpot:['Maceta de brezo',11,25],fertilizer:['Compost suave',4,12],copper_bar:['Lingote de cobre',47]};
+const materials={shell:['Concha de nácar',22],flour:['Harina tostada',48],loaf:['Pan de campo',113],duckegg:['Huevo de pata',53],lantern:['Farol de cobre',36],egg:['Huevo de corral',31],grain:['Mezcla para gallinas',5,9],chick:['Gallina joven',0,120],fiber:['Fibra',3],wood:['Madera',5],stone:['Piedra',4],coal:['Carbón',8],copper:['Cobre bruto',18],quartz:['Cuarzo lechoso',29],amber:['Ámbar del Alisio',54],gem:['Calcita celeste',85],moss:['Musgo de cueva',12],trout:['Trucha de luna',38],carp:['Carpa de río',30],smelt:['Pejerrey de corriente',48],inkfish:['Pez tinta',72],minnow:['Alevín plateado',15],eel:['Anguila de niebla',56],snack:['Pan de romero',14,25],bait:['Cebo de lino',3,7],fence:['Valla de castaño',4,11],path:['Losa clara',3,8],flowerpot:['Maceta de brezo',11,25],fertilizer:['Compost suave',4,12],copper_bar:['Lingote de cobre',47]};
 export const ITEMS=Object.fromEntries(Object.entries(materials).map(([id,[name,sell,price]])=>[id,{id,name,sell,price:price||0,kind:['fence','path','flowerpot','lantern'].includes(id)?'decoration':'material'}]));
 for(const c of Object.values(CROPS)){
  ITEMS[c.id]={id:c.id,name:'Semillas de '+c.name.toLowerCase(),price:c.price,sell:Math.floor(c.price/2),kind:'seed'};
@@ -60,6 +65,7 @@ export const QUESTS=[
  {id:'deep10',title:'La cámara azul',desc:'Llega al piso 10 de la mina.',metric:'depth',goal:10,coins:500,after:'deep'},
  {id:'year',title:'El festival de la cosecha',desc:'Envía 60 productos de la granja antes o después del primer invierno.',metric:'farmShip',goal:60,coins:425,after:'pantry'}
 ];
+registerFarmExpansionItems(ITEMS);
 export const SELL_TYPES=Object.keys(ITEMS);
 const NPC=Object.fromEntries(NPCS.map(x=>[x.id,x]));
 const stats0=()=>({planted:0,harvested:0,shipped:0,fished:0,mined:0,creatures:0,hearts:0,depth:0,built:0,farmShip:0});
@@ -69,7 +75,7 @@ const clamp=(x,low,high)=>Math.max(low,Math.min(high,x));
 const success=(message,more={})=>({ok:true,message,...more});
 const fail=(reason,message)=>({ok:false,reason,message});
 const coord=(x,y)=>x+','+y;
-const farm=(s,x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=FARM.x1&&y>=FARM.y1&&y<=FARM.y2&&(x<=FARM.x2||s.expanded&&x<=26&&y>=13&&y<=20);
+const farm=(s,x,y)=>canPlantTerrace(s,x,y)||Number.isInteger(x)&&Number.isInteger(y)&&x>=FARM.x1&&y>=FARM.y1&&y<=FARM.y2&&(x<=FARM.x2||s.expanded&&x<=26&&y>=13&&y<=20);
 const tint=new Set(['grass','twig','stone','log','boulder']);
 const shopQty=n=>Number.isSafeInteger(n)&&n>=1&&n<=999;
 const timeInfo=(s)=>{
@@ -104,7 +110,7 @@ export function newGame(seed=18331){
  location:'farm',x:13,y:8,rain:false,lastSale:0,expanded:false,coop:null,foraged:{}};
  for(let y=FARM.y1;y<=FARM.y2;y++)for(let x=FARM.x1;x<=FARM.x2;x++)s.tiles[coord(x,y)]=seededTile(seed,x,y);
  for(const n of NPCS)s.friendship[n.id]={points:0,talkDay:0,giftDay:0};
- timeInfo(s);return s;
+ loadFarmExpansion(s,null);timeInfo(s);return s;
 }
 export function tileAt(s,x,y){return farm(s,x,y)?s.tiles[coord(x,y)]:null;}
 export function loadGame(raw){
@@ -130,7 +136,8 @@ export function loadGame(raw){
  s.mill=raw.mill===true;s.bridge=raw.bridge===true;
  if(s.coop){s.ducks=whole(raw.ducks,0,2);s.duckeggs=whole(raw.duckeggs,0,40)}
  for(const npc of NPCS)if(raw.scenes?.[npc.id]===true)s.scenes[npc.id]=true
- if(plain(raw.foraged)){for(const [id,k] of Object.entries(raw.foraged).slice(0,200))if(/^reed-[0-9]+$|^wood-[0-9]+$|^stone-[0-9]+$/.test(id))s.foraged[id]=whole(k,0,s.day);}
+ if(plain(raw.foraged)){for(const [id,k] of Object.entries(raw.foraged).slice(0,200))if(/^(?:reed|wood|stone|shell)-[0-9]+$/.test(id))s.foraged[id]=whole(k,0,s.day);}
+ loadFarmExpansion(s,raw);
  if(plain(raw.tiles))for(const [k,t] of Object.entries(s.tiles)){
    const r=raw.tiles[k];if(!plain(r))continue;
    t.debris=tint.has(r.debris)?r.debris:null;t.debrisHP=Number.isFinite(r.debrisHP)&&['log','boulder'].includes(t.debris)?whole(r.debrisHP,1,t.debris==='log'?6:8):null;t.tilled=r.tilled===true;t.watered=r.watered===true;t.compost=r.compost===true;
@@ -323,6 +330,9 @@ export function talk(s,npc){
  if(f.points>=40&&!s.scenes[npc]){
   s.scenes[npc]=true
   const [line,item]={
+   nora:['Nora alisa con el pulgar una caja de tornillos. «Sobró un lingote del primer horno. Mejor en tu casa que cogiendo polvo aquí».','copper_bar'],
+   mateo:['Mateo te alcanza un cuenco de harina. «La gente habla mucho del trigo. Yo creo que el molino también se acuerda de quien lo espera».','flour'],
+   ines:['Inés abre su cuaderno con cuidado. «Esta concha no la dibujé. La encontré hace años y me acordé de ella cuando llegaste».','shell'],
    vera:['Vera abre una caja de lata. «Mi madre escondió aquí el último trigo del molino. ¿Lo sembramos otra vez?»','seed_wheat'],
    nil:['Nil desata un nudo de su red. «Cuando el faro enciende su luz, las anguilas salen al río. Prueba con esto.»','bait'],
    maia:['Maia deja un lingote aún tibio en el banco. «Mi primera colada salió torcida. Esta es para tu regadera.»','copper_bar'],
@@ -473,10 +483,10 @@ export function collectEggs(s){
  const n=c.eggs+s.duckeggs;add(s,'egg',c.eggs);add(s,'duckegg',s.duckeggs);s.duckeggs=0;c.eggs=0;return success('Recoges '+n+' huevos.');
 }
 export function forage(s,id,type){
- if(!['wood','stone','fiber'].includes(type)||!/^reed-[0-9]+$|^wood-[0-9]+$|^stone-[0-9]+$/.test(id))return fail('forage','No hay nada que recoger aquí.');
+ if(!['wood','stone','fiber','shell'].includes(type)||!/^(?:reed|wood|stone|shell)-[0-9]+$/.test(id))return fail('forage','No hay nada que recoger aquí.');
  if(s.foraged[id]&&s.day-s.foraged[id]<2)return fail('regrow','Este lugar tarda dos días en regenerarse.');
  if(!payEnergy(s,2))return fail('energy','No tienes energía. Come pan o descansa.');
- const n=type==='fiber'?2:3;s.foraged[id]=s.day;add(s,type,n);xp(s,'foraging',6);tick(s,7);
+ const n=type==='shell'?1:type==='fiber'?2:3;s.foraged[id]=s.day;add(s,type,n);xp(s,'foraging',6);tick(s,7);
  return success('Recoges '+n+' × '+ITEMS[type].name.toLowerCase()+'.');
 }
 

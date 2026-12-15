@@ -2,11 +2,11 @@
 
 [Jugar gratis en el navegador](https://larryappsml.github.io/valle-del-alisio/). Simulador original de granja y vida tranquila en un valle mediterráneo. Arte de píxeles y código propios; no usa recursos de Stardew Valley. [Consulta las referencias y decisiones de diseño](research.md).
 
-## Valle del Alisio 0.24
+## Valle del Alisio 0.25
 
 El mundo usa casillas nativas de **16 × 16 píxeles**, ampliadas sin suavizado. Protagonista y vecinos de **16 × 32**, cosechas, iconos y animales pequeños de **16 × 16**, retratos de **64 × 64**. Las partidas y proporciones del mapa se conservan. [Guía de escala](docs/REJILLA-16.md) · [Galería viva de los sprites](docs/galeria.html).
 
-La conversación tiene ahora retratos de 192 px en escritorio (128 px en pantallas compactas), marco fino y una flecha para cerrar. La versión anterior redibujó las caras y siete expresiones por vecino, el mobiliario de los diez interiores y la interfaz (marcos, botoneras, mochila, cinturón y HUD).
+Los Huertos de la Acequia separan la finca de la Villa de la Sal. Al este, las rutas del Collado del Pinar llevan al taller de Nora, a la Casa de los Recuerdos y a la sierra. Visita la Cala del Nácar al sur con marea baja, recupera el Bancal del Norte o abre la cueva de la finca. Las partidas anteriores conservan sus cultivos, objetos y mejoras. [Guía de rutas y mejoras](docs/EXPLORAR-V25.md).
 
 - Finca, villa, ribera, sierra y playa están conectadas por caminos directos y movimiento libre en diagonal. Repara el puente para llegar a la costa.
 - Catorce cultivos, cuatro frutales que tú plantas, estaciones, riego y un corral. Recupera los bancales y limpia troncos y rocas por golpes.

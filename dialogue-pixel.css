@@ -20,12 +20,12 @@
  image-rendering:pixelated;
 }
 #conversation{
- --face-size:192px;
+ --face-size:208px;
  --chat-frame:url('./assets/ui/dialog-frame-light.svg');
  --chat-rim:6px;
  width:min(940px,calc(100% - 28px));
  bottom:calc(env(safe-area-inset-bottom) + clamp(16px,5.2vh,62px));
- grid-template-columns:calc(var(--face-size) + 8px) minmax(0,1fr);
+ grid-template-columns:calc(var(--face-size) + 2px) minmax(0,1fr);
  grid-template-areas:"portrait copy" "portrait close";
  grid-template-rows:minmax(min-content,1fr) auto;
  align-items:start;
@@ -40,10 +40,10 @@
 }
 #conversation .voice-frame{
  grid-area:portrait;align-self:start;min-width:0;
- width:calc(var(--face-size) + 8px);
- padding:2px;
- border:2px solid #6b6450;
- outline:1px solid #cfab69;outline-offset:-3px;
+ width:calc(var(--face-size) + 2px);
+ padding:0;
+ border:1px solid #6b6450;
+ outline:none;
  border-image:none;background:#557462;
  border-radius:0;box-shadow:none;
  image-rendering:pixelated;
@@ -206,7 +206,7 @@
 }
 #nightfall .night-copy h2{color:#fff3ce}
 @media (max-width:780px){
- #conversation{--face-size:128px;column-gap:12px;}
+ #conversation{--face-size:136px;column-gap:12px;}
 }
 @media (max-width:650px){
  #conversation{
@@ -225,12 +225,12 @@
  .welcome{--chat-rim:22px;padding-inline:7px;}
 }
 @media (max-width:360px) {
- #conversation{column-gap:7px;}
+ #conversation{--face-size:128px;column-gap:7px;}
  #voice-name{font-size:21px;}
  #arrival-portrait{width:53px;border-width:7px;border-image-width:7px}
 }
 @media (max-height:460px){
- #conversation{--face-size:128px;max-height:77dvh}
+ #conversation{--face-size:136px;max-height:77dvh}
  .arrival-card{--chat-rim:16px}
  .welcome{--chat-rim:17px}
  .welcome #start,.welcome #start-direct{min-height:34px}

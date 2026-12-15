@@ -1,40 +1,47 @@
 
-/* Continuous exterior atlas. District maps and saved local coordinates stay authoritative. */
+/* Continuous exterior atlas. Seam crossings use visible terrain, not a whitelist. */
 import {MAPS,groundAt,canWalk} from './map.mjs';
-export const OVERWORLD_IDS=Object.freeze(['farm','town','river','ridge','beach']);
+import {TRANSIT_MAPS,TRANSIT_ROUTES} from './transit-maps.mjs';
+export const OVERWORLD_IDS=Object.freeze(['farm','orchard-road','town','pine-pass','ridge','river','beach']);
+export const OUTDOOR_MAPS=Object.freeze(Object.fromEntries(OVERWORLD_IDS.map(id=>[id,TRANSIT_MAPS[id]||MAPS[id]])));
 export const ORIGINS=Object.freeze(Object.fromEntries(Object.entries({
- farm:[0,0],town:[40,-1],river:[16,36],ridge:[86,-1],beach:[56,37]
+ farm:[0,0],'orchard-road':[40,0],town:[80,-1],'pine-pass':[120,-1],ridge:[160,-1],river:[16,36],beach:[56,37]
 }).map(([id,[x,y]])=>[id,Object.freeze({x,y})])));
-export const WORLD_BOUNDS=Object.freeze({minX:-5,minY:-4,maxX:131,maxY:70,width:136,height:74});
+export const WORLD_BOUNDS=Object.freeze({minX:-5,minY:-5,maxX:205,maxY:70,width:210,height:75});
+export const atlasMap=id=>OUTDOOR_MAPS[typeof id==='string'?id:id?.id]??null;
 export const isOverworld=map=>Object.hasOwn(ORIGINS,typeof map==='string'?map:map?.id);
 export function toWorld(map,x,y){
- const o=ORIGINS[typeof map==='string'?map:map?.id];
- return o?{x:o.x+x,y:o.y+y}:{x,y};
+ const o=ORIGINS[typeof map==='string'?map:map?.id];return o?{x:o.x+x,y:o.y+y}:{x,y};
 }
-const LINKS=Object.freeze([
- {id:'finca-villa',from:'farm',to:'town',label:'Camino de la Villa',points:[[39,11],[40,11]]},
- {id:'finca-ribera',from:'farm',to:'river',label:'Senda de los Frutales',points:[[26,29],[26,36]]},
- {id:'villa-sierra',from:'town',to:'ridge',label:'Senda de la Cantera',points:[[79,12],[86,12]]},
- {id:'ribera-playa',from:'river',to:'beach',label:'Camino de los Veleros',points:[[55,53],[56,53]]},
+const gRoute=(id,lines)=>lines.map(([x,y])=>{const p=toWorld(id,x,y);return [p.x,p.y];});
+const orchard='orchard-road',pine='pine-pass';
+const createLink=(id,from,to,label,points)=>Object.freeze({id,from,to,label,points:Object.freeze(points)});
+export const ATLAS_LINKS=Object.freeze([
+  createLink('villa-acequia','farm',orchard,'Camino de la Acequia',[[39,11],...gRoute(orchard,TRANSIT_ROUTES.orchardRoad)]),
+  createLink('acequia-villa',orchard,'town','Camino de la Villa',[[79,11],[80,11]]),
+  createLink('huertos-norte','farm','town','Atajo por los olivares',[[39,5],...gRoute(orchard,TRANSIT_ROUTES.orchardNorth),[80,5]]),
+  createLink('huertos-sur','farm','town','Calzada de los huertos',[[39,21],...gRoute(orchard,TRANSIT_ROUTES.orchardSouth),[80,22]]),
+  createLink('villa-collado','town',pine,'Camino del Pinar',[[119,12],...gRoute(pine,TRANSIT_ROUTES.pineRoad)]),
+  createLink('collado-sierra',pine,'ridge','Senda de la Cantera',[[159,12],[160,12]]),
+  createLink('pinar-norte','town','ridge','Vuelta del Alto',[[119,4],...gRoute(pine,TRANSIT_ROUTES.pineNorth),[160,2]]),
+  createLink('pinar-sur','town','ridge','Senda de piedra',[[119,22],...gRoute(pine,TRANSIT_ROUTES.pineSouth),[160,22]]),
+  createLink('finca-ribera','farm','river','Senda de los Frutales',[[26,29],[26,36]]),
+  createLink('acequia-ribera',orchard,'river','Vuelta del Manantial',[[48,29],[48,32],[29,32],[29,36]]),
+  createLink('ribera-playa','river','beach','Camino de los Veleros',[[55,53],[56,53]])
 ]);
-export const ATLAS_LINKS=LINKS;
-const pointKey=(x,y)=>x+':'+y;
-const edgeKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
-const edges=new Set(),corridors=new Map(),decor=[];
-const h=(x,y)=>{let r=Math.imul(x+1009,1597334677)^Math.imul(y+1091,3812015801);r=Math.imul(r^(r>>>16),73244475);return ((r^(r>>>16))>>>0);};
-function locate(wx,wy){
- for(const map of OVERWORLD_IDS){
-  const origin=ORIGINS[map],x=wx-origin.x,y=wy-origin.y,m=MAPS[map];
-  if(x>=0&&y>=0&&x<m.w&&y<m.h)return {map,x,y};
- }
- return null;
+const hash=(x,y,n=0)=>{let r=Math.imul(x+1009,1597334677)^Math.imul(y+1091,3812015801)^Math.imul(n+29,1284865837);r=Math.imul(r^(r>>>16),73244475);return ((r^(r>>>16))>>>0);};
+const key=(x,y)=>x+':'+y,inside=(x,y)=>x>=WORLD_BOUNDS.minX&&x<WORLD_BOUNDS.maxX&&y>=WORLD_BOUNDS.minY&&y<WORLD_BOUNDS.maxY;
+const grid=new Map(),corridors=new Map(),props=[],cardinal=[[0,-1],[1,0],[0,1],[-1,0]];
+for(const id of OVERWORLD_IDS){
+ const m=atlasMap(id),o=ORIGINS[id];
+ for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)grid.set(key(o.x+x,o.y+y),Object.freeze({map:id,x,y}));
 }
-function setTrail(wx,wy,d,link,index,count){
- if(locate(wx,wy))return;
- const k=pointKey(wx,wy),last=corridors.get(k);
- if(!last||last.d>d)corridors.set(k,{d,link:link.id,owner:index<count/2?link.from:link.to});
+function setTrail(wx,wy,d,i,n,link){
+ const k=key(wx,wy);if(grid.has(k))return;
+ const prev=corridors.get(k);
+ if(!prev||prev.d>d)corridors.set(k,{d,link:link.id,owner:i<n/2?link.from:link.to});
 }
-for(const link of LINKS){
+for(const link of ATLAS_LINKS.filter(l=>['finca-ribera','acequia-ribera'].includes(l.id))){
  const route=[];
  for(let i=1;i<link.points.length;i++){
   const [a,b]=link.points[i-1],[u,v]=link.points[i],dx=Math.sign(u-a),dy=Math.sign(v-b),n=Math.abs(u-a)+Math.abs(v-b);
@@ -42,44 +49,51 @@ for(const link of LINKS){
  }
  for(let i=0;i<route.length;i++){
   const [x,y]=route[i];
-  for(let u=-3;u<=3;u++)for(let v=-3;v<=3;v++){
-   const d=Math.hypot(u,v);if(d<=3.35)setTrail(x+u,y+v,d,link,i,route.length);
-  }
-  if(!i)continue;
-  const [ax,ay]=route[i-1],px=y-ay,py=ax-x;
-  for(let k=-1;k<=1;k++){
-   const a=pointKey(ax+px*k,ay+py*k),b=pointKey(x+px*k,y+py*k);
-   edges.add(edgeKey(a,b));
+  for(let u=-4;u<=4;u++)for(let v=-4;v<=4;v++){
+   const d=Math.hypot(u,v);if(d<=3.9)setTrail(x+u,y+v,d,i,route.length,link);
   }
  }
 }
-for(const [key,c] of corridors){
- const [x,y]=key.split(':').map(Number),v=h(x,y);
- if(c.d>=2.9&&(v%13===0))decor.push(Object.freeze({x,y,wx:x,wy:y,kind:v%5===0?'pine':v%3===0?'rock':v%2===0?'bush':'flower',solid:false,opts:Object.freeze({seed:v%10007})}));
-}
-// Original sparse framing only in the atlas margins, never on a walkable corridor.
+const fillerSea=(x,y)=>(y>=37&&x>=96)||(y>=67&&x>=80)||(y>=30&&x>=90&&x<122);
+const roadWithin=v=>v&&v.d<=2.65;
 for(let y=WORLD_BOUNDS.minY;y<WORLD_BOUNDS.maxY;y++)for(let x=WORLD_BOUNDS.minX;x<WORLD_BOUNDS.maxX;x++){
- if(locate(x,y)||corridors.has(pointKey(x,y)))continue;
- const v=h(x,y);
- if(v%79===0)decor.push(Object.freeze({x,y,wx:x,wy:y,kind:v%2===0?'pine':'bush',solid:false,opts:Object.freeze({seed:v%10007})}));
+ const k=key(x,y);if(grid.has(k)||fillerSea(x,y)||roadWithin(corridors.get(k)))continue;
+ const rim=cardinal.some(([u,v])=>{
+  const q=key(x+u,y+v),z=grid.get(q);
+  return roadWithin(corridors.get(q))||!!z&&groundAt(atlasMap(z.map),z.x,z.y)!=='water';
+ });
+ const v=hash(x,y,1);
+ if(rim||v%37===0){
+   const kind=rim?(v%13===0?'tree':'pine'):v%5===0?'rock':v%3===0?'tree':'bush';
+   props.push(Object.freeze({x,y,wx:x,wy:y,kind,solid:rim,opts:Object.freeze({seed:v%10007,fruit:false})}));
+ }
 }
-export const TRAIL_SCENERY=Object.freeze(decor);
+export const TRAIL_SCENERY=Object.freeze(props);
+/** Coordinates are world tiles; district-facing x,y remain local and stable in saves. */
 export function worldCell(wx,wy,state,visualOnly=false){
- if(!Number.isInteger(wx)||!Number.isInteger(wy)||wx<WORLD_BOUNDS.minX||wx>=WORLD_BOUNDS.maxX||wy<WORLD_BOUNDS.minY||wy>=WORLD_BOUNDS.maxY)return null;
- const site=locate(wx,wy);
- if(site)return {...site,wx,wy,owner:site.map,ground:groundAt(site.map,site.x,site.y,state),walkable:visualOnly?null:canWalk(site.map,site.x,site.y,state)};
- const road=corridors.get(pointKey(wx,wy));
- return {map:'trail',x:wx,y:wy,wx,wy,owner:road?.owner??null,link:road?.link??null,ground:!road?'darkGrass':road.d<1.1?'path':road.d<2.8?'grass':'darkGrass',walkable:!!road&&road.d<=2.25};
+ if(!Number.isInteger(wx)||!Number.isInteger(wy)||!inside(wx,wy))return null;
+ const k=key(wx,wy),site=grid.get(k);
+ if(site){
+  const m=atlasMap(site.map);
+  return {...site,wx,wy,owner:site.map,ground:groundAt(m,site.x,site.y,state),walkable:visualOnly?null:canWalk(m,site.x,site.y,state)};
+ }
+ const c=corridors.get(k);
+ const sea=fillerSea(wx,wy);
+ return {map:'trail',x:wx,y:wy,wx,wy,owner:c?.owner??null,link:c?.link??null,
+   ground:sea?'water':!c?'darkGrass':c.d<1.1?'path':c.d<2.8?'grass':'darkGrass',
+   walkable:!sea&&!!roadWithin(c)};
 }
 export function landAtWorld(wx,wy,state){
- return worldCell(wx,wy,state,true)?.ground??'darkGrass';
+ if(!inside(wx,wy))return 'darkGrass';
+ const k=key(wx,wy),p=grid.get(k);
+ if(p)return groundAt(atlasMap(p.map),p.x,p.y,state);
+ if(fillerSea(wx,wy))return 'water';
+ const c=corridors.get(k);return !c||c.d>=2.8?'darkGrass':c.d<1.1?'path':'grass';
 }
 export function worldStep(wx,wy,dx,dy,state){
- if(!Number.isInteger(dx)||!Number.isInteger(dy)||Math.abs(dx)+Math.abs(dy)!==1)return null;
- const a=worldCell(wx,wy,state),b=worldCell(wx+dx,wy+dy,state);
- if(!a||!b?.walkable)return null;
- if(a.map!==b.map&&!edges.has(edgeKey(pointKey(wx,wy),pointKey(wx+dx,wy+dy))))return null;
- return b;
+ if(!inside(wx,wy)||!Number.isInteger(wx)||!Number.isInteger(wy)||!Number.isInteger(dx)||!Number.isInteger(dy)||Math.abs(dx)+Math.abs(dy)!==1)return null;
+ const b=worldCell(wx+dx,wy+dy,state);
+ return b?.walkable?b:null;
 }
 export function trailProps(left,top,right,bottom){
  return TRAIL_SCENERY.filter(o=>o.x>=left&&o.y>=top&&o.x<right&&o.y<bottom);
