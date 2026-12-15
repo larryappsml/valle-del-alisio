@@ -88,7 +88,7 @@ ellipse(town,'water',18,13,1,1);
 obj(town,'fountain',18,13);
 for(const [x,y,label] of [[7,9,'Casa del limonero'],[29,11,'Casa de Alba'],[33,12,'Casa de la Loma'],[10,20,'Casa del Mirador'],[26,21,'Casa del Patio']])building(town,'farmhouse',x,y,3,2,label);
 building(town,'shop',14,8,3,2,'La Alacena • Comprar','shop');
-building(town,'shop',23,8,3,2,'Taller • Mejorar herramientas','upgrade');
+building(town,'shop',23,8,3,2,'Herrería • Herramientas y minerales','upgrade');
 obj(town,'sign',13,11,{action:'quests',label:'Tablón de la plaza'});
 actor(town,'vera',14,10,'Vera');
 actor(town,'maia',23,10,'Maia');
@@ -178,13 +178,16 @@ for(const x of [13,27])obj(house,'flower',x,12)
 connect(house,20,18,'farm',9,7,'Salir a la finca')
 building(farm,'mill',21,6,3,2,'Molino del Alisio','mill')
 export const MAPS=Object.freeze({farm,town,river,ridge,beach,house})
+actor(town,'alba',11,17,'Alba');
+actor(river,'bruna',10,13,'Bruna');
+actor(beach,'simon',15,16,'Simón');
 const homes=[]
 for(const m of Object.values(MAPS))for(const o of m.objects.filter(o=>o.npc))homes.push({o,m,x:o.x,y:o.y})
 export function schedule(minute){
  const late=minute>=840
  for(const {o,m,x,y} of homes){
   o.away=o.npc==='maia'&&((m===town)===late)
-  const dest={vera:[16,16],elio:[18,10],nil:[17,21]}[o.npc]
+  const dest={vera:[16,16],elio:[18,10],nil:[17,21],alba:[24,18],bruna:[14,17],simon:[24,16]}[o.npc]
   ;[o.x,o.y]=late&&dest?dest:[x,y]
  }
 }
@@ -288,3 +291,19 @@ garden(beach,'tree',[[4,11],[7,12],[10,10],[8,18],[8,21],[13,8],[13,20],[16,10]]
 garden(beach,'barrel',[[14,15],[17,16],[18,17],[20,17],[21,17],[27,16]]);
 garden(beach,'table',[[13,17],[15,18],[16,19]]);garden(beach,'bench',[[13,18],[13,16],[16,18],[14,19]]);
 garden(beach,'rock',[[17,8],[20,7],[20,9],[18,11],[23,12],[20,13],[20,20],[22,21],[20,22],[17,25],[18,26],[18,27],[19,28]]);
+
+// Optional valley landmarks use the existing interaction radius without reserving any walkable tile.
+export const LANDMARKS=Object.freeze([
+ {id:'lime-well',map:'farm',x:18,y:7,label:'Pozo de Cal',description:'Un pozo de piedra clara y madera, bajo un tejadillo que da sombra entre el patio y el molino.',notice:'Por dentro, la cuerda todavía huele a cáñamo. El agua siempre está más fresca al alba.'},
+ {id:'salt-pavilion',map:'town',x:17,y:17,label:'Pabellón de la Sal',description:'Un banco a la sombra, junto al extremo sur de la plaza de la Villa de la Sal.',notice:'En una esquina del banco, alguien talló el dibujo de una barca pequeña.'},
+ {id:'reed-lookout',map:'river',x:19,y:13,label:'Mirador de los Juncos',description:'El embarcadero alcanza los juncos más altos. Las marcas de su baranda sirven para seguir las crecidas.',notice:'Desde estas tablas se ve cómo cambia la corriente detrás de la curva.'},
+ {id:'survey-hut',map:'ridge',x:21,y:9,label:'Caseta de Agrimensura',description:'Oculta en la ladera, una caseta de mampostería guarda los primeros planos de la cantera.',notice:'Hay marcas claras en los minerales; el mapa enseña dónde la veta cambia de color.'},
+ {id:'sailors-rest',map:'beach',x:17,y:14,label:'Refugio de los Veleros',description:'Una lona, cuerdas y un banco reparado con tablas de una vieja embarcación.',notice:'En la última tabla queda un mensaje: «Aquí amarramos cuando sopla el alisio».'}
+].map(site=>Object.freeze({...site,kind:'landmark',action:'landmark',solid:false,opts:Object.freeze({landmark:site.id})})));
+for(const landmark of LANDMARKS)MAPS[landmark.map].objects.push(landmark);
+// Small compositions frame the new landmarks without adding collisions to old saves.
+garden(farm,'pot',[[17,6],[19,6]]);garden(farm,'barrel',[[19,7]]);
+garden(town,'pot',[[16,17],[18,17]]);garden(town,'flower',[[16,18],[17,18]]);
+garden(river,'weeds',[[19,12],[19,14]]);garden(river,'barrel',[[18,13]]);
+garden(ridge,'wood',[[20,9],[22,9]]);garden(ridge,'rock',[[20,8],[22,8]]);
+garden(beach,'barrel',[[16,14],[18,14]]);garden(beach,'weeds',[[18,13],[17,13]]);

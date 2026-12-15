@@ -1,6 +1,6 @@
 // Original field illustrations, in world pixels. A crop is rooted at (16,25)
 // inside its cell. All stages keep the same root and footprint.
-export const cropArtIds=Object.freeze(['turnip','radish','berry','wild','bean','snowpea','wheat','corn','melon','pumpkin','frost']);
+export const cropArtIds=Object.freeze(['turnip','radish','berry','wild','bean','snowpea','wheat','corn','melon','pumpkin','frost','beet','eggplant','potato']);
 const cache=new Map(), soilCache=new Map();
 const leafColors={
  green:['#244a48','#33724a','#4f934a','#79b14e','#acd269','#d9e78c'],
@@ -10,6 +10,9 @@ const leafColors={
  frost:['#493d67','#6a5782','#88759a','#a591b3','#c8b3cb','#f5d6e0']
 };
 const produce={
+ beet:['#562c57','#7e3762','#9c436c','#c25d78','#e3878e','#f2ac9b'],
+ eggplant:['#402e57','#563869','#724684','#9964a0','#bc8ab9','#d9adc7'],
+ potato:['#735242','#9a6e46','#c99a5c','#dabb78','#edcf96','#f6dfab'],
  turnip:['#a35f59','#cf9472','#e1aa7a','#f0cd8b','#ffe6ab','#fff2c3'],
  radish:['#813c55','#a04b69','#c97588','#e89591','#f1c2a8','#fff0c8'],
  berry:['#783449','#a23858','#c94c68','#e46579','#fb8b97','#ffd2a6'],
@@ -78,6 +81,41 @@ function bunch(P,id,stage,seed,sway){
  if(stage===0){
   stem(P,c,x,y,x+dir,-5);leaf(P,c,x,-3,-5,-3,2);leaf(P,c,x+dir,-4,4,-3,2);
   if(id==='wheat'||id==='corn')leaf(P,c,x,-2,dir*2,-7,1);
+  return;
+ }
+ if(id==='beet'){
+  const q=produce.beet;
+  if(stage>=2){rounded(P,q,x,-3,grown?7:4,grown?5:3);l(q[1],x+1,0,x+3,2);}
+  for(const [u,v] of [[-8,-10],[8,-13],[-4,-17],[3,-19]].slice(0,stage+1)){
+   const yy=stage===1?v+3:v;stem(P,c,x,-4,Math.trunc(u*.65),yy+4);
+   l(q[1],x,-4,u,yy+1);leaf(P,c,Math.trunc(u*.5)+sway,yy+3,u*.5,-4,3);l(q[3],u*.5+sway,yy+3,u*.8,yy+1);
+  }
+  return;
+ }
+ if(id==='potato'){
+  const q=produce.potato;
+  for(let i=0;i<stage+1;i++){
+   const k=i===0?0:(i%2?-1:1)*(i<3?6:9),yy=-9-(i%3)*3;
+   stem(P,c,x,0,k+sway,yy);leaf(P,c,k+sway,yy,k>0?5:-5,-3,3);
+   leaf(P,c,k+sway,yy+4,k>0?-4:4,-3,2);
+   if(stage>=2&&i%2===0){b('#bcc6b0',k+sway,yy-3,2,2);b('#eedebc',k+sway,yy-3);}
+  }
+  if(grown){for(const [u,v] of [[-5,-2],[4,-1],[-1,0]]){rounded(P,q,x+u,v,4,3);b(q[1],x+u+1,v,1,1);}}
+  return;
+ }
+ if(id==='eggplant'){
+  const q=produce.eggplant;
+  const stemTop=-6-stage*5+sway;
+  stem(P,c,x,0,x+1+sway,stemTop);
+  for(const [j,k] of [[0,-1],[1,1],[2,-1],[3,1]].slice(0,stage+1)){
+   const a=x+k*3+sway,b0=stemTop+3+j*4;
+   leaf(P,c,a,b0,k*(6+j%2),-4,4);stem(P,c,x,b0+3,a,b0);
+   if(stage>=2&&j<3){
+    const u=a+k*4,v=b0+2;
+    if(grown){rounded(P,q,u,v+3,4,6);l(q[3],u-1,v,u-2,v+5);l(q[4],u+1,v,u+1,v+4);b(c[0],u-2,v-3,5,3);b(c[3],u-1,v-4,2,2);}
+    else {b('#d6a5bd',u-1,v-2,3,3);b('#eace9d',u,v-1);}
+   }
+  }
   return;
  }
  if(id==='bean'||id==='snowpea'){

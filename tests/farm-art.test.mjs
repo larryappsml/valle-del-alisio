@@ -18,7 +18,7 @@ function run(fn){
  try{fn({drawImage(c,x,y){sprites.push({c,x,y})}},sprites)}
  finally{if(old===undefined)delete globalThis.document;else globalThis.document=old}
 }
-test('Los once cultivos tienen cuatro ilustraciones y conservan la misma raíz',()=>run((g,sprites)=>{
+test('Los cultivos tienen cuatro ilustraciones y conservan la misma raíz',()=>run((g,sprites)=>{
  assert.deepEqual(new Set(cropArtIds),new Set(Object.values(CROPS).map(c=>c.harvest)));
  for(const crop of cropArtIds){
   const before=sprites.length;

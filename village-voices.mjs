@@ -107,9 +107,30 @@ const voices={
    autumn:'Recojo hojas para separar las páginas mientras trabajo. Luego paso enero sacándolas de los libros y preguntándome para qué las puse.',
    winter:'En invierno se lee mejor cerca de la ventana. Si se hace tarde, avísame y acerco un farol; no pienso echarte a mitad de página.',
   }
+ },
+ alba:{
+  intro:'Soy Alba, la que recoge las hojas de la plaza. Si dejas una maceta fuera de mi casa, doy por hecho que hay que cuidarla.',
+  work:['Hoy he movido el banco medio metro. Era eso o podar el limonero. El banco se ha quejado menos.','Dejo crecer un poco de hierba junto a la fuente. Si todo está demasiado limpio, parece que aquí no se sienta nadie.','El compost va en tierra preparada. Cuando me sobra un puñado, lo dejo a la entrada para quien lo necesite.','La regadera de la plaza pierde por el asa. Maia dice que se la lleve; yo digo que mañana. Llevamos así dos primaveras.'],
+  friend:['Mi padre ordenaba las macetas por altura. A mí me gusta poner una pequeña delante, para que los críos la vean antes que nosotros.','Te guardé sitio a la sombra del limonero. Es el mismo de siempre, pero hoy te lo digo antes de que me lo quiten.','Cuando llegué, la fuente llevaba años seca. La primera persona que se atrevió a sentarse al lado acabó mojada hasta las rodillas.'],
+  rain:['Hoy no gasto ni un viaje a la fuente. Eso sí, luego me toca recoger los caracoles de las losas.'],
+  season:{spring:'Las flores de la plaza vienen de esquejes. Si alguna parece repetida es porque sí, es hija de la de al lado.',summer:'En julio muevo las macetas una detrás de otra para que no se frían. Al final me da pena moverme yo y me quedo a pleno sol.',autumn:'Dejo las hojas secas de debajo del limonero hasta que llueva. Son suyas; algo sabrá hacer con ellas.',winter:'Este banco parece el más frío, pero le pega el sol diez minutos antes que al otro. Ya verás cómo en enero eso cuenta.'}
+ },
+ bruna:{
+  intro:'Bruna. Cuido las colmenas de la ribera. No les silbo para que vuelvan; les silbo porque llevo toda la mañana sin hablar con nadie.',
+  work:['Hoy han empezado por el romero. Lo sé porque me he quedado oliendo a él de pie, sin haber tocado una rama.','Una abeja se metió en el saquito del desayuno. Esperé a que saliera y luego comprobé que, efectivamente, no había traído desayuno.','Dejo las flores secas hasta que se abran las siguientes. No toda la ribera tiene que estar al día.','Si vienes del puente, guárdate un minuto para la vuelta. A la ida siempre va una pensando dónde pone los pies.'],
+  friend:['De pequeña me escondía bajo una mesa al oír un zumbido. La primera colmena la abrí con tanto pulso que una vecina tuvo que sujetarme el cubo.','Mi abuela se orientaba por olores: azahar, agua, humo. Yo me oriento por ella, aunque hace tiempo que no va delante.','Si un día no me ves en la ribera, igual estoy contando sombras. Las colmenas necesitan la suya y los árboles no se mueven por mucho que les insistas.'],
+  rain:['Cuando llueve, el campo parece callado. Quédate quieto y verás todas las cosas que siguen cayendo aunque haya dejado de llover.'],
+  season:{spring:'Con el primer sol salen antes que yo. Me alegro de que alguien tenga claro qué hacer en cuanto se despierta.',summer:'Les dejo agua en un cuenco con piedras. La primera vez puse una piedra al fondo y me miraron desde arriba, con toda la razón.',autumn:'Hace dos días que las veo volver con las patas de otro color. Es lo más cerca que estoy de que me cuenten por dónde han andado.',winter:'Las colmenas se quedan tranquilas y aprovecho para arreglar tapas. Luego soy yo la que no sabe cuándo parar.'}
+ },
+ simon:{
+  intro:'Soy Simón. Cuido el paseo y lo que deja el mar. Si vienes con arena en los zapatos has entrado por el sitio correcto.',
+  work:['Lo primero que miro al llegar es la boya. Si la veo donde toca, ya puedo tomarme el café sentado.','No todas las cuerdas del paseo son mías. Las que están secas y bien enrolladas suelen ser de otro.','Cada semana saco vidrio de la arena. Las piezas redondas me las quedo; en casa tengo un vaso que ya no se usa para otra cosa.','En el muelle prueba a dejar un poco de sitio a tu espalda antes de lanzar. Lo aprendí con un anzuelo en el dobladillo.'],
+  friend:['Mi hermana decía que desde el faro se veía nuestra casa. Yo no. Lo que veía era mi madre tendiendo; la casa era lo de menos.','Durante un tiempo me fui a vivir tierra adentro. El primer invierno dormí fatal: me faltaba un ruido que ni siquiera sabía que escuchaba.','Tengo un saco de cosas que el mar ha devuelto sin nombre. Alguna vez alguien ha venido buscando justo eso. Me gusta cuando acierta.'],
+  rain:['Después de llover miro el paseo entero. Hay baldosas que parecen nuevas y otras que están esperando a que alguien se confíe.'],
+  season:{spring:'Hoy he enderezado el cartel de la playa. Ya estaba torcido cuando empecé, así que a lo mejor el que no sabe verlo recto soy yo.',summer:'En agosto aparezco temprano por el muelle. Cuando llega la gente, lo mejor que puedo hacer es quitarme de en medio.',autumn:'El primer temporal siempre me pilla con algo fuera. Este año ha sido una escoba y, para variar, no era la mía.',winter:'En invierno paseo envuelto hasta las orejas. La única forma de saber que estoy sonriendo es si no paro de hablar.'}
  }
 };
-const offsets={vera:0,nil:3,maia:7,elio:11};
+const offsets={vera:0,nil:3,maia:7,elio:11,alba:2,bruna:6,simon:9};
 const cycle=(lines,i)=>lines[((i%lines.length)+lines.length)%lines.length];
 
 /** Stable within a day with unchanged story state. Does not read or write the save itself. */

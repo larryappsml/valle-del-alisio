@@ -60,7 +60,7 @@ test('Los vecinos tienen destinos transitables y Maia solo aparece en un distrit
    assert(canWalk(m,o.x,o.y,{}),o.npc)
    seen.add(o.npc)
   }
-  assert.equal(seen.size,4)
+  assert.deepEqual(seen,new Set(E.NPCS.map(n=>n.id)))
  }
  schedule(360)
 })

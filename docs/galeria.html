@@ -16,6 +16,8 @@ section{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0}figcaption{font:13px
 <section id="houses"></section>
 <h2>Escenario tal como se dibuja en el juego</h2>
 <nav><select id="season" aria-label="Estación"></select></nav><section id="world"></section>
+<h2>Rincones del valle y máquinas de la finca</h2>
+<section id="new-scenes"></section>
 <h2>Cultivos ilustrados · de brote a cosecha</h2>
 <p>Cada fila muestra las cuatro etapas y alterna tierra seca y regada.</p>
 <section id="crops" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px"></section>
@@ -27,11 +29,15 @@ section{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0}figcaption{font:13px
 import {frames} from '../frames.mjs'
 import {sprite,person,terrain} from '../atelier.mjs'
 import {cropArtIds} from '../farm-crops.mjs'
-import {ITEMS} from '../engine.mjs'
+import {ITEMS,NPCS} from '../engine.mjs'
+import {LANDMARKS} from '../map.mjs'
+import {drawLandmark} from '../landmarks-art.mjs'
+import {MACHINES} from '../workshop.mjs'
+import {drawWorkshop} from '../workshop-art.mjs'
 import {duration} from '../motion.mjs'
 const $=id=>document.getElementById(id)
 function options(id,items){for(const item of items)$(id).add(new Option(item,item))}
-for(const [id,nombre] of [['player','Protagonista'],['vera','Vera · Semillas'],['nil','Nil · Pescador'],['maia','Maia · Cantera'],['elio','Elio · Archivo']])$('actor').add(new Option(nombre,id))
+for(const [id,nombre] of [['player','Protagonista'],...NPCS.map(n=>[n.id,n.name+' · '+n.role])])$('actor').add(new Option(nombre,id))
 options('pose',['walk','run','idle',...Object.keys(duration)])
 $('actor').onchange=()=>{
  const npc=$('actor').value!=='player';
@@ -63,6 +69,15 @@ function card(id,key,w,h){
 function world(){
  $('world').replaceChildren()
  $('houses').replaceChildren()
+ $('new-scenes').replaceChildren()
+ for(const l of LANDMARKS){
+  const g=card('new-scenes',l.label,224,202);g.scale(2,2);
+  drawLandmark(g,'landmark',40,60,{id:l.id,season:$('season').value});
+ }
+ for(const [id,m] of Object.entries(MACHINES)){
+  const g=card('new-scenes',m.name,186,124);g.scale(2,2);
+  drawWorkshop(g,id,30,25,{status:'ready',time:740,season:$('season').value});
+ }
  for(const label of ['Casa del limonero','Casa de Alba','Casa de la Loma','Casa del Mirador','Casa del Patio','La Alacena','Taller']){
   const g=card('houses',label,276,258);g.scale(2,2);
   sprite(g,label.startsWith('Casa')?'farmhouse':'shop',53,98,{seed:25,season:$('season').value,map:'town',label,time:0});

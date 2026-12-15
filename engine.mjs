@@ -2,6 +2,9 @@
 export const WIDTH=40,HEIGHT=30,DAY_LENGTH=1440,DAYS_PER_SEASON=28,FARM={x1:6,y1:10,x2:21,y2:20};
 export const SEASONS=[{id:'spring',name:'Primavera'},{id:'summer',name:'Verano'},{id:'autumn',name:'Otoño'},{id:'winter',name:'Invierno'}];
 const crops={
+ seed_beet:['Remolacha roja','beet',4,15,39,['spring','autumn']],
+ seed_eggplant:['Berenjena rayada','eggplant',5,21,51,['summer','autumn'],3],
+ seed_potato:['Patata temprana','potato',4,13,32,['spring','winter']],
  seed_wild:['Fresa de monte','wild',6,0,66,['spring','summer','autumn','winter'],3],
  seed_wheat:['Trigo del alisio','wheat',4,12,28,['spring','summer','autumn']],
  seed_frost:['Col violeta','frost',5,24,64,['winter','autumn']],
@@ -21,6 +24,9 @@ export const NPCS=[
  {id:'nil',name:'Nil',role:'Pescador',location:'river',likes:['trout','carp','smelt'],lines:['Si el corcho se hunde, espera un latido antes de recoger.','La corriente suave suele esconder buenas carpas.','Un día de lluvia a orillas del Alisio me arregla la semana.']},
  {id:'maia',name:'Maia',role:'Cantera y herramientas',location:'mine',likes:['copper','quartz','amber'],lines:['Los brillos cálidos suelen señalar cobre. Baja con energía de sobra.','Las cuevas tienen sus propios vecinos. Dale espacio a las criaturas y no corras a oscuras.','Cuando encuentre la veta de cristal que busco te enseñaré un atajo.']},
  {id:'elio',name:'Elio',role:'Biblioteca',location:'town',likes:['quartz','snowpea','inkfish'],lines:['Estoy reconstruyendo el archivo del valle con las aportaciones de todos.','A veces se entiende mejor un lugar por lo que la gente cultiva que por sus mapas.','Ya guardé algunas de tus historias junto a los viejos diarios.']},
+ {id:'alba',name:'Alba',role:'Jardinera de la plaza',location:'town',likes:['flowerpot','bean','beet'],lines:['La plaza no necesita flores perfectas. Basta con que alguien se acuerde de regarlas.']},
+ {id:'bruna',name:'Bruna',role:'Apicultora de la ribera',location:'river',likes:['berry','flowerpot','wild'],lines:['Si ves una abeja en una flor del camino, déjala terminar. Yo hago lo mismo.']},
+ {id:'simon',name:'Simón',role:'Cuidador de la costa',location:'beach',likes:['smelt','inkfish','eggplant'],lines:['Si vas a pescar desde las rocas, te recomiendo el tramo seco. Es el único que no sabe nadar.']},
 ];
 const materials={flour:['Harina tostada',48],loaf:['Pan de campo',113],duckegg:['Huevo de pata',53],lantern:['Farol de cobre',36],egg:['Huevo de corral',31],grain:['Mezcla para gallinas',5,9],chick:['Gallina joven',0,120],fiber:['Fibra',3],wood:['Madera',5],stone:['Piedra',4],coal:['Carbón',8],copper:['Cobre bruto',18],quartz:['Cuarzo lechoso',29],amber:['Ámbar del Alisio',54],gem:['Calcita celeste',85],moss:['Musgo de cueva',12],trout:['Trucha de luna',38],carp:['Carpa de río',30],smelt:['Pejerrey de corriente',48],inkfish:['Pez tinta',72],minnow:['Alevín plateado',15],eel:['Anguila de niebla',56],snack:['Pan de romero',14,25],bait:['Cebo de lino',3,7],fence:['Valla de castaño',4,11],path:['Losa clara',3,8],flowerpot:['Maceta de brezo',11,25],fertilizer:['Compost suave',4,12],copper_bar:['Lingote de cobre',47]};
 export const ITEMS=Object.fromEntries(Object.entries(materials).map(([id,[name,sell,price]])=>[id,{id,name,sell,price:price||0,kind:['fence','path','flowerpot','lantern'].includes(id)?'decoration':'material'}]));
@@ -280,11 +286,14 @@ export function talk(s,npc){
    vera:['Vera abre una caja de lata. «Mi madre escondió aquí el último trigo del molino. ¿Lo sembramos otra vez?»','seed_wheat'],
    nil:['Nil desata un nudo de su red. «Cuando el faro enciende su luz, las anguilas salen al río. Prueba con esto.»','bait'],
    maia:['Maia deja un lingote aún tibio en el banco. «Mi primera colada salió torcida. Esta es para tu regadera.»','copper_bar'],
-   elio:['Elio despliega un plano del paseo. «Antes encendíamos un farol en cada curva. Pon este donde te haga falta.»','lantern']
+   elio:['Elio despliega un plano del paseo. «Antes encendíamos un farol en cada curva. Pon este donde te haga falta.»','lantern'],
+   alba:['Alba limpia una maceta con el delantal. «La vacié para trasplantar el brezo. Llévatela; no quiero verla criando polvo.»','flowerpot'],
+   bruna:['Bruna rompe el nudo de un saquito. «Las hojas de debajo de las colmenas hacen buen compost. Prueba en un surco.»','fertilizer'],
+   simon:['Simón desenrolla una cuerda vieja. «La hebra buena va por dentro. Si quieres cebo, esta todavía tiene para un par de lances.»','bait']
   }[npc]
   add(s,item,1);return success(line+'  +1 '+ITEMS[item].name,{npc:n,scene:true})
  }
- return success(n.lines[idx],{npc:n,hearts:Math.floor(f.points/40),points:f.points});
+ return success(n.lines[Math.min(n.lines.length-1,idx)],{npc:n,hearts:Math.floor(f.points/40),points:f.points});
 }
 export function gift(s,npc,id){
  const n=NPC[npc],f=s.friendship[npc];if(!n||!f||!itemCount(s,id))return fail('gift','No tienes ese regalo.');
