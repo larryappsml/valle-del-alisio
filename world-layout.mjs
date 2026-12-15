@@ -2,12 +2,14 @@
 /* Continuous exterior atlas. Seam crossings use visible terrain, not a whitelist. */
 import {MAPS,groundAt,canWalk} from './map.mjs';
 import {TRANSIT_MAPS,TRANSIT_ROUTES} from './transit-maps.mjs';
-export const OVERWORLD_IDS=Object.freeze(['farm','orchard-road','town','pine-pass','ridge','river','beach']);
-export const OUTDOOR_MAPS=Object.freeze(Object.fromEntries(OVERWORLD_IDS.map(id=>[id,TRANSIT_MAPS[id]||MAPS[id]])));
+import {UMBRIA_MAP,UMBRIA_ORIGIN,pineUmbria,umbriaPassable} from './umbria.mjs';
+const passWithNorth=pineUmbria(TRANSIT_MAPS['pine-pass']);
+export const OVERWORLD_IDS=Object.freeze(['farm','orchard-road','town','pine-pass','ridge','river','beach','umbria']);
+export const OUTDOOR_MAPS=Object.freeze(Object.fromEntries(OVERWORLD_IDS.map(id=>[id,id==='umbria'?UMBRIA_MAP:id==='pine-pass'?passWithNorth:TRANSIT_MAPS[id]||MAPS[id]])));
 export const ORIGINS=Object.freeze(Object.fromEntries(Object.entries({
- farm:[0,0],'orchard-road':[40,0],town:[80,-1],'pine-pass':[120,-1],ridge:[160,-1],river:[16,36],beach:[56,37]
+ farm:[0,0],'orchard-road':[40,0],town:[80,-1],'pine-pass':[120,-1],ridge:[160,-1],river:[16,36],beach:[56,37],umbria:[UMBRIA_ORIGIN.x,UMBRIA_ORIGIN.y]
 }).map(([id,[x,y]])=>[id,Object.freeze({x,y})])));
-export const WORLD_BOUNDS=Object.freeze({minX:-5,minY:-5,maxX:205,maxY:70,width:210,height:75});
+export const WORLD_BOUNDS=Object.freeze({minX:-5,minY:-36,maxX:205,maxY:70,width:210,height:106});
 export const atlasMap=id=>OUTDOOR_MAPS[typeof id==='string'?id:id?.id]??null;
 export const isOverworld=map=>Object.hasOwn(ORIGINS,typeof map==='string'?map:map?.id);
 export function toWorld(map,x,y){
@@ -75,7 +77,7 @@ export function worldCell(wx,wy,state,visualOnly=false){
  const k=key(wx,wy),site=grid.get(k);
  if(site){
   const m=atlasMap(site.map);
-  return {...site,wx,wy,owner:site.map,ground:groundAt(m,site.x,site.y,state),walkable:visualOnly?null:canWalk(m,site.x,site.y,state)};
+  return {...site,wx,wy,owner:site.map,ground:groundAt(m,site.x,site.y,state),walkable:visualOnly?null:umbriaPassable(m,site.x,site.y,state)&&canWalk(m,site.x,site.y,state)};
  }
  const c=corridors.get(k);
  const sea=fillerSea(wx,wy);

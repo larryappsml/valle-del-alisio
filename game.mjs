@@ -1,3 +1,8 @@
+import {CITY_MAPS,CITY_ARRIVAL,drawCityGround,drawCityDetail} from './metropolis.mjs';
+import {STATION_ARRIVAL,installStation,paintStation} from './estuary-station.mjs';
+import {drawUmbriaObject,umbriaPassable,UMBRIA_FORAGE} from './umbria.mjs';
+import {loadPersonalQuests,personalQuest,listPersonalQuests,acceptPersonalQuest,turnInPersonalQuest,completedPersonalQuestCount,notePersonalQuestEvent} from './personal-quests.mjs';
+import {ALBOR_GOODS,LIGHTS,registerAlborItems,loadAlbor,trainPass,buyTrainPass,openAlborGallery,claimAlborPostcard,marketPurchased,buyAlborGoods,arcadeStatus,arcadeSequence,finishArcadeRound,installAlborResidents} from './albor-progress.mjs';
 import {installRouteResidents} from './valley-residents.mjs';
 import {RELIC_HOUSE_ID,RELIC_HOUSE_NAME,createRelicHouse,installRelics,loadRelics,relicSites,relicProgress,relicIsCollected,collectRelic,depositRelic,claimRelicTier,drawRelicGlyph,drawRelicHouseInterior,drawRelicHouseObject} from './relic-house.mjs';
 import {FARM_FEATURES,FARM_CAVE,featureOpen,caveYield,harvestCave,unlockFarmFeature,isTerraceTile,drawFarmExpansionObject,drawFarmTerrace,drawFarmCave} from './farm-expansion.mjs';
@@ -24,7 +29,10 @@ import {drawVillageExterior} from './village-exteriors.mjs';
 import {drawTile as baseTile,drawObject as baseObject} from './art.mjs';
 import {interior,sprite,terrain,person as drawPerson} from './atelier.mjs';
 function drawTile(...args){if(!terrain(...args))baseTile(...args)}
-function drawObject(...args){if(!drawRelicHouseObject(...args)&&!drawFarmExpansionObject(...args)&&!drawRidgeDetail(...args)&&!drawCoastDetail(...args)&&!drawCarpenter(...args)&&!drawHarbor(...args)&&!drawWorkshop(...args)&&!drawFarmhouseObject(...args)&&!drawFishingSite(...args)&&!drawFarmResource(...args)&&!drawLandmark(...args)&&!drawVillageInteriorObject(...args)&&!drawVillageExterior(...args)&&!sprite(...args))baseObject(...args)}
+function drawObject(...args){const [g,k,x,y,o]=args;
+ if(drawUmbriaObject(g,k,x,y,o,{state:o?.state,season:o?.season,time:o?.time})||
+    paintStation(g,k,x,y,{unlocked:o?.state?.albor?.pass,time:o?.time})||drawCityDetail(...args))return;
+ if(!drawRelicHouseObject(...args)&&!drawFarmExpansionObject(...args)&&!drawRidgeDetail(...args)&&!drawCoastDetail(...args)&&!drawCarpenter(...args)&&!drawHarbor(...args)&&!drawWorkshop(...args)&&!drawFarmhouseObject(...args)&&!drawFishingSite(...args)&&!drawFarmResource(...args)&&!drawLandmark(...args)&&!drawVillageInteriorObject(...args)&&!drawVillageExterior(...args)&&!sprite(...args))baseObject(...args)}
 import {decorateTile,castPixelShadow} from './scenery.mjs';
 import {paintWater,animateWater,waterUnderlay} from './shore-art.mjs';
 import {CHAPTERS,loadLandmarks,visit,refresh} from './arrival.mjs';
@@ -44,7 +52,7 @@ const worldPixels=document.createElement('canvas');
 const ctx=worldPixels.getContext('2d',{alpha:false});
 const key='valle-del-alisio-v1', keys=new Set();
 let saved=null;try{saved=JSON.parse(localStorage.getItem(key))}catch{}
-W.registerWorkshop();installRelics(E.ITEMS);
+W.registerWorkshop();installRelics(E.ITEMS);registerAlborItems(E.ITEMS);
 for(const d of VILLAGE_DOORS){
  const m=MAPS[d.map];
  if(!m)continue;
@@ -53,6 +61,7 @@ for(const d of VILLAGE_DOORS){
  else m.objects.push({id:d.to,kind:d.map==='town'?'archive-front':'light-front',solid:true,hitbox:d.map==='town'?{x:d.x-1,y:d.y-1,w:3,h:2}:{x:d.x-1,y:d.y-1,w:2,h:2},...d,action:'door',label:'Entrar · '+d.label,opts:{venue:d.to,...d.opts}});
 }
 MAPS.house.objects=MAPS.house.objects.filter(o=>!['sleep','chest','craft'].includes(o.action)&&!['bench','flower'].includes(o.kind)).map(o=>o.action==='travel'?{...o,kind:'room-exit'}:o).concat(FARMHOUSE_OBJECTS);
+installStation(MAPS.town);installAlborResidents(CITY_MAPS);
 const noraRoom=makeNoraRoom();
 installNora(OUTDOOR_MAPS['pine-pass']);
 installRidge(MAPS.ridge);installCoast(MAPS.beach);installRouteResidents(OUTDOOR_MAPS);
@@ -63,15 +72,26 @@ const {room:relicRoom,door:relicDoor}=createRelicHouse();
 OUTDOOR_MAPS[relicDoor.map].objects.push(relicDoor);
 for(const o of relicSites())OUTDOOR_MAPS[o.map]?.objects.push(o);
 const specialRooms={[FARM_CAVE.id]:FARM_CAVE,[NORA_ROOM]:noraRoom,[RELIC_HOUSE_ID]:relicRoom};
-const indoors=id=>isVillageInterior(id)||Object.hasOwn(specialRooms,id);
-const mapFor=id=>specialRooms[id]||VILLAGE_INTERIORS[id]||OUTDOOR_MAPS[id]||MAPS[id]||null;
+const indoors=id=>isVillageInterior(id)||Object.hasOwn(specialRooms,id)||CITY_MAPS[id]?.indoors===true;
+const mapFor=id=>CITY_MAPS[id]||specialRooms[id]||VILLAGE_INTERIORS[id]||OUTDOOR_MAPS[id]||MAPS[id]||null;
 const exterior=id=>id==='trail'||isOverworld(id);
+const city=id=>Object.hasOwn(CITY_MAPS,id);
 const worldPos=(id,x,y)=>isOverworld(id)?toWorld(id,x,y):{x,y};
 
 const state=saved?E.loadGame(saved):E.newGame();
+loadAlbor(state,saved);loadPersonalQuests(state,saved);
+state.umbriaOpen=saved?.umbriaOpen===true;
+state.umbriaShrineOpen=state.umbriaOpen&&saved?.umbriaShrineOpen===true;
+state.umbriaCacheOpen=state.umbriaShrineOpen&&saved?.umbriaCacheOpen===true;
+state.chatTurns=Object.fromEntries(E.NPCS.filter(n=>{
+ const mark=saved?.chatTurns?.[n.id];return mark?.day===state.day&&Number.isInteger(mark.turn)&&mark.turn>=0&&mark.turn<=200;
+}).map(n=>[n.id,{...saved.chatTurns[n.id]}]));
 loadNora(state,saved);loadRelics(state,saved);if(state.houseAnnex)installAnnex(MAPS.house);
 // Named districts keep local coordinates, even when they move in the atlas.
 if(saved&&mapFor(saved.location)&&saved.location!==FARM_CAVE.id)state.location=saved.location;
+if(saved&&(city(saved.location)&&!state.albor.pass||saved.location==='albor-gallery'&&!state.albor.gallery))
+ Object.assign(state,{location:STATION_ARRIVAL.map,x:STATION_ARRIVAL.x,y:STATION_ARRIVAL.y});
+if(saved?.location==='umbria'&&!state.umbriaOpen)Object.assign(state,{location:'pine-pass',x:20,y:2});
 if(saved?.location===FARM_CAVE.id&&featureOpen(state,'cave'))state.location=FARM_CAVE.id;
 if(saved?.location==='trail'&&Number.isInteger(saved.worldX)&&Number.isInteger(saved.worldY)){
  const wx=saved.worldX,wy=saved.worldY,c=worldCell(wx,wy,state);
@@ -82,7 +102,7 @@ if(saved?.location==='trail'&&Number.isInteger(saved.worldX)&&Number.isInteger(s
      const m=mapFor(id),origin=ORIGINS[id];
      for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){
        const dist=Math.abs(wx-origin.x-x)+Math.abs(wy-origin.y-y);
-       if(dist>=d||!canWalk(m,x,y,state))continue;
+       if(dist>=d||id==='umbria'&&!state.umbriaOpen||!umbriaPassable(m,x,y,state)||!canWalk(m,x,y,state))continue;
        d=dist;nearest={location:id,x,y};
      }
    }
@@ -95,11 +115,11 @@ if(state.location==='farm'&&!resourceCleared(state.x,state.y))Object.assign(stat
 if(!exterior(state.location)&&state.location!=='mine'&&state.location!=='house'){
  const m=mapFor(state.location);
  if(m&&!canWalk(m,state.x,state.y,state))Object.assign(state,m.spawn);
-}else if(exterior(state.location)&&state.location!=='trail'&&state.location!=='farm'&&!canWalk(mapFor(state.location),state.x,state.y,state)){
+}else if(exterior(state.location)&&state.location!=='trail'&&state.location!=='farm'&&(!umbriaPassable(mapFor(state.location),state.x,state.y,state)||!canWalk(mapFor(state.location),state.x,state.y,state))){
  const m=mapFor(state.location);let best=null,d=Infinity;
  for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){
    const dist=Math.abs(state.x-x)+Math.abs(state.y-y);
-   if(dist<d&&canWalk(m,x,y,state)){d=dist;best={x,y};}
+   if(dist<d&&umbriaPassable(m,x,y,state)&&canWalk(m,x,y,state)){d=dist;best={x,y};}
  }
  Object.assign(state,best||m.spawn);
 }
@@ -123,6 +143,7 @@ const dirs={ArrowUp:[0,-1,'up'],KeyW:[0,-1,'up'],ArrowDown:[0,1,'down'],KeyS:[0,
 const foot=()=>worldPos(state.location,state.x,state.y);
 let face='down',vX=foot().x,vY=foot().y,camX=0,camY=0,lastStep=-1e6,moveLock=0,stroke=null,phase=0,stepRun=false,started=!!saved,last=performance.now(),lastHUD=0,lastSave=0,lastClock=0,lastMine=0,toastUntil=0;
 let route=[],nextAction=null,tap=null,stick=null,vJoy=[0,0],hover=null,lastInteract='',panel=null,context=null,fishingStart=0,retrieval=null,fishPointer=null,fishWindow=null,damagedUntil=0,particles=[],frameTime=0;
+let arcadeRun=null;
 let prologue=null,conversation=null,inventorySlot=-1,rest=null,wakeUntil=0,stepDistance=0;
 let magnification=2,viewW=420,viewH=300;
 const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
@@ -136,7 +157,7 @@ const keyStep=(x,y)=>x+','+y;
 function save(){
  if(!started)return;
  try{
-  const c=state.location==='trail'?{worldX:state.x,worldY:state.y,atlasVersion:25}:null;
+  const c=state.location==='trail'?{worldX:state.x,worldY:state.y,atlasVersion:26}:null;
   localStorage.setItem(key,JSON.stringify({...state,...c,selectedSeed:seed,feet:{map:state.location,x:vX,y:vY}}));
  }catch{}
 }
@@ -155,7 +176,7 @@ function pos(x,y){state.x=x;state.y=y;({x:vX,y:vY}=foot());camX=vX*T-viewW/2;cam
 function fade(){stroke=null;phase=0;stepDistance=0;particles=[];hover=null;route=[];nextAction=null;moveLock=performance.now()+210;lastStep=moveLock;updateHUD();save()}
 function travel(ex){
  if(!ex||!mapFor(ex.to))return;
- state.location=ex.to;pos(ex.tx,ex.ty);fade();toast(currentMap().name,1700);
+ state.location=ex.to;notePersonalQuestEvent(state,'visit',ex.to);pos(ex.tx,ex.ty);fade();toast(currentMap().name,1700);
 }
 function getMine(x,y){
  if(x===20&&y>=22&&y<=24)return {kind:'portal',action:'outside',label:'Volver a la superficie',x,y};
@@ -172,7 +193,8 @@ const nature=[
  ['river','wood',12,6],['river','wood',13,12],['river','wood',9,22],['river','wood',17,12],['river','wood',8,26],['river','reed',17,18],
  ['ridge','stone',12,14],['ridge','stone',19,14],['ridge','stone',22,15],['ridge','stone',25,10],['ridge','stone',26,18],['ridge','wood',6,16],
  ['farm','wood',24,7],['farm','stone',24,21],['beach','stone',18,20],['beach','reed',15,22],
- ['orchard-road','wood',23,20],['orchard-road','reed',27,17],['pine-pass','stone',22,19],['pine-pass','wood',11,17]
+ ['orchard-road','wood',23,20],['orchard-road','reed',27,17],['pine-pass','stone',22,19],['pine-pass','wood',11,17],
+ ...UMBRIA_FORAGE.map(o=>[o.map,o.item,o.x,o.y])
 ].map(([map,type,x,y],i)=>({id:type+'-'+i,map,x,y,action:'forage',type:type==='reed'?'fiber':type,kind:({wood:'wood',stone:'rock',reed:'weeds'})[type],label:({wood:'Leña caída',stone:'Piedras sueltas',reed:'Juncos'})[type]}));
 function visibleObject(o,map){
  return !o.away&&!(o.action==='relic-pickup'&&relicIsCollected(state,o.relic))&&(!o.npc||!isOverworld(map)||!villagerIndoors(o.npc,state.minute));
@@ -212,7 +234,7 @@ function resourceCleared(x,y){
 function walkable(x,y,map=state.location){
  if(map==='mine')return landAt(x,y,map)==='mine'&&!state.mine.nodes.some(a=>a.hp&&a.x===x&&a.y===y)&&!state.mine.enemies.some(a=>a.hp&&a.x===x&&a.y===y);
  if(map==='trail')return worldCell(x,y,state)?.walkable===true;
- const m=mapFor(map);if(!m)return false;
+ const m=mapFor(map);if(!m||!umbriaPassable(m,x,y,state))return false;
  const felled=map==='farm'&&resourceCleared(x,y);
  if(!felled&&!canWalk(m,x,y,state))return false;
  const tile=farmTile(x,y,map);
@@ -329,13 +351,21 @@ function doAction(o=autoTarget()){
  if(o.action==='forage'){startStroke('harvest',o.x,o.y,()=>E.forage(state,o.id,o.type));return}
  if(o.action==='machine'){openPanel('machine',o);return}
  if(o.action==='landmark'){
+   notePersonalQuestEvent(state,'inspect',o.id);
    if(visit(state,o.id))toast('Nuevo lugar anotado en el Cuaderno.',1900);
    openPanel('landmark',o);save();return;
  }
  if(o.action==='coop'){openPanel('coop',o);return}
  if(o.map&&o.map!==state.location&&o.map!=='trail')return;
+ if(o.action==='door'&&o.to==='albor-gallery'&&!state.albor.gallery){openPanel('gallery-entry',o);return}
  if(o.action==='door'||o.action==='travel'){travel(o);return}
- if(o.action==='interior-note'||o.action==='notice'){toast(o.text||o.description||o.label,3900);return}
+ if(o.action==='city-train'){openPanel('city-train');return}
+ if(o.action==='city-return'){openPanel('city-return');return}
+ if(o.action==='city-arcade'){arcadeRun=null;openPanel('albor-arcade');return}
+ if(o.action==='city-market'){openPanel('albor-market');return}
+ if(o.action==='city-gallery'){openPanel('albor-gallery');return}
+ if(['umbriaGate','umbriaShrine','umbriaCache'].includes(o.action)){openPanel(o.action,o);return}
+ if(o.action==='interior-note'||o.action==='notice'){if(notePersonalQuestEvent(state,'inspect',o.id))save();toast(o.text||o.description||o.label,3900);return}
  if(o.action==='relic-pickup'){react(collectRelic(state,o.relic),3400);return}
  if(o.action==='relic-display'){openPanel('relic-display',o);return}
  if(o.action==='tidepool'){
@@ -363,7 +393,12 @@ function doAction(o=autoTarget()){
    startStroke(action,o.x,o.y,()=>E.mineAction(state,action,o.x,o.y));return
  }
  if(o.action==='talk'){
-   const r=E.talk(state,o.npc);if(!r.ok){react(r);return}openConversation(o.npc,r.scene?r.message:villageVoice(o.npc,state,r.message),r.scene?'memory':'greeting');save();return;
+   const r=E.talk(state,o.npc);if(!r.ok){react(r);return}
+   notePersonalQuestEvent(state,'talk',o.npc);
+   const p=state.chatTurns[o.npc],turn=p?.day===state.day?p.turn:0;
+   state.chatTurns[o.npc]={day:state.day,turn:turn>=200?1:turn+1};
+   openConversation(o.npc,r.scene?r.message:villageVoice(o.npc,state,r.message,{turn}),r.scene?'memory':'greeting');
+   save();return;
  }
  if(o.action==='fish'){if(!allowed('rod',true))return;const spot=waterTarget(o);lookAt(spot.x,spot.y);openPanel('fish',o);return}
  if(o.action==='repair'){openPanel('repair',o);return}
@@ -387,7 +422,7 @@ function moveFeet(x,y){
  if(!cell)return false;
  const changed=state.location!==cell.map,was=state.location;
  state.location=cell.map;state.x=cell.x;state.y=cell.y;
- if(changed){updateHUD();save();}
+ if(changed){notePersonalQuestEvent(state,'visit',cell.map);updateHUD();save();}
  const end=!outside&&was!=='mine'&&exitAt(currentMap(),state.x,state.y);
  if(end){travel(end);return true;}
  return true;
@@ -462,13 +497,147 @@ function openPanel(mode,value=null){
  panel=mode;context=value;keys.clear();route=[];nextAction=null;clearStick();
  renderPanel();if(!ui.panel.open)ui.panel.showModal();
 }
+function milestones(host,items){
+ const ul=el('ul',null,'milestones');
+ for(const {label,current,total,met} of items)ul.append(el('li',label+(total===1?'':' · '+Math.min(current,total)+' / '+total),met?'met':''));
+ host.append(ul);
+}
+const passProgress=()=>({quests:completedPersonalQuestCount(state),best:Math.max(...Object.keys(state.skills).map(id=>E.level(state,id)))});
+function takeTrain(toCity){
+ ui.panel.close();
+ E.tick(state,25);
+ if(toCity)travel(CITY_ARRIVAL);
+ else travel({to:STATION_ARRIVAL.map,tx:STATION_ARRIVAL.x,ty:STATION_ARRIVAL.y});
+}
+const shrineCost=Object.freeze({stone:6,lantern:1});
+function lightIcon(light){
+ const icon=el('span');icon.setAttribute('aria-hidden','true');
+ icon.innerHTML='<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="'+light.ink+'" d="'+light.glyph+'" fill-rule="evenodd"/></svg>';
+ return icon;
+}
+function renderArcade(){
+ const status=arcadeStatus(state),round=status.next;
+ const b=card(status.finished?'Reto de hoy completado':'Ronda '+round+' de 3',
+  status.finished?'La próxima jornada habrá otra secuencia.':'Mira las luces y repítelas en orden. Puedes practicar gratis; no se apuesta dinero ni se compran fichas.');
+ if(status.finished)return;
+ if(arcadeRun?.round!==round)arcadeRun=null;
+ if(!arcadeRun){
+  btn(b,'Ver la secuencia',()=>{arcadeRun={round,reveal:true,typed:[]};renderPanel();});return;
+ }
+ if(arcadeRun.reveal){
+  const ribbon=el('div',null,'arcade-pattern');
+  for(const id of arcadeSequence(state,round)){
+   const light=LIGHTS.find(x=>x.id===id),chip=el('span',null,'light');
+   chip.append(lightIcon(light),el('b',light.label));ribbon.append(chip);
+  }
+  b.append(ribbon);
+  btn(b,'Ocultar y jugar',()=>{arcadeRun.reveal=false;renderPanel();ui['panel-body'].querySelector('.arcade-choice')?.focus();});
+ }else{
+  const total=arcadeSequence(state,round).length;
+  b.append(el('p','Luces elegidas: '+arcadeRun.typed.length+' de '+total+'.','albor-kicker'));
+  const r=row(b);
+  for(const light of LIGHTS){
+   const key=btn(r,light.label,()=>{
+    arcadeRun.typed.push(light.id);
+    if(arcadeRun.typed.length===total){
+      const result=finishArcadeRound(state,round,arcadeRun.typed);
+      arcadeRun=null;react(result,3200);renderPanel();
+    }else{
+     renderPanel();ui['panel-body'].querySelector('[data-light="'+light.id+'"]')?.focus();
+    }
+   });
+   key.classList.add('arcade-choice');key.dataset.light=light.id;key.prepend(lightIcon(light));
+  }
+  btn(b,'Volver a mirar',()=>{arcadeRun.reveal=true;arcadeRun.typed=[];renderPanel();},{secondary:true});
+ }
+}
 function renderPanel(){
  const body=ui['panel-body'];body.replaceChildren();
  const set=(sub,title)=>{ui['panel-kicker'].textContent=sub;ui['panel-title'].textContent=title};
  body.dataset.mode=panel;ui.panel.dataset.mode=panel;
  const crest=document.getElementById('panel-crest');
- if(crest)crest.innerHTML='<svg viewBox="0 0 24 24" shape-rendering="crispEdges">'+(panelEmblems[panel]||panelEmblems[({grocer:'shop',smith:'upgrade',machine:'craft',landmark:'map',carpenter:'craft','farm-feature':'craft','relic-display':'journal'})[panel]]||panelEmblems.journal)+'</svg>';
- if(panel==='relic-display'){
+ if(crest)crest.innerHTML='<svg viewBox="0 0 24 24" shape-rendering="crispEdges">'+(panelEmblems[panel]||panelEmblems[({grocer:'shop',smith:'upgrade',machine:'craft',landmark:'map',carpenter:'craft','farm-feature':'craft','relic-display':'journal',personal:'journal','personal-log':'journal','city-train':'map','city-return':'map','albor-market':'shop','albor-gallery':'journal','albor-arcade':'map',umbriaGate:'map',umbriaShrine:'landmark',umbriaCache:'chest'})[panel]]||panelEmblems.journal)+'</svg>';
+ if(panel==='personal'){
+   const q=personalQuest(state,context),npc=E.NPCS.find(n=>n.id===q?.npc);if(!q||!npc)return;
+   set('ENCARGO DE '+npc.name.toUpperCase(),q.title);
+   const b=card(q.phase==='done'?'Encargo cumplido':q.phase==='offer'?'Lo que te pide '+npc.name:'Tu próximo paso',
+     q.phase==='done'?q.closing:q.phase==='offer'?q.offer:q.progressLine);
+   milestones(b,q.goals);
+   const loot=priceText({money:q.reward.money,...q.reward.items});
+   b.append(el('p','Recompensa: '+loot+' y '+q.reward.friendship+' puntos de amistad.'));
+   if(q.phase==='offer')btn(b,'Aceptar encargo',()=>{react(acceptPersonalQuest(state,npc.id),2800);renderPanel();});
+   if(q.phase==='ready')btn(b,'Entregar encargo',()=>{react(turnInPersonalQuest(state,npc.id),4300);renderPanel();});
+   if(q.phase==='active')b.append(el('p','Vuelve a hablar con '+npc.name+' para entregarlo.'));
+ }else if(panel==='personal-log'){
+   set('CUADERNO DEL VALLE','Encargos de los vecinos');
+   const quests=listPersonalQuests(state),seen=new Set(quests.filter(q=>q.phase!=='offer').map(q=>q.npc));
+   card(completedPersonalQuestCount(state)+' de '+quests.length+' terminados','Acepta los encargos al hablar con cada vecino. Cuando estén listos, vuelve con quien te los pidió.');
+   for(const q of quests.filter(q=>seen.has(q.npc)).sort((a,b)=>['ready','active','done'].indexOf(a.phase)-['ready','active','done'].indexOf(b.phase))){
+    const npc=E.NPCS.find(n=>n.id===q.npc);
+    const b=card(q.title,npc.name+' · '+({ready:'Listo para entregar',active:'En marcha',done:'Terminado'})[q.phase]);
+    milestones(b,q.goals);
+   }
+   if(!seen.size)card('Todavía no has aceptado ninguno','Habla con Vera, Elio o Alba en la villa para empezar.');
+ }else if(panel==='city-train'){
+   set('ESTACIÓN DE LA VILLA','Tren a Puerto Albor');
+   const progress=passProgress(),p=trainPass(state,progress);
+   const b=card(p.passed?'Abono en vigor':'Un viaje más allá del valle',p.passed?'El viaje de ida y vuelta está incluido.':'El abono se paga una sola vez. Completa cuatro encargos de vecinos y alcanza el nivel 3 en cualquier habilidad.');
+   if(!p.passed){
+    milestones(b,p.conditions.map(c=>({label:c.label,current:c.have,total:c.need,met:c.met})));
+    btn(b,'Comprar abono · 240 soles',()=>{react(buyTrainPass(state,passProgress()),3000);renderPanel();},{off:!p.available});
+   }else btn(b,'Subir al tren',()=>takeTrain(true));
+ }else if(panel==='city-return'){
+   set('ESTACIÓN DEL ESTUARIO','Vuelta a la villa');
+   btn(card('Ferrocarril del Alisio','Te deja en el andén del sur de la Villa de la Sal.'),'Volver al valle',()=>takeTrain(false));
+ }else if(panel==='gallery-entry'){
+   set('PUERTO ALBOR','Galería de las Mareas');
+   const shown=relicProgress(state).count;
+   const b=card('Puerta de la exposición',shown>=2?'El expositor de la Casa de los Recuerdos te da entrada gratuita.':'La entrada cuesta 90 soles una sola vez. Si expones dos reliquias en el valle, puedes entrar gratis.');
+   btn(b,shown>=2?'Presentar carta del valle':'Comprar entrada · 90 soles',()=>{
+    const r=openAlborGallery(state,shown);react(r);
+    if(r.ok){const door=context;ui.panel.close();travel(door);}
+   },{off:shown<2&&state.money<90});
+ }else if(panel==='albor-gallery'){
+   set('GALERÍA DE LAS MAREAS','El primer tren');
+   const b=card('Los planos del estuario','Celia ha conservado la primera vista del puerto dibujada desde un vagón. La postal de la exposición está incluida con la visita.');
+   btn(b,state.albor.postcard?'Postal recogida':'Guardar postal',()=>{react(claimAlborPostcard(state));renderPanel();},{off:state.albor.postcard});
+ }else if(panel==='albor-market'){
+   set('MERCADO DEL ESTUARIO','Puesto de especialidades');
+   card('Remesas del ferrocarril','Una cesta de cada tipo al día. Te quedan '+nf.format(state.money)+' soles.');
+   for(const [id,order] of Object.entries(ALBOR_GOODS)){
+    const c=card(order.name,order.detail);
+    btn(c,marketPurchased(state,id)?'Comprado hoy':'Comprar · '+order.cost+' soles',()=>{react(buyAlborGoods(state,id));renderPanel();},{off:marketPurchased(state,id)||state.money<order.cost});
+   }
+ }else if(panel==='albor-arcade'){
+   set('SALÓN DEL FARO','Juego de las boyas');renderArcade();
+ }else if(panel==='umbriaGate'){
+   set('COLLADO DEL PINAR','El paso de la Umbría');
+   const lv=state.tools.clear||1;
+   const b=card(state.umbriaOpen?'El sendero está despejado':'Un tronco tapa el paso',
+     state.umbriaOpen?'Sigue al norte para llegar al bosque.':'Para retirarlo necesitas un hacha de nivel 2. Maia puede mejorarla en la herrería. La tuya está en nivel '+lv+'.');
+   if(!state.umbriaOpen)btn(b,'Cortar el tronco',()=>{
+    if(lv<2||state.umbriaOpen)return;
+    state.umbriaOpen=true;react({ok:true,message:'El tronco se aparta. El Bosque de la Umbría queda abierto.'},3200);
+    ui.panel.close();
+   },{off:lv<2});
+ }else if(panel==='umbriaShrine'){
+   set('BOSQUE DE LA UMBRÍA','Santuario del Manantial');
+   const b=card(state.umbriaShrineOpen?'Agua al otro lado':'Una luz junto al manantial',state.umbriaShrineOpen?'La repisa del norte queda abierta.':'La pequeña presa se ha desplazado. Hace falta colocar seis piedras y dejar un farol de cobre que alumbre el paso.');
+   if(!state.umbriaShrineOpen)btn(b,'Restaurar el santuario',()=>{
+    if(!E.canAfford(state,shrineCost)||state.umbriaShrineOpen)return;
+    for(const [id,n] of Object.entries(shrineCost))if((state.inventory[id]-=n)===0)delete state.inventory[id];
+    state.umbriaShrineOpen=true;react({ok:true,message:'El farol se enciende y queda libre el sendero del manantial.'},3400);ui.panel.close();
+   },{off:!E.canAfford(state,shrineCost)});
+ }else if(panel==='umbriaCache'){
+   set('SANTUARIO DEL MANANTIAL','Arca del Manantial');
+   const b=card(state.umbriaCacheOpen?'El arca está vacía':'El legado de quien cuidó el agua','La tapa tiene una ramita de fresa tallada. Guarda un puñado de soles, semillas silvestres y ámbar.');
+   if(!state.umbriaCacheOpen)btn(b,'Abrir el arca',()=>{
+    if(state.umbriaCacheOpen||!state.umbriaShrineOpen)return;
+    state.umbriaCacheOpen=true;state.money+=120;
+    for(const [id,n] of Object.entries({amber:1,seed_wild:2}))state.inventory[id]=E.itemCount(state,id)+n;
+    react({ok:true,message:'Recoges 120 soles, ámbar y dos semillas silvestres.'},3400);renderPanel();
+   },{off:!state.umbriaShrineOpen});
+ }else if(panel==='relic-display'){
    set('COLLADO DEL PINAR',RELIC_HOUSE_NAME);
    const p=relicProgress(state);
    card('Expositor · '+p.count+' de '+p.total,'Explora el valle, trae las piezas en la mochila y colócalas en el expositor. La casa recupera luz y muebles a medida que crece la colección.');
@@ -541,7 +710,7 @@ function renderPanel(){
  else if(panel==='journal'||panel==='quests'){
    set('CUADERNO DEL VALLE',panel==='quests'?'Tablón de encargos':'Cuaderno');
    const b=card('Tu historia en el valle','Cultiva, explora, pesca y conoce a los vecinos. En vez de correr, puedes cambiar de actividad cuando te apetezca.');
-   if(panel==='journal'){const r=row(b);btn(r,'Ver encargos',()=>{panel='quests';renderPanel()});btn(r,'Fabricar',()=>openPanel('craft'),{secondary:true});}
+   if(panel==='journal'){const r=row(b);btn(r,'Encargos de vecinos',()=>openPanel('personal-log'));btn(r,'Ver tablón',()=>{panel='quests';renderPanel()},{secondary:true});btn(r,'Fabricar',()=>openPanel('craft'),{secondary:true});}
    if(panel==='journal'){
      const trade=card('De la huerta al mercado','Vera compra cosechas en La Alacena. Entra en casa y usa el banco de trabajo del fondo para montar una prensa, una mesa de preparación, un horno o una pulidora. Maia compra los minerales junto al taller.');
      trade.classList.add('trade-guide');
@@ -649,7 +818,7 @@ function renderPanel(){
  }else if(panel==='entrance'){
    set('SIERRA BERMEJA','Mina Bermeja');
    const b=card('Explora 30 pisos','Abre la escalera rompiendo cuatro vetas o limpiando las criaturas y una veta. Puedes volver por el acceso del sur.');
-   const entry=f=>{react(E.enterMine(state,f));state.location='mine';pos(20,22);moveLock=performance.now()+240;ui.panel.close();fade()};
+   const entry=f=>{react(E.enterMine(state,f));state.location='mine';notePersonalQuestEvent(state,'visit','mine');pos(20,22);moveLock=performance.now()+240;ui.panel.close();fade()};
    btn(b,'Entrar por el piso 1',()=>entry(1));
    for(let f=5;f<=state.mine.maxFloor;f+=5)btn(b,'Ascensor · piso '+f,()=>entry(f),{secondary:true});
  }else if(panel==='fish'){
@@ -665,6 +834,31 @@ function renderPanel(){
      btn(b,'Recoger',()=>{const p=fishPhase(performance.now()),delta=Math.abs(p-state.fishing.target);const r=E.reel(state,Math.max(0,1-delta*2.15));retrieval={start:performance.now(),caught:r.ok,type:r.id};react(r,2300);renderPanel()});
    }
  }else if(panel==='map'){
+   if(city(state.location)){
+    set('ATLAS LOCAL','Plano de Puerto Albor');
+    const view=el('div',null,'real-atlas');view.setAttribute('role','img');
+    view.setAttribute('aria-label','Plano de Puerto Albor: estación al sur, galería al norte, salón al noreste y mercado al este.');
+    const surface=el('canvas'),m=CITY_MAPS['puerto-albor'];
+    surface.width=400;surface.height=300;
+    const g=surface.getContext('2d');g.imageSmoothingEnabled=false;
+    const C={grass:'#9aa365',darkGrass:'#718764',water:'#598da6',path:'#dfc48c',stone:'#bdb19a',woodFloor:'#ad845e',sand:'#e1bc81',wall:'#775d69',bridge:'#b1805d'};
+    for(let y=0;y<30;y++)for(let x=0;x<40;x++){
+     g.fillStyle=C[m.tiles[y][x]]||'#55515c';g.fillRect(x*10,y*10,10,10);
+    }
+    const pin=(x,y,text)=>{
+     g.font='bold 12px Georgia';g.textAlign='center';g.textBaseline='middle';
+     const w=g.measureText(text).width+14;
+     g.fillStyle='#426258';g.fillRect(x*10-w/2,y*10-8,w,17);
+     g.fillStyle='#fff0c8';g.fillText(text,x*10,y*10);
+    };
+    pin(8,21,'Estación');pin(13,7,'Galería');pin(26,9,'Salón del Faro');pin(30,17,'Mercado');
+    if(state.location==='puerto-albor'){
+     g.fillStyle='#fff3c9';g.fillRect(state.x*10+1,state.y*10+1,9,9);
+     g.fillStyle='#ac4f4a';g.fillRect(state.x*10+3,state.y*10+3,5,5);
+    }
+    view.append(surface);body.append(view);
+    card('Estación al suroeste','Desde el andén puedes volver al valle con el mismo abono.');
+   }else{
    set('ATLAS LOCAL','Mapa del valle');
    const view=el('div',null,'real-atlas');view.setAttribute('role','img');view.setAttribute('aria-label','Atlas continuo: la finca al oeste, el pueblo en el centro, la sierra al este, ribera y playa al sur.');
    const surface=el('canvas'),legend=el('div',null,'atlas-legend');
@@ -680,7 +874,7 @@ function renderPanel(){
      a.beginPath();link.points.forEach(([x,y],i)=>i?a.lineTo((x-ox)*4+2,(y-oy)*4+2):a.moveTo((x-ox)*4+2,(y-oy)*4+2));a.stroke();
    }
    a.font='bold 11px Georgia';a.textAlign='center';a.textBaseline='middle';
-   for(const [id,title] of [['farm','Finca'],['orchard-road','Huertos de la Acequia'],['town','Villa de la Sal'],['pine-pass','Collado del Pinar'],['ridge','Sierra'],['river','Ribera'],['beach','Playa']]){
+   for(const [id,title] of [['farm','Finca'],['orchard-road','Huertos de la Acequia'],['town','Villa de la Sal'],['pine-pass','Collado del Pinar'],['ridge','Sierra'],['umbria','Bosque de la Umbría'],['river','Ribera'],['beach','Playa']]){
      const p=worldPos(id,20,22);const x=(p.x-ox)*4,y=(p.y-oy)*4;
      a.fillStyle='#3f5d50';a.fillRect(x-a.measureText(title).width/2-5,y-7,a.measureText(title).width+10,14);
      a.fillStyle='#fff0c6';a.fillText(title,x,y);
@@ -694,6 +888,8 @@ function renderPanel(){
    for(const d of VILLAGE_DOORS.filter(d=>d.additional))tips.append(el('p',d.label+' · '+MAPS[d.map].name));
    const z=card('Desbloqueo de la costa',state.bridge?'El puente de la ribera está abierto.':'Busca el puente de la ribera y lleva madera y piedra.'); 
    z.append(el('p','En la Cala del Nácar se recogen conchas con marea baja: 06:00–09:40 y 16:30–20:20.'));
+   card('Bosque y ferrocarril',(state.umbriaOpen?'El bosque ya está abierto.':'Abre el paso al bosque por el norte del collado con un hacha de nivel 2.')+' El apeadero hacia Puerto Albor queda al sureste de la villa.');
+   }
  }
  updateHUD();
 }
@@ -716,7 +912,7 @@ function renderConversation(){
  const brush=face.getContext('2d');brush.imageSmoothingEnabled=false;brush.clearRect(0,0,PORTRAIT_W,PORTRAIT_H);
  drawPortrait(brush,npc.id,0,0,{expression:mood,framed:false});
  $('voice-text').textContent=line;
- const ids=Object.keys(state.inventory).filter(k=>E.ITEMS[k]&&!E.ITEMS[k].isRelic&&E.itemCount(state,k)>0&&!['seed','decoration'].includes(E.ITEMS[k].kind));
+ const ids=Object.keys(state.inventory).filter(k=>E.ITEMS[k]&&E.ITEMS[k].kind!=='collectible'&&E.itemCount(state,k)>0&&!['seed','decoration'].includes(E.ITEMS[k].kind));
  if(ids.length&&state.friendship[npc.id].giftDay!==state.day){
    const menu=el('details',null,'voice-options');menu.append(el('summary','Dar un regalo'));
    const select=el('select');select.setAttribute('aria-label','Elegir regalo');
@@ -731,6 +927,11 @@ function renderConversation(){
    if(!available.length)menu.append(el('p','No llevas muestras nuevas.'));
    for(const id of available)btn(menu,'Donar '+E.ITEMS[id].name,()=>{const r=E.donate(state,id);conversation.line=r.message;conversation.moment=r.ok?'archive':'unavailable';save();renderConversation();$('voice-close').focus()});
    body.append(menu);
+ }
+ const q=personalQuest(state,npc.id);
+ if(q&&q.phase!=='done'){
+   const title=q.phase==='offer'?'Escuchar encargo':q.phase==='ready'?'Encargo listo':'Ver tu encargo';
+   btn(body,title,()=>{endConversation(false);openPanel('personal',npc.id);},{secondary:true});
  }
  if(npc.id==='vera'&&state.location==='store-alacena')btn(body,'Ver semillas y vender',()=>openPanel('shop'),{secondary:true});
  if(npc.id==='nora'&&state.location===NORA_ROOM)btn(body,'Consultar encargos',()=>{endConversation(false);openPanel('carpenter');},{secondary:true});
@@ -784,7 +985,7 @@ function updateHUD(){
  ui.health.hidden=!mine();setText(ui.health,'Vida '+state.hp);
  const q=E.questStatus(state,'first_plant'),harv=E.questStatus(state,'first_harvest');
  const needsBasics=!hasTool(state,'hoe')||!hasTool(state,'water');
- const guide=state.location==='beach'?'Cala del Nácar · '+coastTide(state.minute).label+'. Busca las pozas al sur del muelle.':state.location==='orchard-road'?'Sigue hacia el este para llegar a la villa. Mateo suele estar cerca del manantial.':state.location==='pine-pass'?'La sierra queda al este. El taller de Nora y la Casa de los Recuerdos están al norte.':state.location==='house'?'Cama y cofre a la izquierda · Banco y cocina a la derecha':indoors(state.location)?'E para hablar, examinar o usar el mostrador · Salida al sur':mine()?(state.mine.opened?'Escalera al norte abierta.':'Rompe 4 vetas o limpia las criaturas y una veta.'):needsBasics?'Consigue la azada en la herrería y la regadera en La Alacena.':!state.stats.planted?'Equipa la azada, elige una semilla y usa la regadera en el primer surco.':q.ready?'Tienes una recompensa en el Cuaderno.':state.stats.harvested===0?'Riega y duerme para que crezca.':harv.ready?'Reclama tu cosecha en el Cuaderno.':!state.bridge?'Restaura el puente de la ribera.':'La playa ya está abierta. Explora el este.';
+ const guide=state.location==='puerto-albor'?'Salón del Faro y galería al norte · Mercado al este · Tren de vuelta al sur':state.location==='umbria'?'Al norte, el antiguo santuario protege el manantial.':state.location==='beach'?'Cala del Nácar · '+coastTide(state.minute).label+'. Busca las pozas al sur del muelle.':state.location==='orchard-road'?'Sigue hacia el este para llegar a la villa. Mateo suele estar cerca del manantial.':state.location==='pine-pass'?'La sierra queda al este. Busca el tronco al norte si ya tienes un hacha de nivel 2.':state.location==='house'?'Cama y cofre a la izquierda · Banco y cocina a la derecha':indoors(state.location)?'E para hablar, examinar o usar el mostrador · Salida al sur':mine()?(state.mine.opened?'Escalera al norte abierta.':'Rompe 4 vetas o limpia las criaturas y una veta.'):needsBasics?'Consigue la azada en la herrería y la regadera en La Alacena.':!state.stats.planted?'Equipa la azada, elige una semilla y usa la regadera en el primer surco.':q.ready?'Tienes una recompensa en el Cuaderno.':state.stats.harvested===0?'Riega y duerme para que crezca.':harv.ready?'Reclama tu cosecha en el Cuaderno.':!state.bridge?'Restaura el puente de la ribera.':'La playa ya está abierta. Explora el este.';
  setText(ui['quest-text'],guide);
  const a=autoTarget();
  const near=$('near-icon');
@@ -871,7 +1072,7 @@ function beginRest(automatic=false){
 function morning(){
  if(!rest||rest.done)return;
  rest.done=true;rest.result=E.sleep(state);
- state.location='house';face='down';pos(FARMHOUSE_WAKE.x,FARMHOUSE_WAKE.y);fade();lastClock=performance.now();
+ state.location='house';notePersonalQuestEvent(state,'visit','house');face='down';pos(FARMHOUSE_WAKE.x,FARMHOUSE_WAKE.y);fade();lastClock=performance.now();
 
 }
 function finishRest(){
@@ -992,7 +1193,7 @@ function enemies(now){
  if(!state.hp){E.leaveMine(state);state.location='house';pos(FARMHOUSE_WAKE.x,FARMHOUSE_WAKE.y);state.hp=50;state.energy=Math.max(18,state.energy);fade();toast('Te retiras a la finca. No has perdido tus objetos.',3200);}
 }
 const groundCache=new Map();
-const waterMaps=new Set(['farm','river','beach','orchard-road','pine-pass']),waterLand=new Map();
+const waterMaps=new Set(['farm','river','beach','orchard-road','pine-pass','umbria']),waterLand=new Map();
 function terrainSampler(map){
  const tag=map+'/'+(map==='river'&&state.bridge);
  let fn=waterLand.get(tag);
@@ -1008,6 +1209,8 @@ function canvasGround(map){
  const ground=document.createElement('canvas');ground.width=40*TILE_PIXELS;ground.height=30*TILE_PIXELS;
  const g=ground.getContext('2d',{alpha:false});g.scale(1/ART_UNITS_PER_PIXEL,1/ART_UNITS_PER_PIXEL);g.imageSmoothingEnabled=false;
  const land=waterMaps.has(map)?terrainSampler(map):(x,y)=>landAt(x,y,map);
+ if(drawCityGround(g,land,map,{season:state.season,rain:state.rain})){}
+ else {
  if(outside){
    const o=ORIGINS[map];
    meadow(g,waterUnderlay(land,map),E.SEASONS.findIndex(s=>s.id===state.season),{x:o.x*T,y:o.y*T,across:(x,y)=>landAtWorld(o.x+x,o.y+y,state)});
@@ -1021,6 +1224,7 @@ function canvasGround(map){
    decorateTile(g,id,x,y,land,state.season,map);
  }
  if(waterMaps.has(map))paintWater(g,land,state.season,map);
+ }
  if(map==='house'){
   drawFarmhouseInterior(g,{minute:state.minute,rain:state.rain});
   if(state.houseAnnex)drawAnnex(g);
@@ -1060,7 +1264,7 @@ function render(now,dt,figure=null){
  const {minX,minY,maxX,maxY}=isOutside?WORLD_BOUNDS:{minX:0,minY:0,maxX:40,maxY:30};
  const focusX=state.location==='house'&&viewW>=525?(state.houseAnnex?23:20):vX;
  const mx=clamp(focusX*T+16-viewW/2,minX*T,Math.max(minX*T,maxX*T-viewW));
- const focusY=state.location==='house'?14.5:indoors(state.location)?16.4:vY;
+ const focusY=state.location==='house'?14.5:indoors(state.location)?city(state.location)?(vY+16.5)/2:16.4:vY;
  const my=clamp(focusY*T+19-viewH*.56,minY*T,Math.max(minY*T,maxY*T-viewH));
  camX=snapArt(mx);camY=snapArt(my);
  const left=Math.max(minX,Math.floor(camX/T)-1),right=Math.min(maxX-1,Math.ceil((camX+viewW)/T)+1),top=Math.max(minY,Math.floor(camY/T)-2),bottom=Math.min(maxY-1,Math.ceil((camY+viewH)/T)+2);
@@ -1199,7 +1403,7 @@ function render(now,dt,figure=null){
  for(const p of particles){if(now<p.b)continue;const f=(now-p.b)/1000;ctx.globalAlpha=clamp(1.2-f*(p.leaf?1.7:3),0,1);ctx.fillStyle=p.color;ctx.fillRect(Math.floor((isOverworld(state.location)?ORIGINS[state.location].x*T:0)+p.x+p.dx*f+(p.leaf?Math.sin(f*16+p.x)*4:0)),Math.floor((isOverworld(state.location)?ORIGINS[state.location].y*T:0)+p.y+p.dy*f+117*f*f),p.leaf?4:2,2);}
  ctx.globalAlpha=1;
  ctx.restore();
- const outdoors=exterior(state.location),night=clamp((state.minute-1080)/980,0,.29),dusk=clamp(1-Math.abs(state.minute-1080)/100,0,1)*.08;
+ const outdoors=exterior(state.location)||state.location==='puerto-albor',night=clamp((state.minute-1080)/980,0,.29),dusk=clamp(1-Math.abs(state.minute-1080)/100,0,1)*.08;
  if(outdoors&&dusk){ctx.fillStyle='rgba(179,93,67,'+dusk+')';ctx.fillRect(0,0,viewW,viewH);}
  if(outdoors&&night){
    const coast=state.location==='beach',shade=coast?Math.min(.48,night+Math.max(0,state.minute-1110)*.00136):night;

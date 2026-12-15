@@ -21,6 +21,9 @@ const crops={
 export const CROPS=Object.fromEntries(Object.entries(crops).map(([id,[name,harvest,days,price,sell,seasons,regrow]])=>[id,{id,name,harvest,days,price,sell,seasons,regrow}]));
 export const TOOLS={clear:{name:'Desbrozar',energy:2},hoe:{name:'Azada',energy:2},water:{name:'Regadera',energy:1},plant:{name:'Sembrar',energy:1},harvest:{name:'Recoger',energy:0},build:{name:'Colocar',energy:1},pickaxe:{name:'Pico',energy:2},sword:{name:'Espada',energy:2},rod:{name:'Caña',energy:2}};
 export const NPCS=[
+ {id:'celia',name:'Celia',role:'Conservadora del puerto',location:'albor-gallery',likes:['quartz','inkfish','wheat'],lines:['La primera vez que vi el estuario fue desde un tren. Ahora cuido los planos que hicieron posible ese viaje.','A veces miro el reverso de los mapas. Tiene las huellas de manos que nunca salieron en la foto.','A la galería le queda mucho por contar. Sobre todo de los lugares que parecían quedar demasiado lejos.']},
+ {id:'julian',name:'Julián',role:'Impresor de Puerto Albor',location:'puerto-albor',likes:['wood','fiber','loaf'],lines:['Soy Julián. Si ves una mancha de tinta en un cartel, probablemente lleva mi firma.','Los avisos de la feria son más fáciles de imprimir que de leer. Le pongo dibujos para que nadie se pierda.','Todos me piden el nombre en grande. Casi nadie trae uno que quepa en la prensa.']},
+
  {id:'nora',name:'Nora',role:'Carpintera y constructora',location:'room-nora',likes:['wood','copper_bar','beet'],lines:['Si la casa se te queda pequeña, tráeme madera y piedra. También fabrico un horno que no encontrarás en la villa.','El horno de tiro largo usa el mismo calor dos veces. El truco no era avivarlo, sino dejar de desperdiciar lo que ya tenía.','Dibujo una estrella en el borde de cada plano. Es el rincón donde me habría sentado de niña.']},
  {id:'mateo',name:'Mateo',role:'Cuida el camino y los olivos',location:'orchard-road',likes:['fig','wheat','loaf'],lines:['Esta senda iba por un atajo. Luego plantamos los olivos y decidimos que era mejor pasar despacio.','El agua del manantial se oye antes de verse. Si te pierdes, quédate quieto y escucha.','Nunca tuve prisa por salir de aquí. Los olivos llevan cien años sin dar un paso y se enteran de todo.']},
  {id:'ines',name:'Inés',role:'Naturalista de la costa',location:'beach',likes:['shell','minnow','flowerpot'],lines:['Cuando baja la marea quedan tres pozas en la cala. Al principio parece que no hay nada. Agáchate y espera a que se calme el agua.','No te lleves todas las conchas si el agua aún cubre la roca. Yo dibujo las que no puedo recoger.','Hay días en que sé qué hora es por el agua antes de mirar el reloj. Eso solo me pasa aquí.']},
@@ -330,6 +333,8 @@ export function talk(s,npc){
  if(f.points>=40&&!s.scenes[npc]){
   s.scenes[npc]=true
   const [line,item]={
+   celia:['Celia gira una caja de cartón donde dice «Duplicados». «Esto estaba en el vagón de correo. Si lo sacas al sol parece agua quieta».','quartz'],
+   julian:['Julián pasa un trapo por una tabla. «Es del marco de mi primera prensa. No ha quedado fina, pero la madera aún vale».','wood'],
    nora:['Nora alisa con el pulgar una caja de tornillos. «Sobró un lingote del primer horno. Mejor en tu casa que cogiendo polvo aquí».','copper_bar'],
    mateo:['Mateo te alcanza un cuenco de harina. «La gente habla mucho del trigo. Yo creo que el molino también se acuerda de quien lo espera».','flour'],
    ines:['Inés abre su cuaderno con cuidado. «Esta concha no la dibujé. La encontré hace años y me acordé de ella cuando llegaste».','shell'],
@@ -349,6 +354,7 @@ export function talk(s,npc){
 }
 export function gift(s,npc,id){
  const n=NPC[npc],f=s.friendship[npc];if(!n||!f||!itemCount(s,id))return fail('gift','No tienes ese regalo.');
+ if(ITEMS[id]?.kind==='collectible')return fail('gift','Esta pieza es de colección. No se entrega como regalo.');
  if(f.giftDay===s.day)return fail('daily','Ya le has hecho un regalo hoy.');
  const loved=n.likes.includes(id);add(s,id,-1);f.points=Math.min(1000,f.points+(loved?28:12));f.giftDay=s.day;
  s.stats.hearts=Math.max(s.stats.hearts,Math.floor(f.points/40));xp(s,'social',8);tick(s,3);

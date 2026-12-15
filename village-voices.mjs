@@ -1,5 +1,20 @@
 /** Conversaciones corrientes. Las escenas, sus regalos y los puntos viven en engine.mjs. */
 const voices={
+ celia:{
+  intro:'Soy Celia. La primera vez que vi el estuario fue desde un tren. Ahora cuido los planos que hicieron posible ese viaje.',
+  work:['Mira el reverso de los planos. Ahí es donde los maquinistas se permitían escribir sus propias notas.','Conservo el andén pintado un poco torcido. Si lo pones recto, se pierde el trabajo de quien lo pintó.','El primer tren tardaba tanto en detenerse que la gente se despedía dos veces. A veces en calles distintas.'],
+  friend:['Tengo un rincón en la galería para las historias que aún no he oído. Si me traes una, dime si quieres que aparezca tu nombre.','Ahora cuando vuelvo al valle no siento que vaya hacia atrás. Solo que deja de oírse el tren.'],
+  rain:['La humedad del puerto se lleva peor con el papel que con las personas. Hoy ha ganado el papel.'],
+  season:{spring:'Las ventanas de la galería se abren al mediodía. Es cuando el canal devuelve luz al techo.'}
+ },
+ julian:{
+  intro:'Julián. Si ves una mancha de tinta en un cartel, probablemente lleva mi firma.',
+  work:['A los avisos les pongo dibujos. Un pez se entiende antes de llegar al final de la calle.','Tiro de la prensa despacio. Si tengo prisa, acerco la cara y el papel acaba con mi nariz impresa.','Hoy he probado tinta azul de fondo. Al mojarse se ha hecho gris. Ahora lo llamo color de estuario.'],
+  friend:['El primer cartel que vendí se lo compré yo a mi madre. No quisimos discutir quién le había hecho el favor a quién.','Me guardo los nombres que no me caben en la prensa. Algún día haré un cartel solo para ellos.'],
+  rain:['Con lluvia uso letras gruesas. Así se lee aunque todavía hayas de sacudir el paraguas.'],
+  season:{summer:'Cuando calienta la prensa, me llevo las pruebas a la sombra antes de decidir si valen.'}
+ },
+
  nora:{
   intro:'Soy Nora. Si la cocina se te queda pequeña, tráeme madera y piedra. Si es el horno lo que no da más de sí, también te puedo ayudar.',
   work:['El horno de tiro largo usa el mismo calor dos veces. El truco no era avivarlo, sino dejar de desperdiciar lo que ya tenía.','Antes de cortar mido dos veces. Si tiene que encajar en una casa vieja, mido tres y me llevo una cuña.','Deja que asiente el polvo antes de pasar. Si ves una línea hecha con tiza, no la borres: puede que sea tu puerta.'],
@@ -166,15 +181,16 @@ const voices={
   season:{spring:'Alba quiere dos bancos nuevos al sol. Cuando haga calor me pedirá que los mueva. Le he puesto asas sin decírselo.',summer:'Trabajo con la puerta abierta, pero el gato se empeña en tumbarse en el único sitio donde corre aire.',autumn:'He guardado los recortes grandes para el frío. Los pequeños acabarán en una cuña; siempre aparece algo que calzar.',winter:'Al final del día el banco de trabajo está helado. Dejo el mazo encima para acordarme de que mañana no se empieza con las manos desnudas.'}
  }
 };
-const offsets={nora:5,mateo:10,ines:12,vera:0,nil:3,maia:7,elio:11,alba:2,bruna:6,simon:9,irene:4,dario:8};
+const offsets={celia:2,julian:7,nora:5,mateo:10,ines:12,vera:0,nil:3,maia:7,elio:11,alba:2,bruna:6,simon:9,irene:4,dario:8};
 const cycle=(lines,i)=>lines[((i%lines.length)+lines.length)%lines.length];
 
 /** Stable within a day with unchanged story state. Does not read or write the save itself. */
-export function villageVoice(npc,state,fallback=''){
+export function villageVoice(npc,state,fallback='',{turn=0}={}){
  if(!Object.hasOwn(voices,npc))return fallback;
  const v=voices[npc],shift=offsets[npc];
  const day=Math.max(1,Math.floor(Number(state?.day)||1)),points=Number(state?.friendship?.[npc]?.points)||0;
- if(points<=9&&!state?.scenes?.[npc])return v.intro;
+ if(!turn&&points<=9&&!state?.scenes?.[npc])return v.intro;
+ if(turn>0)return points>=40&&turn%3===0?cycle(v.friend,day+shift+turn):cycle(v.work,day+shift+turn);
  const k=day+shift,weather=state?.rain===true;
  if(weather&&k%3!==1)return cycle(v.rain,Math.floor(day/3)+shift);
  if(k%7===4&&state?.location==='ridge'&&v.ridge)return cycle(v.ridge,Math.floor(k/7));
