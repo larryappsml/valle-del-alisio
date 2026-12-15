@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taller de sprites · Valle del Alisio</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1180px;padding:24px;background:#fff2cf;color:#344436;font:16px system-ui}
+h1,h2{font-family:Georgia,serif}nav{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px}
+select,input,button{font:inherit;padding:6px;color:inherit}canvas{image-rendering:pixelated;background:#acc97c;border-radius:6px;max-width:100%}
+section{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0}figcaption{font:13px monospace}a{color:#246554}
+</style>
+<h1>Taller de sprites · Valle del Alisio</h1>
+<p><a href="finca.png">Finca ilustrada</a> · <a href="antes.png">Versión anterior</a> · <a href="../index.html">Juego</a></p>
+<h2>Personaje</h2>
+<nav><select id="pose" aria-label="Acción"></select><select id="dir" aria-label="Dirección"></select><button id="pause">Pausar</button><input id="frame" aria-label="Fotograma" type="range" min="0" max="15" value="0"><output id="name"></output></nav>
+<canvas id="preview" width="360" height="300"></canvas>
+<h2>Escenario tal como se dibuja en el juego</h2>
+<nav><select id="season" aria-label="Estación"></select></nav><section id="world"></section>
+<h2>Atlas base de Blender</h2>
+<p>Incluye versiones sustituidas por ilustraciones durante el dibujo. Usa los nombres internos para buscar poses y objetos.</p>
+<nav><input id="search" placeholder="Ej. playerdownwater" aria-label="Filtrar por nombre"><output id="count"></output></nav>
+<section id="gallery"></section>
+<script type="module">
+import {frames} from '../frames.mjs'
+import {sprite,person} from '../atelier.mjs'
+import {duration} from '../motion.mjs'
+const $=id=>document.getElementById(id)
+function options(id,items){for(const item of items)$(id).add(new Option(item,item))}
+options('pose',['walk','run','idle',...Object.keys(duration)])
+options('dir',['right','down','left','up'])
+options('season',['spring','summer','autumn','winter'])
+let paused=false
+function pause(v){paused=v;$('pause').textContent=v?'Reproducir':'Pausar'}
+$('pause').onclick=()=>pause(!paused)
+$('frame').oninput=()=>pause(true)
+function preview(t){
+ const g=$('preview').getContext('2d'),pose=$('pose').value
+ const n=pose==='idle'?8:16,ms=duration[pose]||({walk:160,run:153,idle:1640})[pose]
+ $('frame').max=n-1
+ if(!paused)$('frame').value=Math.floor(t*n/ms)%n
+ const f=+$('frame').value
+ g.setTransform(3,0,0,3,0,0);g.imageSmoothingEnabled=false;g.clearRect(0,0,120,100)
+ $('name').value=person(g,44,45,{dir:$('dir').value,style:'player',moving:['walk','run'].includes(pose),run:pose==='run',action:duration[pose]?pose:'',progress:f/n,phase:f/n,time:f*205})
+ requestAnimationFrame(preview)
+}
+requestAnimationFrame(preview)
+function card(id,key,w,h){
+ const fig=document.createElement('figure'),c=document.createElement('canvas'),cap=document.createElement('figcaption')
+ c.width=w;c.height=h;cap.textContent=key;fig.append(c,cap);$(id).append(fig)
+ const g=c.getContext('2d');g.imageSmoothingEnabled=false;return g
+}
+function world(){
+ $('world').replaceChildren()
+ for(const k of ['farmhouse','shop','forge','mill','barn','tree','pine','bush','fence','chest','barrel','rock','bed','chicken','duck','turnip','berry','bean','wheat','pumpkin','melon','corn','radish','snowpea','wild','frost']){
+  const crop=!frames[k]&&!!frames[k+'3']&&!['tree','pine','bush'].includes(k)
+  const big=['farmhouse','shop','forge','mill','barn'].includes(k)
+  const w=big?300:140,h=big?320:['tree','pine'].includes(k)?240:120
+  const g=card('world',k,w,h);g.scale(2,2)
+  sprite(g,crop?'crop':k==='forge'?'shop':k,w/4-16,h/2-40,{label:k==='forge'?'Taller':'',seed:25,fruit:true,season:$('season').value,crop:k,stage:3,time:900,fixed:true})
+ }
+}
+$('season').onchange=world;world()
+const image=new Image();image.src='../atlas.png';await image.decode()
+function gallery(){
+ $('gallery').replaceChildren()
+ const keys=Object.keys(frames).filter(k=>k.toLowerCase().includes($('search').value.toLowerCase()))
+ $('count').value=keys.length+' coincidencias · hasta 100 visibles'
+ for(const k of keys.slice(0,100)){
+  const [x,y,w,h]=frames[k],g=card('gallery',k,Math.max(145,w),Math.max(110,h))
+  g.drawImage(image,x,y,w,h,Math.floor((g.canvas.width-w)/2),g.canvas.height-h,w,h)
+ }
+}
+$('search').oninput=gallery;gallery()
+</script></html>

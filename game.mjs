@@ -1,5 +1,6 @@
 import {settings,binding,options,storage,sound,play} from './desktop.mjs'
 import {arm,commit,accent,fishingLine,duration} from './motion.mjs'
+import {meadow,isWild} from './illustration.mjs'
 import * as E from './engine.mjs';
 import {schedule,MAPS,SPAWN,BRIDGE,GROUND_SIZE as T,getMap,groundAt,canWalk,interactAt,exitAt} from './map.mjs';
 import {drawTile as baseTile,drawObject as baseObject} from './art.mjs';
@@ -520,8 +521,11 @@ function canvasGround(){
  if(groundCacheKey===k)return groundCache;
  groundCache=document.createElement('canvas');groundCache.width=1280*scale;groundCache.height=960*scale;
  const g=groundCache.getContext('2d',{alpha:false});g.scale(scale,scale);g.imageSmoothingEnabled=false;
+ const outside=!mine()&&state.location!=='house'
+ if(outside)meadow(g,landAt,E.SEASONS.findIndex(s=>s.id===state.season))
  for(let y=0;y<30;y++)for(let x=0;x<40;x++){
    const id=landAt(x,y);
+   if(outside&&isWild(id))continue;
    drawTile(g,id,x*T,y*T,{floor:state.mine.floor,season:state.season,seed:x*127+y,edges:waterEdges(x,y,id)});
    decorateTile(g,id,x,y,landAt,state.season,state.location);
  }

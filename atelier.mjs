@@ -16,6 +16,7 @@ function brushes(g,seed){
  return [box,oval,line,rand]
 }
 const ink='#422e40', timber='#743d34',honey='#df9352',cream='#ffdf98'
+import {illustrated} from './illustration.mjs'
 import {frameKey} from './motion.mjs'
 import {frames} from './frames.mjs'
 import {frames as triple} from './frames3.mjs'
@@ -52,6 +53,7 @@ export function sprite(g,k,x,y,o){
  if(k==='fence'&&o.dir==='down')id='rail'
  if(k==='farmhouse'&&o.label?.startsWith('Casa de'))id='villa'
  if(k==='shop'&&o.label?.includes('Taller'))id='forge'
+ if(illustrated(g,['villa','forge'].includes(id)?id:k,x,y,o,season))return true
  if(k==='enemy'){
   id=o.type;y+=t?Math.round((o.alert?1:2)*Math.sin(t*(o.alert?.024:.009))):0
   if(o.alert){
