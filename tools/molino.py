@@ -47,10 +47,10 @@ for i in range(16):
 for z in [48,59]:
     b.ops.mesh.primitive_torus_add(major_radius=32,minor_radius=1.6,major_segments=16,minor_segments=4,location=(0,0,z))
     part([0,1,2])
-# Orthographic projection, from the southeast.
+# Orthographic projection, from the south.
 def project(v):
     x,y,z=v
-    return [.96*x+.28*y,.10*x-.34*y-.94*z,.9*y-.263*x-.34*z]
+    return [x,-.34*y-.94*z,.94*y-.34*z]
 out=[]
 for vs,c in faces:
     pts=[project(v) for v in vs]

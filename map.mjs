@@ -85,6 +85,7 @@ rect(town,'stone',12,9,13,10);
 rect(town,'sand',13,10,11,8);
 rect(town,'stone',16,12,5,3);
 ellipse(town,'water',18,13,1,1);
+obj(town,'fountain',18,13);
 for(const [x,y,label] of [[7,9,'Casa del limonero'],[29,11,'Casa de Alba'],[33,12,'Casa de la Loma'],[10,20,'Casa del Mirador'],[26,21,'Casa del Patio']])building(town,'farmhouse',x,y,3,2,label);
 building(town,'shop',14,8,3,2,'La Alacena • Comprar','shop');
 building(town,'shop',23,8,3,2,'Taller • Mejorar herramientas','upgrade');
@@ -235,7 +236,7 @@ const wildBank=[['weeds',-1,0],['weeds',0,-1],['flower',0,0],['bush',1,-1],['flo
 patch(farm,'sand',8,8,4,2);patch(farm,'stone',12,7,3,2);patch(farm,'path',2,9,2,3);
 garden(farm,'tree',[[4,4],[12,4],[15,5],[17,5],[20,5],[3,15],[3,18]],{fruit:true});
 garden(farm,'fence',[[5,5],[6,5],[5,6],[12,6],[13,6],[14,6],[15,6]]);
-garden(farm,'barrel',[[7,7],[11,8],[12,7],[15,7],[3,8]]);
+garden(farm,'barrel',[[7,7],[12,7],[15,7],[3,8]]);
 garden(farm,'wood',[[4,6],[4,7],[4,8],[4,10],[24,18],[25,19]]);
 garden(farm,'table',[[5,8],[14,7],[24,22]]);
 garden(farm,'bench',[[5,7],[14,8],[25,22]]);

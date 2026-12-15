@@ -505,7 +505,7 @@ function render(now,dt){
  const pace=dt*(running?9.8:6.25)
  vX+=clamp(state.x-vX,-pace,pace);vY+=clamp(state.y-vY,-pace,pace);
  const mx=clamp(vX*T+16-viewW/2,0,Math.max(0,1280-viewW));
- const my=clamp((state.location==='house'?14.5:vY)*T+19-viewH*.53,0,Math.max(0,960-viewH));
+ const my=clamp((state.location==='house'?14.5:vY)*T+19-viewH*(state.location==='farm'?.59:.53),0,Math.max(0,960-viewH));
  camX=Math.round(mx);camY=Math.round(my)
   const left=Math.max(0,Math.floor(camX/T)-1),right=Math.min(39,Math.ceil((camX+viewW)/T)+1),top=Math.max(0,Math.floor(camY/T)-2),bottom=Math.min(29,Math.ceil((camY+viewH)/T)+2);
  ctx.fillStyle=mine()?'#434858':'#679758';ctx.fillRect(0,0,viewW,viewH);
@@ -514,8 +514,9 @@ function render(now,dt){
  const stack=[];
  for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
    const raw=landAt(x,y),effective=effectiveTile(x,y),t=farmTile(x,y),py=y*T,px=x*T;
-   if(effective==='water'||effective!==raw)drawTile(ctx,effective,px,py,{season:state.season,time:reduced?0:now,seed:x*127+y,edges:waterEdges(x,y,effective)});
-   if(effective==='water')decorateWater(ctx,x,y,landAt,state.season,reduced?0:now,state.location==='beach');
+   if(effective==='water'&&state.location==='town'){ctx.fillStyle='#c9a988';ctx.fillRect(px,py,T,T)}
+   else if(effective==='water'||effective!==raw)drawTile(ctx,effective,px,py,{season:state.season,time:reduced?0:now,seed:x*127+y,edges:waterEdges(x,y,effective)});
+   if(effective==='water'&&state.location!=='town')decorateWater(ctx,x,y,landAt,state.season,reduced?0:now,state.location==='beach');
    if(!t)continue;
    if(t.crop){const c=E.CROPS[t.crop],stage=Math.min(3,Math.floor(t.age*3/c.days));stack.push({x,y,kind:'crop',opts:{crop:c.harvest,name:c.harvest,stage,ready:t.age>=c.days}});}
    if(t.debris)stack.push({x,y,kind:({grass:'weeds',twig:'wood',stone:'rock'})[t.debris]});
@@ -562,12 +563,15 @@ function render(now,dt){
      drawPerson(ctx,-16,-29,{dir:face,moving:now-lastStep<165,time:reduced?0:now,style:'player',run:running&&now-lastStep<125,progress:state.fishing?.5:1-(actionUntil-now)/360,action:state.fishing?'fish':now<actionUntil?actionType:''});ctx.restore();
    }
    else if(o.kind==='npc'){drawPerson(ctx,x,y,{dir:distance(o,here())<3?(state.x<o.x?'left':'down'):'down',moving:false,time:now,style:o.npc});}
-   else if(o.kind==='chicken'){
-     ctx.fillStyle='#f8e9be';ctx.fillRect(x+6,y+11,13,9);ctx.fillRect(x+14,y+7,7,9);ctx.fillStyle='#f6aa5d';ctx.fillRect(x+21,y+12,3,3);ctx.fillRect(x+9,y+20,2,3);ctx.fillRect(x+15,y+20,2,3);ctx.fillStyle='#bd6357';ctx.fillRect(x+16,y+5,4,3);ctx.fillStyle='#423b30';ctx.fillRect(x+18,y+9,1,1);
-   }else drawObject(ctx,o.kind,x,y,{time:reduced?0:now,season:state.season,fixed:state.mill,seed:o.x*131+o.y*37,...o.opts});
+   else {
+     const occludes=['tree','pine','mill','farmhouse','shop','barn'].includes(o.kind)&&Math.abs(vX-o.x)<1.25&&o.y>vY&&o.y-vY<2.8
+     if(occludes)ctx.globalAlpha=.48
+     drawObject(ctx,o.kind,x,y,{time:reduced?0:now,season:state.season,fixed:state.mill,seed:o.x*131+o.y*37,...o.opts})
+     ctx.globalAlpha=1
+   }
    if(o.kind==='enemy'&&o.hp<o.maxHp){ctx.fillStyle='#362c3f';ctx.fillRect(x+8,y+5,16,2);ctx.fillStyle='#f2ad92';ctx.fillRect(x+8,y+5,Math.round(16*o.hp/o.maxHp),2);}
  }
- if(state.fishing&&context){drawObject(ctx,'bobber',(context.x+.9)*T,context.y*T,{time:now});}
+ if(state.fishing&&context){ctx.strokeStyle='#fff9db';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(vX*T+16,vY*T);ctx.lineTo((context.x+.9)*T+16,context.y*T+15);ctx.stroke();drawObject(ctx,'bobber',(context.x+.9)*T,context.y*T,{time:now});}
  particles=particles.filter(p=>now-p.b<580);
  for(const p of particles){if(now<p.b)continue;const f=(now-p.b)/1000;ctx.globalAlpha=clamp(1.3-f*1.9,0,1);ctx.fillStyle=p.color;ctx.fillRect(Math.floor(p.x+p.dx*f),Math.floor(p.y+p.dy*f+28*f*f),2,2);}
  ctx.globalAlpha=1;
