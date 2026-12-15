@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="alisio-version" content="0.23"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<html lang="es"><head><meta charset="utf-8"><meta name="alisio-version" content="0.24"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Valle del Alisio · Una vida junto al mar</title><meta name="description" content="Tu propia finca en un valle mediterráneo. Cultiva, pesca, explora una mina y devuelve la vida al pueblo.">
 <meta name="theme-color" content="#263a34"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.png"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./ui-pixel.css?v=21"><link rel="stylesheet" href="./arrival.css?v=21"><link rel="stylesheet" href="./village-ui.css?v=21"><link rel="stylesheet" href="./inventory.css?v=21"><link rel="stylesheet" href="./homestead-ui.css?v=21"><link rel="stylesheet" href="./nightfall.css?v=21"><link rel="stylesheet" href="./hud-art.css?v=23"><link rel="stylesheet" href="./hud-pixel.css?v=23"><link rel="stylesheet" href="./menu-pixel.css?v=23"><link rel="stylesheet" href="./dialogue-pixel.css?v=23"></head>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.png"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./ui-pixel.css?v=21"><link rel="stylesheet" href="./arrival.css?v=21"><link rel="stylesheet" href="./village-ui.css?v=21"><link rel="stylesheet" href="./inventory.css?v=21"><link rel="stylesheet" href="./homestead-ui.css?v=21"><link rel="stylesheet" href="./nightfall.css?v=21"><link rel="stylesheet" href="./hud-art.css?v=23"><link rel="stylesheet" href="./hud-pixel.css?v=23"><link rel="stylesheet" href="./menu-pixel.css?v=23"><link rel="stylesheet" href="./dialogue-pixel.css?v=24"></head>
 <body><main id="game">
 <canvas id="world" tabindex="-1" aria-label="Mundo del Valle del Alisio en pixel art"></canvas>
 <header class="hud">
@@ -26,7 +26,7 @@
   <p id="voice-text" aria-live="polite"></p>
   <div id="voice-actions" class="voice-actions"></div>
  </div>
- <button id="voice-close" aria-label="Terminar conversación">Listo</button>
+ <button type="button" id="voice-close" aria-label="Terminar conversación" title="Terminar conversación"><svg viewBox="0 0 12 8" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="#1d3632" d="M6 1h2v1h1v1h1v1h1v2h-1v1H8v1H6V6H1V4h5z"/><path fill="#fff0ce" d="M6 0h2v1h1v1h1v1h1v2h-1v1H8v1H6V5H1V3h5z"/><path fill="#d3a975" d="M1 4h6v1H1zm6 1h2v1H7z"/></svg></button>
 </section>
 <section id="splash" class="splash" hidden>
  <div class="welcome"><p class="eyebrow">UNA VIDA JUNTO AL MAR</p><div class="cover-mark" aria-hidden="true">❦</div><h2>Valle del<br>Alisio</h2><p>Una finca por levantar, un pueblo al que conocer y todo el tiempo del mundo para echar raíces.</p><button id="start">Empezar la historia</button><button type="button" class="arrival-quiet" id="start-direct">Ir directamente a la finca</button><small>Juega a tu ritmo · Guarda en este dispositivo</small></div>
