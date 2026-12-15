@@ -1,6 +1,10 @@
+import {settings,binding,options,storage,sound,play} from './desktop.mjs'
 import * as E from './engine.mjs';
 import {MAPS,SPAWN,BRIDGE,GROUND_SIZE as T,getMap,groundAt,canWalk,interactAt,exitAt} from './map.mjs';
-import {drawTile,drawObject,drawPerson} from './art.mjs';
+import {drawTile as baseTile,drawObject as baseObject} from './art.mjs';
+import {sprite,terrain,person as drawPerson} from './atelier.mjs';
+function drawTile(...args){if(!terrain(...args))baseTile(...args)}
+function drawObject(...args){if(!sprite(...args))baseObject(...args)}
 import {decorateTile,decorateWater,castPixelShadow} from './scenery.mjs';
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(['world','area','calendar','clock','money','quest-text','energy','energy-text','health','toast','taskline','near-label','journal','map','bag','act','joystick','thumb','hotbar','panel','panel-kicker','panel-title','panel-body','close','splash','start'].map(id=>[id,$(id)]));
@@ -18,12 +22,14 @@ state.fishing=null;
 if(state.location==='mine'&&!state.mine.floor)state.location='ridge';
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
 const mobile=matchMedia('(pointer:coarse)').matches;
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let reduced=settings.reduced,running=false;
 const nf=new Intl.NumberFormat('es-ES');
 const tools=[
- ['auto','◇','Auto'],['hoe','⚒','Azada'],['plant','✿','Semillas'],['water','◒','Regar'],['harvest','✦','Recoger'],['pickaxe','⛏','Pico'],['sword','†','Espada'],
+ ['auto','◇','Auto'],['hoe','⚒','Azada'],['plant','✿','Semillas'],['water','◒','Regar'],['harvest','✦','Recoger'],['pickaxe','⛏','Pico'],['sword','†','Espada'],['clear','','Hacha'],['rod','','Caña'],
 ];
 const pixelTool={
+ clear:'<path stroke="#905635" stroke-width="2" d="M3 15L12 2"/><path fill="#48637a" d="M6 1h7v4H9v4H4V4h2z"/>',
+ rod:'<path stroke="#925935" stroke-width="2" d="M2 14L11 2"/><path stroke="#458b9a" d="M11 2v10"/><path fill="#de5531" d="M9 10h5v4H9z"/>',
  auto:'<path fill="#799065" d="M7 1h2v3h3v3h3v2h-3v3H9v3H7v-3H4V9H1V7h3V4h3z"/><path fill="#f2d47f" d="M7 5h2v2h2v2H9v2H7V9H5V7h2z"/>',
  hoe:'<path stroke="#986650" stroke-width="2" d="m3 14 9-10"/><path fill="#788d94" d="M5 2h10v3h-5v2H8V5H5z"/><path fill="#b9c9b8" d="M6 2h8v1H6z"/>',
  plant:'<path fill="#557a51" d="M7 5h2v8H7zM3 4h3v2h2v4H6V8H4V6H3zM10 3h4v3h-2v2H9V6h1z"/><path fill="#9a6a4d" d="M5 12h6v3H5z"/><path fill="#8caf6c" d="M10 4h2v2h-2z"/>',
@@ -117,24 +123,27 @@ function autoTarget(){
 function animate(action,x,y,good=true){
  actionType=action;actionUntil=performance.now()+360;
  if(!good)return;
+ moveLock=actionUntil-40;setTimeout(()=>play(({water:730,plant:460,pickaxe:990,sword:580})[action]||178),165);
  const count=reduced?2:9;
  for(let i=0;i<count;i++){
    const a=Math.random()*6.28, speed=8+Math.random()*31;
-   particles.push({x:x*T+16,y:y*T+15,b:performance.now(),dx:Math.cos(a)*speed,dy:Math.sin(a)*speed-26,color:action==='water'?'#d8f6df':action==='harvest'?'#f7dd8b':action==='sword'?'#ffd198':'#ead49b'});
+   particles.push({x:x*T+16,y:y*T+15,b:performance.now()+165,dx:Math.cos(a)*speed,dy:Math.sin(a)*speed-26,color:action==='water'?'#d8f6df':action==='harvest'?'#f7dd8b':action==='sword'||action==='pickaxe'?'#ffcd56':action==='clear'?'#e49545':'#a96138'});
  }
 }
 function work(x,y){
  const t=farmTile(x,y);
  if(!t){toast('Trabaja dentro de la finca.');return}
  let action=tool;
- if(decor)action='build';
+ if(decor)action=decor==='fertilizer'?'fertilize':'build';
+ else if(t.decor&&tool==='clear')action='remove';
+ else if(tool==='rod'||tool==='sword'){toast(tool==='rod'?'Busca un cartel de pesca junto al agua.':'Usa la espada en la mina.');return}
  else if(action==='auto')action=t.debris?'clear':t.crop&&t.age>=E.CROPS[t.crop].days?'harvest':t.crop?'water':!t.tilled?'hoe':'plant';
- if(!['clear','hoe','water','plant','harvest','build'].includes(action))action=t.debris?'clear':'hoe';
+ if(!['clear','hoe','water','plant','harvest','build','remove','fertilize'].includes(action))action=t.debris?'clear':'hoe';
  const chosen=action==='build'?decor:action==='plant'?(E.itemCount(state,seed)&&E.CROPS[seed]?.seasons.includes(state.season)?seed:Object.values(E.CROPS).find(c=>E.itemCount(state,c.id)&&c.seasons.includes(state.season))?.id):null;
  if(action==='plant'&&!chosen){toast('No quedan semillas de esta estación. Pasa por el pueblo.');return}
  const r=E.farmAction(state,x,y,action,chosen);
  animate(action,x,y,r.ok);
- if(action==='build'&&decor&&!E.itemCount(state,decor))decor=null;
+ if(decor&&!E.itemCount(state,decor))decor=null;
  react(r,1450);
 }
 function doAction(o=autoTarget()){
@@ -219,7 +228,10 @@ function openPanel(mode,value=null){
 function renderPanel(){
  const body=ui['panel-body'];body.replaceChildren();
  const set=(sub,title)=>{ui['panel-kicker'].textContent=sub;ui['panel-title'].textContent=title};
- if(panel==='journal'||panel==='quests'){
+ body.dataset.mode=panel;
+ if(panel==='options'){set('VALLE DEL ALISIO','Ajustes');options({card,btn,renderPanel})}
+ else if(panel==='chest'){set('TU CASA','Cofre');storage(state,{card,btn,renderPanel,save})}
+ else if(panel==='journal'||panel==='quests'){
    set('CUADERNO DEL VALLE',panel==='quests'?'Tablón de encargos':'Cuaderno');
    const b=card('Tu historia en el valle','Cultiva, explora, pesca y conoce a los vecinos. En vez de correr, puedes cambiar de actividad cuando te apetezca.');
    if(panel==='journal'){const r=row(b);btn(r,'Ver encargos',()=>{panel='quests';renderPanel()});btn(r,'Fabricar',()=>openPanel('craft'),{secondary:true});}
@@ -237,10 +249,13 @@ function renderPanel(){
    set('EQUIPO Y SUMINISTROS','Mochila');
    const c=card('Herramientas y objetos',decor?'Colocando '+E.ITEMS[decor]?.name+'.':'Selecciona semillas, coloca adornos o come para recuperar energía.');
    const v=row(c);btn(v,'Fabricar',()=>openPanel('craft'));if(decor)btn(v,'Dejar de colocar',()=>{decor=null;ui.panel.close()},{secondary:true});
+   btn(v,'Ordenar por nombre',()=>{state.inventory=Object.fromEntries(Object.entries(state.inventory).sort(([a],[b])=>E.ITEMS[a].name.localeCompare(E.ITEMS[b].name,'es')));renderPanel();save()})
    const items=Object.entries(state.inventory).filter(([id,n])=>E.ITEMS[id]&&n>0);
    if(!items.length)c.append(el('p','No llevas nada.'));
    for(const [id,n] of items){
      const item=E.ITEMS[id],b=card(n+' × '+item.name,item.kind==='seed'?E.CROPS[id].seasons.map(x=>E.SEASONS.find(s=>s.id===x)?.name).join(' / ')+' · '+E.CROPS[id].days+' días con riego':'Valor de venta: '+item.sell+' soles/u.');
+     b.title=item.sell+' soles por unidad · '+n*item.sell+' en total';
+     if(id==='fertilizer')btn(b,'Abonar',()=>{decor=id;choose('auto',false);ui.panel.close()})
      if(item.kind==='seed')btn(b,seed===id?'Semillas seleccionadas':'Seleccionar semillas',()=>{seed=id;decor=null;choose('plant');ui.panel.close()},{off:seed===id&&tool==='plant'});
      if(item.kind==='decoration')btn(b,'Colocar en la finca',()=>{decor=id;choose('auto',false);ui.panel.close();toast('Toca una casilla libre de tu finca.')});
      if(['snack','turnip','berry','bean','radish','snowpea'].includes(id))btn(b,'Comer',()=>{react(E.eat(state,id));renderPanel()});
@@ -248,7 +263,7 @@ function renderPanel(){
  }else if(panel==='shop'){
    set('VILLA DE LA SAL','La Alacena');
    card('Semillas y suministros','Soles disponibles: '+nf.format(state.money)+'. Las semillas cambian con la estación.');
-   for(const item of E.shopInventory()){
+   for(const item of E.shopInventory(state)){
      const crop=E.CROPS[item.id],b=card(item.name,crop?crop.days+' días con riego · Cosecha: '+E.ITEMS[crop.harvest].name:'Para tu próxima salida o tu finca.');
      const r=row(b);btn(r,'Comprar 1 · '+item.price,()=>{react(E.buy(state,item.id));renderPanel()},{off:state.money<item.price});
      btn(r,'Comprar 5 · '+item.price*5,()=>{react(E.buy(state,item.id,5));renderPanel()},{off:state.money<item.price*5,secondary:true});
@@ -364,7 +379,7 @@ function updateHUD(){
  const guide=mine()?(state.mine.opened?'Escalera al norte abierta.':'Rompe 4 vetas o limpia las criaturas y una veta.'):!state.stats.planted?'Prepara, siembra y riega una casilla.':q.ready?'Tienes una recompensa en el Cuaderno.':state.stats.harvested===0?'Riega y duerme para que crezca.':harv.ready?'Reclama tu cosecha en el Cuaderno.':!state.bridge?'Restaura el puente de la ribera.':'La playa ya está abierta. Explora el este.';
  setText(ui['quest-text'],guide);
  const a=autoTarget();
- setText(ui['near-label'],decor?'Colocar '+E.ITEMS[decor]?.name:a?.label||(mine()?'Usa la escalera para avanzar':'Toca para caminar o usa el mando'));
+ setText(ui['near-label'],decor?'Colocar '+E.ITEMS[decor]?.name:a?.label||(mine()?'Usa la escalera para avanzar':(mobile?'Toca para caminar':'Clic para caminar · Mayús para correr')));
  const label=mine()?a?.action==='ore'?'Picar':a?.action==='combat'?'Atacar':'Usar':a?.action==='farm'?(decor?'Colocar':tools.find(x=>x[0]===tool)?.[2]||'Usar'):'Usar';
  setText(ui.act,label==='Auto'?'Usar':label);
 }
@@ -386,20 +401,37 @@ ui.map.addEventListener('click',()=>openPanel('map'));
 ui.bag.addEventListener('click',()=>openPanel('bag'));
 ui.close.addEventListener('click',()=>ui.panel.close());
 ui.panel.addEventListener('close',()=>{if(panel==='fish'&&state.fishing)E.cancelFish(state);fishPointer=null;panel=null;context=null;document.activeElement?.blur();updateHUD();save()});
-ui.start.addEventListener('click',()=>{started=true;ui.splash.hidden=true;save();toast(mobile?'Toca la finca o usa el mando.':'Usa WASD o toca una casilla.',3000)});
-function suspend(){keys.clear();clearStick();route=[];nextAction=null;save()}
+ui.start.addEventListener('click',()=>{started=true;ui.splash.hidden=true;save();toast(mobile?'Toca la finca o usa el mando.':'Pulsa tres veces sobre la misma tierra libre para arar, sembrar y regar.',3000)});
+function suspend(){running=false;keys.clear();clearStick();route=[];nextAction=null;save()}
 addEventListener('blur',suspend);addEventListener('pagehide',suspend);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
+if(!mobile)document.querySelector('.top-actions').append(ui.bag)
+btn(document.querySelector('.top-actions'),'Ajustes',()=>openPanel('options'))
+addEventListener('pointerdown',sound)
+ui.world.addEventListener('wheel',e=>{
+ if(!started||ui.panel.open)return
+ e.preventDefault()
+ choose(tools[(tools.findIndex(t=>t[0]===tool)+Math.sign(e.deltaY)+tools.length)%tools.length][0])
+},{passive:false})
 addEventListener('keydown',e=>{
- if(e.ctrlKey||e.altKey||e.metaKey||!started||ui.panel.open)return;
- if(Object.hasOwn(dirs,e.code)){keys.add(e.code);route=[];nextAction=null;e.preventDefault();}
- if(e.repeat)return;
- if(e.code==='KeyE'||(e.code==='Space'&&!(e.target instanceof HTMLButtonElement))){doAction();e.preventDefault();}
- if(e.code==='KeyQ')openPanel('bag');if(e.code==='KeyM')openPanel('map');if(e.code==='KeyJ')openPanel('journal');
- const n=Number(e.code.replace('Digit',''));if(n>=1&&n<=tools.length)choose(tools[n-1][0]);
-});
-addEventListener('keyup',e=>keys.delete(e.code));
+ if(e.ctrlKey||e.altKey||e.metaKey||!started||ui.panel.open)return
+ sound()
+ const code=binding(e.code)
+ if(!code)return
+ if(code==='ShiftLeft'||code==='ShiftRight')running=true
+ if(Object.hasOwn(dirs,code)){keys.add(code);route=[];nextAction=null;e.preventDefault()}
+ if(e.repeat)return
+ if(code==='KeyE'||(code==='Space'&&!(e.target instanceof HTMLButtonElement))){doAction();e.preventDefault()}
+ if(code==='KeyQ')openPanel('bag')
+ if(code==='KeyM')openPanel('map')
+ if(code==='KeyJ')openPanel('journal')
+ const n=Number(code.replace('Digit',''));if(n>=1&&n<=tools.length)choose(tools[n-1][0])
+})
+addEventListener('keyup',e=>{
+ const code=binding(e.code);keys.delete(code)
+ if(code?.startsWith('Shift'))running=false
+})
 function movement(now){
- if(!started||ui.panel.open||now<moveLock||now-lastStep<142)return;
+ if(!started||ui.panel.open||now<moveLock||now-lastStep<(running?103:162))return;
  const k=[...keys].at(-1);let input=k?dirs[k]:null;
  if(!input&&Math.max(...vJoy.map(Math.abs))>.25)input=Math.abs(vJoy[0])>Math.abs(vJoy[1])?(vJoy[0]>0?dirs.KeyD:dirs.KeyA):(vJoy[1]>0?dirs.KeyS:dirs.KeyW);
  if(input){const ok=move(...input);if(!ok)lastStep=now-84;return}
@@ -440,26 +472,22 @@ function canvasGround(){
 function waterEdges(x,y,id){return id==='water'?{n:landAt(x,y-1)!=='water',s:landAt(x,y+1)!=='water',w:landAt(x-1,y)!=='water',e:landAt(x+1,y)!=='water'}:null}
 function fit(){
  const b=ui.world.getBoundingClientRect(),width=b.width,height=b.height,compact=width<690;
- drawScale=compact?Math.max(1.02,width/340):clamp(Math.min(width/735,height/417),1,2.48);
- viewW=Math.round(width/drawScale);viewH=Math.round(height/drawScale);
- // Render the authored pixel art to a denser screen buffer. Keeps the painted
- // pixels and palette, but avoids oversized block scaling on Retina phones.
- const density=Math.min(2.35,(devicePixelRatio||1)*drawScale);
- const w=Math.round(viewW*density),h=Math.round(viewH*density);
- if(ui.world.width!==w||ui.world.height!==h){ui.world.width=w;ui.world.height=h;}
- ctx.setTransform(w/viewW,0,0,h/viewH,0,0);
+ reduced=settings.reduced;drawScale=compact?1:settings.zoom||(width>=1700?3:2);
+ viewW=width/drawScale;viewH=height/drawScale;
+ if(ui.world.width!==width||ui.world.height!==height){ui.world.width=width;ui.world.height=height}
+ ctx.setTransform(drawScale,0,0,drawScale,0,0);
  ctx.imageSmoothingEnabled=false;
 }
 function outline(x,y,color){ctx.lineWidth=1;ctx.strokeStyle=color;ctx.strokeRect(x*T+1.5,y*T+1.5,29,29)}
 let targetCounter=0;
 function render(now,dt){
  fit();
- vX+=(state.x-vX)*Math.min(1,dt*22);vY+=(state.y-vY)*Math.min(1,dt*22);
+ const pace=dt*(running?9.8:6.25)
+ vX+=clamp(state.x-vX,-pace,pace);vY+=clamp(state.y-vY,-pace,pace);
  const mx=clamp(vX*T+16-viewW/2,0,Math.max(0,1280-viewW));
- const my=clamp(vY*T+19-viewH*.48,0,Math.max(0,960-viewH));
- camX=Math.round(camX+(mx-camX)*Math.min(1,dt*15));camY=Math.round(camY+(my-camY)*Math.min(1,dt*15));
- if(Math.abs(camX-mx)<3)camX=Math.round(mx);if(Math.abs(camY-my)<3)camY=Math.round(my);
- const left=Math.max(0,Math.floor(camX/T)-1),right=Math.min(39,Math.ceil((camX+viewW)/T)+1),top=Math.max(0,Math.floor(camY/T)-2),bottom=Math.min(29,Math.ceil((camY+viewH)/T)+2);
+ const my=clamp(vY*T+19-viewH*.53,0,Math.max(0,960-viewH));
+ camX=Math.round(mx);camY=Math.round(my)
+  const left=Math.max(0,Math.floor(camX/T)-1),right=Math.min(39,Math.ceil((camX+viewW)/T)+1),top=Math.max(0,Math.floor(camY/T)-2),bottom=Math.min(29,Math.ceil((camY+viewH)/T)+2);
  ctx.fillStyle=mine()?'#434858':'#679758';ctx.fillRect(0,0,viewW,viewH);
  ctx.save();ctx.translate(-camX,-camY);
  ctx.drawImage(canvasGround(),0,0);
@@ -504,24 +532,24 @@ function render(now,dt){
  for(const o of stack){
    const x=o.x*T,y=o.y*T;
    if(o.kind==='player'){
-     ctx.save();ctx.translate(Math.round(x+16),Math.round(y+29));ctx.scale(1.13,1.13);
-     drawPerson(ctx,-16,-29,{dir:face,moving:now-lastStep<165,time:reduced?0:now,style:'player',action:state.fishing?'fish':now<actionUntil?actionType:''});ctx.restore();
+     ctx.save();ctx.translate(Math.round(x+16),Math.round(y+29));
+     drawPerson(ctx,-16,-29,{dir:face,moving:now-lastStep<165,time:reduced?0:now,style:'player',run:running&&now-lastStep<125,progress:state.fishing?.5:1-(actionUntil-now)/360,action:state.fishing?'fish':now<actionUntil?actionType:''});ctx.restore();
    }
    else if(o.kind==='npc'){drawPerson(ctx,x,y,{dir:distance(o,here())<3?(state.x<o.x?'left':'down'):'down',moving:false,time:now,style:o.npc});}
    else if(o.kind==='chicken'){
      ctx.fillStyle='#f8e9be';ctx.fillRect(x+6,y+11,13,9);ctx.fillRect(x+14,y+7,7,9);ctx.fillStyle='#f6aa5d';ctx.fillRect(x+21,y+12,3,3);ctx.fillRect(x+9,y+20,2,3);ctx.fillRect(x+15,y+20,2,3);ctx.fillStyle='#bd6357';ctx.fillRect(x+16,y+5,4,3);ctx.fillStyle='#423b30';ctx.fillRect(x+18,y+9,1,1);
-   }else drawObject(ctx,o.kind,x,y,{time:reduced?0:now,season:state.season,seed:Math.floor(x+y),...o.opts});
+   }else drawObject(ctx,o.kind,x,y,{time:reduced?0:now,season:state.season,seed:o.x*131+o.y*37,...o.opts});
    if(o.kind==='enemy'&&o.hp<o.maxHp){ctx.fillStyle='#362c3f';ctx.fillRect(x+8,y+5,16,2);ctx.fillStyle='#f2ad92';ctx.fillRect(x+8,y+5,Math.round(16*o.hp/o.maxHp),2);}
  }
  if(state.fishing&&context){drawObject(ctx,'bobber',(context.x+.9)*T,context.y*T,{time:now});}
  particles=particles.filter(p=>now-p.b<580);
- for(const p of particles){const f=(now-p.b)/1000;ctx.globalAlpha=clamp(1.3-f*1.9,0,1);ctx.fillStyle=p.color;ctx.fillRect(Math.floor(p.x+p.dx*f),Math.floor(p.y+p.dy*f+28*f*f),2,2);}
+ for(const p of particles){if(now<p.b)continue;const f=(now-p.b)/1000;ctx.globalAlpha=clamp(1.3-f*1.9,0,1);ctx.fillStyle=p.color;ctx.fillRect(Math.floor(p.x+p.dx*f),Math.floor(p.y+p.dy*f+28*f*f),2,2);}
  ctx.globalAlpha=1;
  ctx.restore();
  let night=mine()?.09:clamp((state.minute-1030)/1100,0,.32);
  if(night){ctx.fillStyle=mine()?'rgba(26,35,59,.09)':'rgba(34,40,90,'+night+')';ctx.fillRect(0,0,viewW,viewH);}
- if(!mine()&&state.rain&&!reduced){ctx.fillStyle='#cadee95c';for(let j=0;j<90;j++){const x=((j*83+now*.071)%viewW)|0,y=((j*53+now*.36)%viewH)|0;ctx.fillRect(x,y,1,5);}}
- if(!mine()&&!state.rain&&!reduced){
+ if(!mine()&&state.location!=='house'&&state.rain&&!reduced){ctx.fillStyle='#cadee95c';for(let j=0;j<90;j++){const x=((j*83+now*.071)%viewW)|0,y=((j*53+now*.36)%viewH)|0;ctx.fillRect(x,y,1,5);}}
+ if(!mine()&&state.location!=='house'&&!state.rain&&!reduced){
    const dusk=state.minute>=1080;
    for(let i=0;i<13;i++){
      const x=((i*91+now*.011)%viewW)|0,y=(i*67%viewH+Math.sin(now*.002+i)*13)|0;
@@ -541,7 +569,7 @@ function tick(now){
  const dt=Math.max(.002,Math.min(.04,(now-last)/1000));last=now;
  if(document.hidden)return;
  movement(now);enemies(now);
- if(started&&!ui.panel.open&&now-lastClock>2800&&now-lastStep<2800){E.tick(state,4);lastClock=now;if(state.minute>=1440){E.sleep(state);state.location='farm';pos(10,8);fade();toast('Se hizo tarde y has descansado. Amanece en tu finca.',3200)}}
+ if(started&&!ui.panel.open&&now-lastClock>3000){E.tick(state,4);lastClock=now;if(state.minute>=1440){E.sleep(state);state.location='farm';pos(10,8);fade();toast('Se hizo tarde y has descansado. Amanece en tu finca.',3200)}}
  if(now-lastHUD>132){lastHUD=now;updateHUD()}
  if(now-lastSave>3000){lastSave=now;save()}
  if(!ui.toast.hidden&&now>toastUntil)ui.toast.hidden=true;
