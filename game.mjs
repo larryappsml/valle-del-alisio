@@ -1,0 +1,532 @@
+import * as E from './engine.mjs';
+import {MAPS,SPAWN,BRIDGE,GROUND_SIZE as T,getMap,groundAt,canWalk,interactAt,exitAt} from './map.mjs';
+import {drawTile,drawObject,drawPerson} from './art.mjs';
+const $=id=>document.getElementById(id);
+const ui=Object.fromEntries(['world','area','calendar','clock','money','quest-text','energy','energy-text','health','toast','taskline','near-label','journal','map','bag','act','joystick','thumb','hotbar','panel','panel-kicker','panel-title','panel-body','close','splash','start'].map(id=>[id,$(id)]));
+const ctx=ui.world.getContext('2d',{alpha:false});
+const key='valle-del-alisio-v1', keys=new Set();
+let saved=null;try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+const state=saved?E.loadGame(saved):E.newGame();
+if(saved?.location==='ridge')state.location='ridge';
+if(!saved)Object.assign(state,{x:SPAWN.x,y:SPAWN.y,location:SPAWN.map});
+else if(state.location!=='mine'&&!MAPS[state.location])Object.assign(state,{x:SPAWN.x,y:SPAWN.y,location:SPAWN.map});
+state.bridge=!!saved?.bridge;
+state.expanded=!!saved?.expanded;
+state.craftTally=saved?.craftTally||0;
+state.fishing=null;
+if(state.location==='mine'&&!state.mine.floor)state.location='ridge';
+const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
+const mobile=matchMedia('(pointer:coarse)').matches;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const nf=new Intl.NumberFormat('es-ES');
+const tools=[
+ ['auto','◇','Auto'],['hoe','⚒','Azada'],['plant','✿','Semillas'],['water','◒','Regar'],['harvest','✦','Recoger'],['pickaxe','⛏','Pico'],['sword','†','Espada'],
+];
+const pixelTool={
+ auto:'<path fill="#799065" d="M7 1h2v3h3v3h3v2h-3v3H9v3H7v-3H4V9H1V7h3V4h3z"/><path fill="#f2d47f" d="M7 5h2v2h2v2H9v2H7V9H5V7h2z"/>',
+ hoe:'<path stroke="#986650" stroke-width="2" d="m3 14 9-10"/><path fill="#788d94" d="M5 2h10v3h-5v2H8V5H5z"/><path fill="#b9c9b8" d="M6 2h8v1H6z"/>',
+ plant:'<path fill="#557a51" d="M7 5h2v8H7zM3 4h3v2h2v4H6V8H4V6H3zM10 3h4v3h-2v2H9V6h1z"/><path fill="#9a6a4d" d="M5 12h6v3H5z"/><path fill="#8caf6c" d="M10 4h2v2h-2z"/>',
+ water:'<path fill="#529794" d="M5 5h7v8H4V8h1zM10 2h4v5h-2V4h-2zM1 4h2v2h2v3H3V7H1z"/><path fill="#acd1bc" d="M6 6h4v2H6z"/><path fill="#77c2c3" d="M0 9h1v2H0zm2 3h1v2H2z"/>',
+ harvest:'<path fill="#c38555" d="M3 8h10v5H3zM5 5h6v2h2v1h-2V7H5v1H3V7h2z"/><path fill="#f0c482" d="M4 8h8v2H4z"/><path fill="#80975c" d="M5 5h2v3H5zm4 1h2v2H9z"/>',
+ pickaxe:'<path stroke="#986650" stroke-width="2" d="m3 14 9-10"/><path fill="#597d84" d="M4 2h8v1h2v3h1v3h-2V7h-1V5h-2V4H4z"/><path fill="#afc7c0" d="M6 2h6v1H6z"/>',
+ sword:'<path fill="#7b999d" d="M12 1h3v3L7 12l-2-2z"/><path fill="#c6d9cd" d="M13 1h2v2L6 12l-1-1z"/><path fill="#ba925a" d="m3 8 5 5-1 1-5-5z"/><path stroke="#976253" stroke-width="2" d="m6 11-4 4"/>',
+};
+let tool='auto',seed='seed_turnip',decor=null;
+const dirs={ArrowUp:[0,-1,'up'],KeyW:[0,-1,'up'],ArrowDown:[0,1,'down'],KeyS:[0,1,'down'],ArrowLeft:[-1,0,'left'],KeyA:[-1,0,'left'],ArrowRight:[1,0,'right'],KeyD:[1,0,'right']};
+let face='down',vX=state.x,vY=state.y,camX=0,camY=0,lastStep=-1e6,moveLock=0,actionUntil=0,actionType='',started=!!saved,last=performance.now(),lastHUD=0,lastSave=0,lastClock=0,lastMine=0,toastUntil=0;
+let route=[],nextAction=null,tap=null,stick=null,vJoy=[0,0],hover=null,lastInteract='',panel=null,context=null,fishingStart=0,fishPointer=null,fishWindow=null,damagedUntil=0,particles=[],frameTime=0;
+let drawScale=1,viewW=420,viewH=300;
+const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+const here=()=>({x:state.x,y:state.y});
+const seasonName=()=>E.SEASONS.find(a=>a.id===state.season)?.name||'Primavera';
+const currentMap=()=>getMap(state.location);
+const mine=()=>state.location==='mine';
+const keyStep=(x,y)=>x+','+y;
+function save(){
+ if(!started)return;
+ try{localStorage.setItem(key,JSON.stringify(state));}catch{}
+}
+function toast(message,past=2400){
+ if(!message)return;
+ ui.toast.textContent=message;ui.toast.hidden=false;toastUntil=performance.now()+past;
+}
+function react(result,ms=1750){toast(result?.message,ms);updateHUD();save();return !!result?.ok;}
+function el(tag,text,cl){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cl)e.className=cl;return e}
+function card(title,text){const root=el('section',null,'card');root.append(el('h3',title));if(text)root.append(el('p',text));ui['panel-body'].append(root);return root}
+function btn(root,label,func,{off=false,secondary=false}={}){
+ const b=el('button',label,secondary?'secondary':null);b.type='button';b.disabled=off;b.addEventListener('click',func);root.append(b);return b
+}
+function row(root){const r=el('div',null,'panel-row');root.append(r);return r}
+function pos(x,y){state.x=x;state.y=y;vX=x;vY=y;camX=x*T-viewW/2;camY=y*T-viewH/2;}
+function fade(){particles=[];hover=null;route=[];nextAction=null;moveLock=performance.now()+210;lastStep=moveLock;updateHUD();save()}
+function travel(ex){
+ if(!ex||!MAPS[ex.to])return;
+ state.location=ex.to;pos(ex.tx,ex.ty);fade();toast(currentMap().name,1700);
+}
+function getMine(x,y){
+ if(x===20&&y>=22&&y<=24)return {kind:'portal',action:'outside',label:'Volver a la superficie',x,y};
+ if(x===20&&y===4)return {kind:'portal',action:'descend',label:state.mine.opened?'Bajar al siguiente piso':'Escalera bloqueada',x,y};
+ const enemy=state.mine.enemies.find(a=>a.hp&&a.x===x&&a.y===y);
+ const node=state.mine.nodes.find(a=>a.hp&&a.x===x&&a.y===y);
+ if(enemy)return {action:'combat',label:enemy.type==='bat'?'Murciélago':enemy.type==='spirit'?'Espíritu de sal':'Baba de musgo',x,y,entity:enemy};
+ if(node)return {action:'ore',label:E.ITEMS[node.type]?.name||'Mineral',x,y,entity:node};
+ return null;
+}
+const coopSite={x:17,y:6,action:'coop',label:'Gallinero'};
+const nature=[
+ ['river','wood',12,6],['river','wood',13,12],['river','wood',9,22],['river','wood',17,12],['river','wood',8,26],['river','reed',17,18],
+ ['ridge','stone',12,14],['ridge','stone',19,14],['ridge','stone',22,15],['ridge','stone',25,10],['ridge','stone',26,18],['ridge','wood',6,16],
+ ['farm','wood',24,7],['farm','stone',24,21],['beach','stone',18,20],['beach','reed',15,22]
+].map(([map,type,x,y],i)=>({id:type+'-'+i,map,x,y,action:'forage',type:type==='reed'?'fiber':type,kind:({wood:'wood',stone:'rock',reed:'weeds'})[type],label:({wood:'Leña caída',stone:'Piedras sueltas',reed:'Juncos'})[type]}));
+function targetAt(x,y){
+ if(mine())return getMine(x,y);
+ if(state.location==='farm'&&state.coop&&x===coopSite.x&&y===coopSite.y)return coopSite;
+ return interactAt(currentMap(),x,y)||nature.find(o=>o.map===state.location&&o.x===x&&o.y===y&&(!state.foraged[o.id]||state.day-state.foraged[o.id]>=2));
+}
+function farmTile(x,y){
+ const t=state.location==='farm'&&E.tileAt(state,x,y);
+ return t||null;
+}
+function landAt(x,y){
+ if(!mine())return groundAt(currentMap(),x,y,state);
+ return x>=5&&x<=34&&y>=4&&y<=25?'mine':'mineWall';
+}
+function walkable(x,y){
+ if(mine())return landAt(x,y)==='mine'&&!state.mine.nodes.some(a=>a.hp&&a.x===x&&a.y===y)&&!state.mine.enemies.some(a=>a.hp&&a.x===x&&a.y===y);
+ if(!canWalk(currentMap(),x,y,state))return false;
+ const tile=farmTile(x,y);return tile?.decor!=='fence'&&tile?.decor!=='flowerpot';
+}
+function effectiveTile(x,y){
+ const t=farmTile(x,y);return t?.tilled?(t.watered?'wet':'tilled'):t?.decor==='path'?'stone':landAt(x,y);
+}
+function front(){
+ const d=Object.values(dirs).find(a=>a[2]===face)||[0,1];
+ return {x:state.x+d[0],y:state.y+d[1]};
+}
+function autoTarget(){
+ const f=front();
+ let o=targetAt(f.x,f.y);
+ if(o)return o;
+ if(farmTile(f.x,f.y))return {...f,action:'farm',label:'Trabajar la tierra'};
+ o=targetAt(state.x,state.y);
+ if(o)return o;
+ const close=mine()?[]:currentMap().objects.filter(a=>a.action&&distance(a,here())<=1&&a.action!=='travel');
+ return close[0]||null;
+}
+function animate(action,x,y,good=true){
+ actionType=action;actionUntil=performance.now()+360;
+ if(!good)return;
+ const count=reduced?2:9;
+ for(let i=0;i<count;i++){
+   const a=Math.random()*6.28, speed=8+Math.random()*31;
+   particles.push({x:x*T+16,y:y*T+15,b:performance.now(),dx:Math.cos(a)*speed,dy:Math.sin(a)*speed-26,color:action==='water'?'#d8f6df':action==='harvest'?'#f7dd8b':action==='sword'?'#ffd198':'#ead49b'});
+ }
+}
+function work(x,y){
+ const t=farmTile(x,y);
+ if(!t){toast('Trabaja dentro de la finca.');return}
+ let action=tool;
+ if(decor)action='build';
+ else if(action==='auto')action=t.debris?'clear':t.crop&&t.age>=E.CROPS[t.crop].days?'harvest':t.crop?'water':!t.tilled?'hoe':'plant';
+ if(!['clear','hoe','water','plant','harvest','build'].includes(action))action=t.debris?'clear':'hoe';
+ const chosen=action==='build'?decor:action==='plant'?(E.itemCount(state,seed)&&E.CROPS[seed]?.seasons.includes(state.season)?seed:Object.values(E.CROPS).find(c=>E.itemCount(state,c.id)&&c.seasons.includes(state.season))?.id):null;
+ if(action==='plant'&&!chosen){toast('No quedan semillas de esta estación. Pasa por el pueblo.');return}
+ const r=E.farmAction(state,x,y,action,chosen);
+ animate(action,x,y,r.ok);
+ if(action==='build'&&decor&&!E.itemCount(state,decor))decor=null;
+ react(r,1450);
+}
+function doAction(o=autoTarget()){
+ if(ui.panel.open)return;
+ if(!o){toast(mine()?'Acércate a una veta o una criatura.':'Acércate a algo y mira hacia ello.');return}
+ if(o.action==='farm'){work(o.x,o.y);return}
+ if(o.action==='forage'){const r=E.forage(state,o.id,o.type);if(r.ok)animate('clear',o.x,o.y);react(r);return}
+ if(o.action==='coop'){openPanel('coop',o);return}
+ if(o.action==='travel'){travel(o);return}
+ if(o.action==='mine'){openPanel('entrance',o);return}
+ if(o.action==='outside'){react(E.leaveMine(state));state.location='ridge';pos(27,11);fade();return}
+ if(o.action==='descend'){
+   const r=E.descend(state);react(r);if(r.ok){pos(20,23);fade()}return;
+ }
+ if(o.action==='combat'||o.action==='ore'){
+   if(distance(here(),o)>2){toast('Acércate un poco más.');return}
+   const action=o.action==='combat'?'sword':'pickaxe';
+   const r=E.mineAction(state,action,o.x,o.y);
+   animate(action,o.x,o.y,r.ok);react(r,1600);if(r.fainted){state.location='ridge';pos(27,11);fade();}return;
+ }
+ if(o.action==='talk'){
+   const r=E.talk(state,o.npc);if(!r.ok){react(r);return}context={...o,line:r.message};openPanel('talk',context);save();return;
+ }
+ if(o.action==='fish'){openPanel('fish',o);return}
+ if(o.action==='repair'){openPanel('repair',o);return}
+ if(o.action==='sleep'){openPanel('sleep',o);return}
+ if(o.action==='shipping'){openPanel('shipping',o);return}
+ if(o.action==='shop'||o.action==='upgrade'||o.action==='quests'){openPanel(o.action,o);return}
+}
+function move(dx,dy,dir,instant=false){
+ const x=state.x+dx,y=state.y+dy;
+ face=dir;
+ if(!walkable(x,y))return false;
+ state.x=x;state.y=y;lastStep=performance.now();
+ if(instant){vX=x;vY=y}
+ const end=!mine()&&exitAt(currentMap(),x,y);
+ if(end)travel(end);
+ return true;
+}
+function pathTo(x,y,action){
+ if(x<0||x>=40||y<0||y>=30)return false;
+ const start=here(),q=[start],seen=new Map([[keyStep(start.x,start.y),null]]);
+ let chosen=null;
+ for(let i=0;i<q.length;i++){
+   const a=q[i],d=distance(a,{x,y});
+   if(action?d<=1:d===0){chosen=a;break}
+   for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]){
+     const n={x:a.x+dx,y:a.y+dy},k=keyStep(n.x,n.y);
+     if(seen.has(k)||!walkable(n.x,n.y))continue;
+     // Don't accidentally pass through a transition tile on a route.
+     if(!mine()&&exitAt(currentMap(),n.x,n.y)&&(n.x!==x||n.y!==y))continue;
+     q.push(n);seen.set(k,a);
+   }
+ }
+ if(!chosen)return false;
+ const seq=[];
+ for(let node=chosen,previous=seen.get(keyStep(node.x,node.y));previous;previous=seen.get(keyStep(node.x,node.y))){
+   seq.push(node);node=previous;
+ }
+ route=seq.reverse();nextAction=action;
+ if(!route.length&&action){nextAction=null;lookAt(action.x,action.y);doAction(action);}
+ return true;
+}
+function lookAt(x,y){if(x===state.x&&y===state.y)return;face=Math.abs(x-state.x)>Math.abs(y-state.y)?(x>state.x?'right':'left'):(y>state.y?'down':'up')}
+function worldTap(cx,cy){
+ if(!started||ui.panel.open)return;
+ const b=ui.world.getBoundingClientRect();
+ const x=Math.floor(((cx-b.left)*viewW/b.width+camX)/T),y=Math.floor(((cy-b.top)*viewH/b.height+camY)/T);
+ let o=targetAt(x,y);
+ if(!o&&!mine()){
+   const buildings=currentMap().objects.filter(v=>v.action&&v.hitbox);
+   o=buildings.find(b=>x>=b.hitbox.x&&x<b.hitbox.x+b.hitbox.w&&y<=b.y&&y>=b.y-2)||null;
+ }
+ if(o&&o.action==='travel'){pathTo(x,y,null);return}
+ if(!o&&farmTile(x,y))o={x,y,action:'farm'};
+ if(!pathTo(o?.x??x,o?.y??y,o))toast('No hay camino hasta aquí.');
+}
+function openPanel(mode,value=null){
+ panel=mode;context=value;keys.clear();route=[];nextAction=null;clearStick();
+ renderPanel();if(!ui.panel.open)ui.panel.showModal();
+}
+function renderPanel(){
+ const body=ui['panel-body'];body.replaceChildren();
+ const set=(sub,title)=>{ui['panel-kicker'].textContent=sub;ui['panel-title'].textContent=title};
+ if(panel==='journal'||panel==='quests'){
+   set('CUADERNO DEL VALLE',panel==='quests'?'Tablón de encargos':'Cuaderno');
+   const b=card('Tu historia en el valle','Cultiva, explora, pesca y conoce a los vecinos. En vez de correr, puedes cambiar de actividad cuando te apetezca.');
+   if(panel==='journal'){const r=row(b);btn(r,'Ver encargos',()=>{panel='quests';renderPanel()});btn(r,'Fabricar',()=>openPanel('craft'),{secondary:true});}
+   if(panel==='journal'){
+     const x=card('Habilidades','Niveles por experiencia.');
+     x.append(el('p',[['farming','Granja'],['foraging','Campo'],['fish','Pesca'],['mining','Mina'],['combat','Combate'],['social','Amistad']].map(([id,n])=>n+' '+E.level(state,id)).join(' · ')));
+     const h=card('Cómo jugar',mobile?'Toca una casilla para ir a ella o trabajarla. Usa el mando para moverte. El modo Auto limpia, ara, siembra, riega y recoge según la casilla.':'WASD o flechas para moverte, E o espacio para usar, Q para mochila, M para mapa. También puedes pulsar una casilla. Auto elige qué hacer.');
+     h.append(el('p','Para vender, deja el producto en el cajón de la finca y duerme. Puedes pescar, minar o hacer encargos mientras crecen los cultivos.'));
+   }
+   for(const q of E.QUESTS.map(q=>E.questStatus(state,q)).filter(q=>q.available)){
+     const a=card(q.title,q.desc+' · '+Math.min(q.goal,q.count)+' / '+q.goal+(q.claimed?' · Completado':''));
+     if(q.ready)btn(a,'Cobrar '+nf.format(q.coins)+' soles',()=>{react(E.claim(state,q.id));renderPanel()});
+   }
+ }else if(panel==='bag'){
+   set('EQUIPO Y SUMINISTROS','Mochila');
+   const c=card('Herramientas y objetos',decor?'Colocando '+E.ITEMS[decor]?.name+'.':'Selecciona semillas, coloca adornos o come para recuperar energía.');
+   const v=row(c);btn(v,'Fabricar',()=>openPanel('craft'));if(decor)btn(v,'Dejar de colocar',()=>{decor=null;ui.panel.close()},{secondary:true});
+   const items=Object.entries(state.inventory).filter(([id,n])=>E.ITEMS[id]&&n>0);
+   if(!items.length)c.append(el('p','No llevas nada.'));
+   for(const [id,n] of items){
+     const item=E.ITEMS[id],b=card(n+' × '+item.name,item.kind==='seed'?E.CROPS[id].seasons.map(x=>E.SEASONS.find(s=>s.id===x)?.name).join(' / ')+' · '+E.CROPS[id].days+' días con riego':'Valor de venta: '+item.sell+' soles/u.');
+     if(item.kind==='seed')btn(b,seed===id?'Semillas seleccionadas':'Seleccionar semillas',()=>{seed=id;decor=null;choose('plant');ui.panel.close()},{off:seed===id&&tool==='plant'});
+     if(item.kind==='decoration')btn(b,'Colocar en la finca',()=>{decor=id;choose('auto',false);ui.panel.close();toast('Toca una casilla libre de tu finca.')});
+     if(['snack','turnip','berry','bean','radish','snowpea'].includes(id))btn(b,'Comer',()=>{react(E.eat(state,id));renderPanel()});
+   }
+ }else if(panel==='shop'){
+   set('VILLA DE LA SAL','La Alacena');
+   card('Semillas y suministros','Soles disponibles: '+nf.format(state.money)+'. Las semillas cambian con la estación.');
+   for(const item of E.shopInventory()){
+     const crop=E.CROPS[item.id],b=card(item.name,crop?crop.days+' días con riego · Cosecha: '+E.ITEMS[crop.harvest].name:'Para tu próxima salida o tu finca.');
+     const r=row(b);btn(r,'Comprar 1 · '+item.price,()=>{react(E.buy(state,item.id));renderPanel()},{off:state.money<item.price});
+     btn(r,'Comprar 5 · '+item.price*5,()=>{react(E.buy(state,item.id,5));renderPanel()},{off:state.money<item.price*5,secondary:true});
+   }
+ }else if(panel==='upgrade'){
+   set('VILLA DE LA SAL','Taller de Maia');
+   card('Mejora tus herramientas','El cobre de la mina se invierte aquí. Los niveles altos requieren lingotes que puedes fabricar.');
+   for(const [id,n] of Object.entries(state.tools)){
+     const c=E.upgradeCost(state,id),b=card(E.TOOLS[id]?.name+' · nivel '+n,c?nf.format(c.money)+' soles'+(c.copper?' + '+c.copper+' de cobre':'')+(c.bar?' + '+c.bar+' lingotes':''):'Nivel máximo.');
+     if(c)btn(b,'Mejorar',()=>{react(E.upgrade(state,id));renderPanel()},{off:state.money<c.money||E.itemCount(state,'copper')<c.copper||E.itemCount(state,'copper_bar')<c.bar});
+   }
+ }else if(panel==='craft'){
+   set('BANCO DE TRABAJO','Fabricación');
+   const list={copper_bar:{copper:3,coal:1},fence:{wood:2},path:{stone:2},flowerpot:{fiber:3,stone:1},fertilizer:{fiber:2}};
+   for(const [id,cost] of Object.entries(list)){
+     const b=card(E.ITEMS[id].name,Object.entries(cost).map(([k,n])=>n+' × '+E.ITEMS[k].name+' ('+E.itemCount(state,k)+')').join(' + '));
+     btn(b,'Fabricar',()=>{react(E.craft(state,id));renderPanel()},{off:Object.entries(cost).some(([k,n])=>E.itemCount(state,k)<n)});
+   }
+ }else if(panel==='shipping'){
+   set('FINCA DEL ALISIO','Cajón de envíos');
+   const count=Object.values(state.shipping).reduce((a,b)=>a+b,0),worth=Object.entries(state.shipping).reduce((a,[id,n])=>a+E.ITEMS[id].sell*n,0);
+   const main=card('Venta al amanecer',count+' en el cajón · cobrarás '+nf.format(worth)+' soles al dormir.');
+   btn(main,'Enviar todas las cosechas, los huevos y los peces',()=>{react(E.shipAll(state));renderPanel()});
+   for(const [id,n] of Object.entries(state.inventory)){
+     if(!n||!E.ITEMS[id]?.sell)continue;
+     const b=card(n+' × '+E.ITEMS[id].name,E.ITEMS[id].sell+' soles por unidad.');
+     const r=row(b);btn(r,'Enviar 1',()=>{react(E.ship(state,id,1));renderPanel()});btn(r,'Enviar '+n,()=>{react(E.ship(state,id,n));renderPanel()},{secondary:true,off:n===1});
+   }
+ }else if(panel==='sleep'){
+   set('TU CASA','Terminar el día');
+   const b=card('Mañana será otro día','Al dormir vendes el contenido del cajón, crecen los cultivos regados y recuperas energía.');
+   btn(b,'Dormir hasta mañana',()=>{const r=E.sleep(state);state.location='farm';pos(10,8);ui.panel.close();fade();react(r,3300)});
+   const project=card('Obras de la finca','Puedes recuperar el bancal este o construir un gallinero. Recoge leña en la ribera y piedra en la sierra.');
+   btn(project,state.expanded?'Bancal este restaurado':'Abrir bancal este · 450 soles, 12 madera, 10 piedra',()=>{react(E.expandFarm(state));renderPanel()},{off:state.expanded||!E.canAfford(state,E.FARM_EXPANSION)});
+   btn(project,state.coop?'Gallinero construido':'Construir gallinero · 350 soles, 14 madera, 9 piedra',()=>{react(E.buildCoop(state));renderPanel()},{off:!!state.coop||!E.canAfford(state,E.COOP_COST)});
+ }else if(panel==='coop'){
+   set('FINCA DEL ALISIO','Gallinero');
+   const c=state.coop,b=card(c.birds+' gallina'+(c.birds===1?'':'s'),c.eggs+' huevos listos · Mezcla para gallinas: '+E.itemCount(state,'grain')+'.');
+   btn(b,'Recoger huevos',()=>{react(E.collectEggs(state));renderPanel()},{off:!c.eggs});
+   btn(b,'Alimentar (1 ración por gallina)',()=>{react(E.feedHens(state));renderPanel()},{off:c.lastFed===state.day||E.itemCount(state,'grain')<c.birds});
+   btn(b,'Comprar otra gallina · 120 soles',()=>{react(E.buyHen(state));renderPanel()},{off:c.birds>=4||state.money<120,secondary:true});
+ }else if(panel==='talk'){
+   const npc=E.NPCS.find(n=>n.id===context?.npc);
+   set(npc?.role?.toUpperCase()||'VECINOS',npc?.name||'Vecino');
+   const points=state.friendship[npc.id].points;
+   const b=card('«'+context.line+'»','Amistad: '+Math.floor(points/40)+' corazones · '+points%40+' / 40 hacia el siguiente.');
+   const ids=Object.keys(state.inventory).filter(k=>E.ITEMS[k]?.kind!=='seed');
+   if(ids.length){
+     const select=el('select');select.setAttribute('aria-label','Elegir regalo');ids.forEach(id=>{const o=el('option',E.ITEMS[id].name);o.value=id;select.append(o)});b.append(select);
+     btn(b,'Ofrecer un regalo',()=>{react(E.gift(state,npc.id,select.value));renderPanel()},{off:state.friendship[npc.id].giftDay===state.day});
+   }
+   if(npc.id==='elio'){const d=card('Archivo del valle','Conserva las muestras de minerales. Forman parte de los encargos del tablón.');
+     for(const id of ['copper','quartz','amber','gem','copper_bar'])btn(d,state.museum[id]?E.ITEMS[id].name+' · depositado':'Donar '+E.ITEMS[id].name,()=>{react(E.donate(state,id));renderPanel()},{off:state.museum[id]||!E.itemCount(state,id),secondary:true});
+   }
+ }else if(panel==='repair'){
+   set('PROYECTOS DEL VALLE','Puente de la Ribera');
+   const a=card(state.bridge?'La costa está abierta':'Reparar el puente',state.bridge?'Sigue hacia el este para llegar a la Playa de los Veleros.':'Entrega 18 de madera y 10 de piedra. Abrirás una ruta hacia la costa y un nuevo lugar para pescar.');
+   btn(a,state.bridge?'Puente reparado':'Aportar madera y piedra',()=>{
+     for(const [k,n] of Object.entries(BRIDGE.cost))state.inventory[k]-=n;
+     state.bridge=true;react({ok:true,message:'Puente reparado. ¡Puedes llegar al mar!'},3500);renderPanel();
+   },{off:state.bridge||Object.entries(BRIDGE.cost).some(([id,n])=>E.itemCount(state,id)<n)});
+ }else if(panel==='entrance'){
+   set('SIERRA BERMEJA','Mina Bermeja');
+   const b=card('Explora 30 pisos','Abre la escalera rompiendo cuatro vetas o limpiando las criaturas y una veta. Puedes volver por el acceso del sur.');
+   const entry=f=>{react(E.enterMine(state,f));state.location='mine';pos(20,22);moveLock=performance.now()+240;ui.panel.close();fade()};
+   btn(b,'Entrar por el piso 1',()=>entry(1));
+   for(let f=5;f<=state.mine.maxFloor;f+=5)btn(b,'Ascensor · piso '+f,()=>entry(f),{secondary:true});
+ }else if(panel==='fish'){
+   set('PESCA',context?.label||'Orilla del Alisio');
+   const b=card(state.fishing?'¡Ha picado!':'Lanza la caña',state.fishing?'Pulsa Recoger cuando el indicador atraviese la zona clara.':'Las especies cambian según el lugar y la lluvia. El cebo facilita la captura.');
+   if(!state.fishing){btn(b,'Lanzar la caña',()=>{const r=E.cast(state,context?.spot||'river');react(r);if(r.ok){fishingStart=performance.now();renderPanel()}});}
+   else{
+     const bar=el('div',null,'fishbar');
+     fishWindow=el('span',null,'fish-target');fishPointer=el('span',null,'fish-pointer');
+     const width=0.28+(1-state.fishing.difficulty)*.13;
+     fishWindow.style.left=100*(state.fishing.target-width/2)+'%';fishWindow.style.width=width*100+'%';bar.append(fishWindow,fishPointer);b.append(bar);
+     btn(b,'Recoger',()=>{const p=fishPhase(performance.now()),delta=Math.abs(p-state.fishing.target);const r=E.reel(state,Math.max(0,1-delta*2.15));react(r,2300);renderPanel()});
+   }
+ }else if(panel==='map'){
+   set('ATLAS LOCAL','Mapa del valle');
+   const view=el('div',null,'minimap-panel');view.setAttribute('role','img');view.setAttribute('aria-label','Atlas en el que aparecen las cinco zonas. La sierra queda al norte del pueblo y la playa al este de la ribera.');
+   const zones=[['farm',13,45,'Finca'],['town',50,43,'Pueblo'],['ridge',69,14,'Sierra'],['river',33,80,'Ribera'],['beach',82,78,'Playa']];
+   const path=el('div');path.className='atlas-path';path.innerHTML='<svg viewBox="0 0 340 187" preserveAspectRatio="none" aria-hidden="true"><path d="M44 84 170 80 235 25M44 84l68 64 58-68" fill="none" stroke="#dac28b" stroke-width="7" stroke-linecap="round"/><path d="m113 150 167-5" fill="none" stroke="'+(state.bridge?'#dac28b':'#b7927b')+'" stroke-width="6" stroke-dasharray="'+(state.bridge?'0':'5 5')+'"/></svg>';
+   view.append(path);
+   for(const [id,x,y,text] of zones){const n=el('span',text,id===state.location?'you':'');n.style.left=x+'%';n.style.top=y+'%';view.append(n);}
+   ui['panel-body'].append(view);
+   const a=card('Camina entre las zonas','La granja conecta con el pueblo por el este y con la ribera por el sur. La mina está en la sierra.'); 
+   for(const m of Object.values(MAPS))a.append(el('p',(m.id===state.location?'● ':'○ ')+m.name+(m.id==='beach'&&!state.bridge?' · puente pendiente':'')));
+   const z=card('Desbloqueo de la costa',state.bridge?'El puente de la ribera está abierto.':'Busca el puente de la ribera y lleva madera y piedra.'); 
+   z.append(el('p','No hay viaje rápido: los caminos se recorren a pie.'));
+ }
+ updateHUD();
+}
+function fishPhase(t){const p=((t-fishingStart)/1320)%2;return p<1?p:2-p;}
+function choose(id,clear=true){
+ tool=id;if(clear)decor=null;
+ for(const b of ui.hotbar.children){b.classList.toggle('active',b.dataset.tool===id);b.setAttribute('aria-pressed',String(b.dataset.tool===id))}
+ updateHUD();
+}
+for(const [i,[id,icon,label]] of tools.entries()){
+ const b=el('button',null,'tool');b.type='button';b.classList.toggle('active',id===tool);b.dataset.tool=id;b.dataset.num=String(i+1);
+ b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(id===tool));const pic=el('b');pic.setAttribute('aria-hidden','true');pic.innerHTML='<svg viewBox="0 0 16 16" shape-rendering="crispEdges">'+pixelTool[id]+'</svg>';b.append(pic,el('span',label));b.addEventListener('click',()=>choose(id));ui.hotbar.append(b);
+}
+function setText(node,val){if(node.textContent!==val)node.textContent=val}
+function updateHUD(){
+ setText(ui.area,mine()?'Mina Bermeja · '+state.mine.floor:currentMap().name);
+ setText(ui.calendar,seasonName()+' '+state.seasonDay+' · Año '+state.year+(state.rain?' · Lluvia':''));
+ setText(ui.clock,String(Math.floor(state.minute/60)).padStart(2,'0')+':'+String(state.minute%60).padStart(2,'0'));
+ setText(ui.money,nf.format(state.money)+' soles');
+ setText(ui['energy-text'],state.energy+' de energía');ui.energy.style.width=100*state.energy/state.maxEnergy+'%';
+ ui.health.hidden=!mine();setText(ui.health,'Vida '+state.hp);
+ const q=E.questStatus(state,'first_plant'),harv=E.questStatus(state,'first_harvest');
+ const guide=mine()?(state.mine.opened?'Escalera al norte abierta.':'Rompe 4 vetas o limpia las criaturas y una veta.'):!state.stats.planted?'Prepara, siembra y riega una casilla.':q.ready?'Tienes una recompensa en el Cuaderno.':state.stats.harvested===0?'Riega y duerme para que crezca.':harv.ready?'Reclama tu cosecha en el Cuaderno.':!state.bridge?'Restaura el puente de la ribera.':'La playa ya está abierta. Explora el este.';
+ setText(ui['quest-text'],guide);
+ const a=autoTarget();
+ setText(ui['near-label'],decor?'Colocar '+E.ITEMS[decor]?.name:a?.label||(mine()?'Usa la escalera para avanzar':'Toca para caminar o usa el mando'));
+ const label=mine()?a?.action==='ore'?'Picar':a?.action==='combat'?'Atacar':'Usar':a?.action==='farm'?(decor?'Colocar':tools.find(x=>x[0]===tool)?.[2]||'Usar'):'Usar';
+ setText(ui.act,label==='Auto'?'Usar':label);
+}
+function clearStick(){stick=null;vJoy=[0,0];ui.thumb.style.setProperty('--jx','0px');ui.thumb.style.setProperty('--jy','0px')}
+function stickMove(e){
+ const r=ui.joystick.getBoundingClientRect(),rx=e.clientX-r.left-r.width/2,ry=e.clientY-r.top-r.height/2,d=Math.hypot(rx,ry)||1,m=Math.min(d/(r.width*.33),1);
+ vJoy=[rx/d*m,ry/d*m];ui.thumb.style.setProperty('--jx',vJoy[0]*24+'px');ui.thumb.style.setProperty('--jy',vJoy[1]*24+'px');
+}
+ui.joystick.addEventListener('pointerdown',e=>{if(stick!==null||ui.panel.open)return;stick=e.pointerId;ui.joystick.setPointerCapture(stick);route=[];nextAction=null;stickMove(e)});
+ui.joystick.addEventListener('pointermove',e=>{if(stick===e.pointerId)stickMove(e)});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])ui.joystick.addEventListener(type,e=>{if(stick===e.pointerId)clearStick()});
+ui.world.addEventListener('pointerdown',e=>{tap={id:e.pointerId,x:e.clientX,y:e.clientY};ui.world.setPointerCapture(e.pointerId)});
+ui.world.addEventListener('pointerup',e=>{if(tap?.id===e.pointerId&&Math.hypot(tap.x-e.clientX,tap.y-e.clientY)<16)worldTap(e.clientX,e.clientY);tap=null});
+ui.world.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||ui.panel.open)return;const b=ui.world.getBoundingClientRect();hover={x:Math.floor(((e.clientX-b.left)*viewW/b.width+camX)/T),y:Math.floor(((e.clientY-b.top)*viewH/b.height+camY)/T)}});
+ui.world.addEventListener('pointerleave',()=>{hover=null});
+ui.act.addEventListener('click',()=>doAction());
+ui.journal.addEventListener('click',()=>openPanel('journal'));
+ui.map.addEventListener('click',()=>openPanel('map'));
+ui.bag.addEventListener('click',()=>openPanel('bag'));
+ui.close.addEventListener('click',()=>ui.panel.close());
+ui.panel.addEventListener('close',()=>{if(panel==='fish'&&state.fishing)E.cancelFish(state);fishPointer=null;panel=null;context=null;document.activeElement?.blur();updateHUD();save()});
+ui.start.addEventListener('click',()=>{started=true;ui.splash.hidden=true;save();toast(mobile?'Toca la finca o usa el mando.':'Usa WASD o toca una casilla.',3000)});
+function suspend(){keys.clear();clearStick();route=[];nextAction=null;save()}
+addEventListener('blur',suspend);addEventListener('pagehide',suspend);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||!started||ui.panel.open)return;
+ if(Object.hasOwn(dirs,e.code)){keys.add(e.code);route=[];nextAction=null;e.preventDefault();}
+ if(e.repeat)return;
+ if(e.code==='KeyE'||(e.code==='Space'&&!(e.target instanceof HTMLButtonElement))){doAction();e.preventDefault();}
+ if(e.code==='KeyQ')openPanel('bag');if(e.code==='KeyM')openPanel('map');if(e.code==='KeyJ')openPanel('journal');
+ const n=Number(e.code.replace('Digit',''));if(n>=1&&n<=tools.length)choose(tools[n-1][0]);
+});
+addEventListener('keyup',e=>keys.delete(e.code));
+function movement(now){
+ if(!started||ui.panel.open||now<moveLock||now-lastStep<142)return;
+ const k=[...keys].at(-1);let input=k?dirs[k]:null;
+ if(!input&&Math.max(...vJoy.map(Math.abs))>.25)input=Math.abs(vJoy[0])>Math.abs(vJoy[1])?(vJoy[0]>0?dirs.KeyD:dirs.KeyA):(vJoy[1]>0?dirs.KeyS:dirs.KeyW);
+ if(input){const ok=move(...input);if(!ok)lastStep=now-84;return}
+ if(route.length){
+   const next=route.shift(),dx=next.x-state.x,dy=next.y-state.y;
+   lookAt(next.x,next.y);
+   if(!move(dx,dy,face)){route=[];nextAction=null;return}
+   if(!route.length&&nextAction){const a=nextAction;nextAction=null;lookAt(a.x,a.y);doAction(a);}
+ }
+}
+function enemies(now){
+ if(!started||!mine()||ui.panel.open||now-lastMine<1030)return;
+ lastMine=now;
+ for(const o of state.mine.enemies.filter(e=>e.hp)){
+   const d=distance(o,here());
+   if(d<=1){
+     if(now>damagedUntil){state.hp=Math.max(0,state.hp-(o.type==='spirit'?11:6));damagedUntil=now+1040;toast('Cuidado, la criatura se acerca.',650);}
+   }else if(d<=6&&now-lastStep<2000){
+     const dx=Math.sign(state.x-o.x),dy=Math.sign(state.y-o.y);
+     for(const [ox,oy] of [[dx,0],[0,dy]]){if((ox||oy)&&walkable(o.x+ox,o.y+oy)&&!(o.x+ox===state.x&&o.y+oy===state.y)){o.x+=ox;o.y+=oy;break;}}
+   }
+ }
+ if(!state.hp){E.leaveMine(state);state.location='farm';pos(10,8);state.hp=50;state.energy=Math.max(18,state.energy);fade();toast('Te retiras a la finca. No has perdido tus objetos.',3200);}
+}
+let groundCache=null,groundCacheKey='';
+function canvasGround(){
+ const k=[state.location,state.season,state.bridge].join('/');
+ if(groundCacheKey===k)return groundCache;
+ groundCache=document.createElement('canvas');groundCache.width=1280;groundCache.height=960;
+ const g=groundCache.getContext('2d',{alpha:false});
+ for(let y=0;y<30;y++)for(let x=0;x<40;x++){
+   const id=landAt(x,y);
+   drawTile(g,id,x*T,y*T,{season:state.season,seed:x*127+y,edges:waterEdges(x,y,id)});
+ }
+ groundCacheKey=k;return groundCache;
+}
+function waterEdges(x,y,id){return id==='water'?{n:landAt(x,y-1)!=='water',s:landAt(x,y+1)!=='water',w:landAt(x-1,y)!=='water',e:landAt(x+1,y)!=='water'}:null}
+function fit(){
+ const b=ui.world.getBoundingClientRect(),width=b.width,height=b.height,compact=width<690;
+ drawScale=compact?Math.max(.92,width/427):clamp(Math.min(width/680,height/402),1,2.38);
+ viewW=Math.round(width/drawScale);viewH=Math.round(height/drawScale);
+ if(ui.world.width!==viewW||ui.world.height!==viewH){ui.world.width=viewW;ui.world.height=viewH;ctx.imageSmoothingEnabled=false}
+}
+function outline(x,y,color){ctx.lineWidth=1;ctx.strokeStyle=color;ctx.strokeRect(x*T+1.5,y*T+1.5,29,29)}
+let targetCounter=0;
+function render(now,dt){
+ fit();
+ vX+=(state.x-vX)*Math.min(1,dt*22);vY+=(state.y-vY)*Math.min(1,dt*22);
+ const mx=clamp(vX*T+16-viewW/2,0,Math.max(0,1280-viewW));
+ const my=clamp(vY*T+19-viewH*.48,0,Math.max(0,960-viewH));
+ camX=Math.round(camX+(mx-camX)*Math.min(1,dt*15));camY=Math.round(camY+(my-camY)*Math.min(1,dt*15));
+ if(Math.abs(camX-mx)<3)camX=Math.round(mx);if(Math.abs(camY-my)<3)camY=Math.round(my);
+ const left=Math.max(0,Math.floor(camX/T)-1),right=Math.min(39,Math.ceil((camX+viewW)/T)+1),top=Math.max(0,Math.floor(camY/T)-2),bottom=Math.min(29,Math.ceil((camY+viewH)/T)+2);
+ ctx.fillStyle=mine()?'#434858':'#679758';ctx.fillRect(0,0,viewW,viewH);
+ ctx.save();ctx.translate(-camX,-camY);
+ ctx.drawImage(canvasGround(),0,0);
+ const stack=[];
+ for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+   const raw=landAt(x,y),effective=effectiveTile(x,y),t=farmTile(x,y),py=y*T,px=x*T;
+   if(effective==='water'||effective!==raw)drawTile(ctx,effective,px,py,{season:state.season,time:reduced?0:now,seed:x*127+y,edges:waterEdges(x,y,effective)});
+   if(!t)continue;
+   if(t.crop){const c=E.CROPS[t.crop],stage=Math.min(3,Math.floor(t.age*3/c.days));stack.push({x,y,kind:'crop',opts:{crop:c.harvest,name:c.harvest,stage,ready:t.age>=c.days}});}
+   if(t.debris)stack.push({x,y,kind:({grass:'weeds',twig:'wood',stone:'rock'})[t.debris]});
+   if(t.decor&&t.decor!=='path')stack.push({x,y,kind:t.decor==='flowerpot'?'flower':t.decor});
+   if(t.compost){ctx.fillStyle='#b19068';ctx.fillRect(px+4,py+5,2,2);ctx.fillRect(px+23,py+22,3,2);}
+ }
+ if(!mine()){
+   const m=currentMap();
+   for(const o of nature)if(o.map===state.location&&(!state.foraged[o.id]||state.day-state.foraged[o.id]>=2))stack.push(o);
+   for(const o of m.objects){
+     if(o.x<left-3||o.x>right+3||o.y<top-4||o.y>bottom+4)continue;
+     if(o.kind==='portal'&&o.action==='travel'){
+       stack.push({...o,kind:'sign'});
+       continue;
+     }
+     stack.push(o);
+   }
+   if(state.location==='farm'&&state.coop){
+     stack.push({x:17,y:6,kind:'barn',label:'Gallinero'});
+     for(let i=0;i<state.coop.birds;i++)stack.push({x:17.2+(i%3)*.52+Math.sin(now*.0018+i)*.12,y:7.25+Math.cos(now*.001+i)*.28,kind:'chicken'});
+   }
+ }else{
+   stack.push({x:20,y:4,kind:'portal'},{x:20,y:23,kind:'portal'});
+   for(const o of state.mine.nodes)if(o.hp)stack.push({...o,kind:'ore',opts:{ore:o.type,name:o.type,color:({copper:'#d59266',quartz:'#eedcc8',amber:'#e5b35b',gem:'#84d1d2',coal:'#34434e'})[o.type]}});
+   for(const o of state.mine.enemies)if(o.hp)stack.push({...o,kind:'enemy',opts:{color:({slime:'#8fbc94',bat:'#967bb1',spirit:'#78c3cc'})[o.type]}});
+ }
+ const f=front();
+ if(started&&hover&&((state.location==='farm'&&farmTile(hover.x,hover.y))||distance(here(),hover)<=2)&&hover.x>=0&&hover.x<40&&hover.y>=0&&hover.y<30)outline(hover.x,hover.y,'#fff4bfaa');
+ else if(started&&(farmTile(f.x,f.y)||targetAt(f.x,f.y)))outline(f.x,f.y,'#fff1c679');
+ if(nextAction&&route.length)outline(nextAction.x,nextAction.y,'#ffe690');
+ stack.push({x:vX,y:vY,kind:'player'});
+ stack.sort((a,b)=>a.y-b.y||a.x-b.x);
+ for(const o of stack){
+   const x=o.x*T,y=o.y*T;
+   if(o.kind==='player'){drawPerson(ctx,x,y,{dir:face,moving:now-lastStep<165,time:reduced?0:now,style:'player',action:state.fishing?'fish':now<actionUntil?actionType:''});}
+   else if(o.kind==='npc'){drawPerson(ctx,x,y,{dir:distance(o,here())<3?(state.x<o.x?'left':'down'):'down',moving:false,time:now,style:o.npc});}
+   else if(o.kind==='chicken'){
+     ctx.fillStyle='#f8e9be';ctx.fillRect(x+6,y+11,13,9);ctx.fillRect(x+14,y+7,7,9);ctx.fillStyle='#f6aa5d';ctx.fillRect(x+21,y+12,3,3);ctx.fillRect(x+9,y+20,2,3);ctx.fillRect(x+15,y+20,2,3);ctx.fillStyle='#bd6357';ctx.fillRect(x+16,y+5,4,3);ctx.fillStyle='#423b30';ctx.fillRect(x+18,y+9,1,1);
+   }else drawObject(ctx,o.kind,x,y,{time:reduced?0:now,season:state.season,seed:Math.floor(x+y),...o.opts});
+   if(o.kind==='enemy'&&o.hp<o.maxHp){ctx.fillStyle='#362c3f';ctx.fillRect(x+8,y+5,16,2);ctx.fillStyle='#f2ad92';ctx.fillRect(x+8,y+5,Math.round(16*o.hp/o.maxHp),2);}
+ }
+ if(state.fishing&&context){drawObject(ctx,'bobber',(context.x+.9)*T,context.y*T,{time:now});}
+ particles=particles.filter(p=>now-p.b<580);
+ for(const p of particles){const f=(now-p.b)/1000;ctx.globalAlpha=clamp(1.3-f*1.9,0,1);ctx.fillStyle=p.color;ctx.fillRect(Math.floor(p.x+p.dx*f),Math.floor(p.y+p.dy*f+28*f*f),2,2);}
+ ctx.globalAlpha=1;
+ ctx.restore();
+ let night=mine()?.09:clamp((state.minute-1030)/1100,0,.32);
+ if(night){ctx.fillStyle=mine()?'rgba(26,35,59,.09)':'rgba(34,40,90,'+night+')';ctx.fillRect(0,0,viewW,viewH);}
+ if(!mine()&&state.rain&&!reduced){ctx.fillStyle='#cadee95c';for(let j=0;j<90;j++){const x=((j*83+now*.071)%viewW)|0,y=((j*53+now*.36)%viewH)|0;ctx.fillRect(x,y,1,5);}}
+ if(!mine()&&!state.rain&&!reduced){
+   for(let i=0;i<13;i++){const x=((i*91+now*.010)%viewW)|0,y=(i*67%viewH+Math.sin(now*.002+i)*9)|0;
+     ctx.fillStyle=i%3?'#fff5b34d':'#fff4c181';ctx.fillRect(x,y,2,2);}
+ }
+ const topWash=ctx.createLinearGradient(0,0,0,110);topWash.addColorStop(0,'#203d3565');topWash.addColorStop(1,'#203d3500');
+ ctx.fillStyle=topWash;ctx.fillRect(0,0,viewW,110);
+}
+function tick(now){
+ requestAnimationFrame(tick);
+ const dt=Math.max(.002,Math.min(.04,(now-last)/1000));last=now;
+ if(document.hidden)return;
+ movement(now);enemies(now);
+ if(started&&!ui.panel.open&&now-lastClock>2800&&now-lastStep<2800){E.tick(state,4);lastClock=now;if(state.minute>=1440){E.sleep(state);state.location='farm';pos(10,8);fade();toast('Se hizo tarde y has descansado. Amanece en tu finca.',3200)}}
+ if(now-lastHUD>132){lastHUD=now;updateHUD()}
+ if(now-lastSave>3000){lastSave=now;save()}
+ if(!ui.toast.hidden&&now>toastUntil)ui.toast.hidden=true;
+ if(panel==='fish'&&state.fishing&&fishPointer)fishPointer.style.left=100*fishPhase(now)+'%';
+ render(now,dt);
+}
+ui.splash.hidden=started;
+if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+fit();pos(state.x,state.y);updateHUD();requestAnimationFrame(tick);
