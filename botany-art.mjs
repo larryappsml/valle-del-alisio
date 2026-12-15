@@ -1,6 +1,5 @@
-/** Botanic plates of the Alisio, all coordinates on the 32-pixel world grid.
- * Silhouette, veins, branches and highlights are separate drawings, not a reskin.
- */
+/** Original botanical plates on the native 16px grid. */
+import {nativePlate,snapArt,ART_UNITS_PER_PIXEL as U} from './pixel-grid.mjs';
 const SEASONS={spring:0,summer:1,autumn:2,winter:3};
 const GREENS=[
  ['#26483d','#325f43','#4c7e46','#68994c','#8ab251','#b3cb69','#d2dd89'],
@@ -21,7 +20,9 @@ const PINES=[
  ['#314a57','#435e67','#557480','#72909a','#9bb3b8','#bdced1','#e0e9df']
 ];
 const BARK=['#483b3c','#665044','#82634b','#a37d58','#bf956d','#ddb486'];
-const cache=new Map(),W=116,H=119,AX=58,AY=103;
+const cache=new Map();
+const treePlate=[48,64,48,108],smallPlate=[16,16,16,24];
+const plates={tree:treePlate,olive:treePlate,pine:treePlate,bush:[32,32,32,42],flower:[16,32,16,36],weeds:smallPlate,rock:[32,16,32,24],stump:smallPlate};
 const R=(g,c,x,y,w=1,h=1)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);};
 function shape(g,c,p){
  const y0=Math.floor(Math.min(...p.map(a=>a[1]))),y1=Math.ceil(Math.max(...p.map(a=>a[1])));
@@ -181,10 +182,10 @@ export function drawBotany(g,k,x,y,o={}){
  const s=typeof o.season==='number'?Math.max(0,Math.min(3,o.season|0)):SEASONS[o.season]??0;
  const seed=Math.abs(o.seed|0),n=k==='flower'?seed%4:seed%3;
  const sway=k==='flower'&&o.time?Math.floor((o.time+seed*3)/190)%3-1:0;
- const key=[k,n,s,sway].join('/');let c=cache.get(key);
+ const key=[k,n,s,sway].join('/'),[w,h,ax,ay]=plates[k];let c=cache.get(key);
  if(!c){
-   c=typeof OffscreenCanvas==='function'?new OffscreenCanvas(W,H):Object.assign(document.createElement('canvas'),{width:W,height:H});
-   const p=c.getContext('2d');p.translate(AX,AY);
+   c=nativePlate(w,h,p=>{
+   p.translate(ax,ay);
    if(k==='tree'){if(n===1)olive(p,s);else oak(p,s);}
    else if(k==='olive')olive(p,s);
    else if(k==='pine')pine(p,s,n===1);
@@ -193,8 +194,9 @@ export function drawBotany(g,k,x,y,o={}){
    else if(k==='weeds')bunch(p,s,n);
    else if(k==='rock')rock(p,s,n);
    else stump(p,s);
+   });
    cache.set(key,c);
  }
- g.drawImage(c,Math.round(x+16-AX),Math.round(y+26-AY));
+ g.drawImage(c,snapArt(x+16-ax),snapArt(y+26-ay),w*U,h*U);
  return true;
 }

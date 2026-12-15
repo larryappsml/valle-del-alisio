@@ -1,3 +1,4 @@
+import {TILE_PIXELS,ART_UNITS_PER_PIXEL as U,ART_UNITS_PER_TILE as T} from './pixel-grid.mjs';
 // Original pixel illustrations. Each drawing uses a local origin at ground level.
 const oak=['#193f42','#1b5944','#23734a','#42933f','#70b53d','#aace45','#d4e764']
 const leaves=[
@@ -279,77 +280,78 @@ const green=[
 ]
 export const isWild=k=>['grass','darkGrass','path','sand'].includes(k)
 const soil=['#c18a4d','#dba351','#ebaf58','#f4bf66','#f8ca75','#fbd98a']
-// Sample the whole district in world coordinates, so the contours continue
-// across map tiles. Keep hard edges only where paving or water begins.
-export function meadow(g,land,s,offset={x:0,y:0}){
- const surface=document.createElement('canvas')
- surface.width=1280;surface.height=960
- const p=surface.getContext('2d'),img=p.createImageData(1280,960)
- const pixels=new Uint32Array(img.data.buffer)
- const tones=[green[s],soil].map(row=>row.map(c=>{
-  const n=parseInt(c.slice(1),16)
-  return 0xff000000|((n&255)<<16)|(n&65280)|(n>>16)
- }))
- const ids=Array.from({length:30},(_,y)=>Array.from({length:40},(_,x)=>land(x,y)))
- function sample(x,y){return (x<0||x>=1280||y<0||y>=960)&&offset.across?offset.across(x>>5,y>>5):ids[Math.max(0,Math.min(29,y>>5))][Math.max(0,Math.min(39,x>>5))]}
- for(let y=0;y<960;y++)for(let x=0;x<1280;x++){
-  const raw=ids[y>>5][x>>5]
-  if(!isWild(raw))continue
-  const wx=x+offset.x,wy=y+offset.y;
-  const a=hash(wx,wy),warp=(noise(wx,wy,13)-.5)*17
-  const u=x+warp+(a-.5)*5,v=y+(noise(wx+369,wy,12)-.5)*18+(hash(wx+311,wy)-.5)*5
-  const id=sample(u,v)
-  const k=isWild(id)?id:raw
-  const dirt=k==='path'||k==='sand'
-  const value=noise(wx,wy,45)*.42+noise(wx,wy,12)*.33+noise(wx,wy,4)*.16+a*.09
-  let tone=Math.max(0,Math.min(4,Math.floor(value*5.1)+(k==='sand'?1:k==='darkGrass'?-1:0)))
-  if(dirt&&sample(u,v-3).endsWith('rass'))tone=0
-  pixels[y*1280+x]=tones[Number(dirt)][tone]
- }
- p.putImageData(img,0,0)
- const {b,l,r}=pen(p,418)
- for(let i=0;i<18200;i++){
-  const x=3+r(1274),y=4+r(952),k=sample(x,y)
-  if(!isWild(k))continue
-  if(k.endsWith('rass')){
-   if(r(10)>noise(x+offset.x,y+offset.y,54)*10)continue
-   const c=green[s]
-   for(let j=0;j<3;j++){
-    const u=x+2*j,h=1+r(4)
-    l(c[r(2)],u,y,u-1,y-h);b(c[4+r(2)],u,y-h)
-   }
-   if(i%37===0){b('#fff3b1',x-1,y-4,3,2);b('#ffab39',x,y-3)}
-  }else if(i%3===0){
-   b('#c47b42',x,y,2+r(3));b('#ffe09a',x,y-1,2)
+const grass=k=>k==='grass'||k==='darkGrass';
+const rgba=c=>{const n=parseInt(c.slice(1),16);return 0xff000000|((n&255)<<16)|(n&65280)|(n>>16);};
+const tones=green.map(row=>[row.map(rgba),soil.map(rgba)]);
+const palette=s=>Math.max(0,Math.min(3,s|0));
+// The same native-pixel sampler continues trails across district boundaries.
+function groundPixel(wx,wy,raw,s,sample){
+ const a=hash(wx,wy),u=wx+(noise(wx,wy,7)-.5)*8+(a-.5)*2,
+       v=wy+(noise(wx+185,wy,6)-.5)*9+(hash(wx+155,wy)-.5)*2;
+ const adj=sample(u,v),k=isWild(adj)?adj:raw,dirt=k==='path'||k==='sand';
+ const band=noise(wx,wy,23)*.55+noise(wx,wy,7)*.30+noise(wx,wy,2)*.10+a*.05;
+ let tone=Math.max(0,Math.min(4,Math.floor(band*5.1)+(k==='sand'?1:k==='darkGrass'?-1:0)));
+ if(dirt&&grass(sample(u,v-2)))tone=0;
+ return tones[s][Number(dirt)][tone];
+}
+function details(p,s,tx,ty,raw,sample){
+ if(!isWild(raw))return;
+ const y0=ty*TILE_PIXELS,x0=tx*TILE_PIXELS;
+ const pack=Math.floor(hash(tx+75,ty-46)*4);
+ for(let i=0;i<pack;i++){
+  const x=2+Math.floor(hash(tx*5+i,ty+18)*12),y=3+Math.floor(hash(tx+21,ty*5+i)*11);
+  const a=hash(tx+i*73,ty-15),near=sample(x0+x,y0+y-2);
+  if(grass(raw)&&grass(near)){
+   p.fillStyle=green[s][raw==='darkGrass'?0:1];
+   p.fillRect(x-1,y-1,1,1);p.fillRect(x,y,2,1);p.fillRect(x+1,y-2,1,2);
+   p.fillStyle=green[s][a>.6?5:3];p.fillRect(x+1,y-2,1,1);
+   if(a>.94){p.fillStyle=s===3?'#f7ffff':'#fff1c1';p.fillRect(x-1,y-2,1,1);}
+  }else if(!grass(raw)&&isWild(near)&&!grass(near)){
+   p.fillStyle=soil[1];p.fillRect(x,y,1+(a>.6),1);
+   p.fillStyle=soil[4];p.fillRect(x,y-1,1,1);
   }
  }
- g.drawImage(surface,0,0)
 }
-
-
-/** World-space continuation of the meadow palette on the walkable links. */
+function tileDetails(p,x,y,s,tx,ty,raw,sample){
+ p.save();p.translate(x*TILE_PIXELS,y*TILE_PIXELS);
+ details(p,s,tx,ty,raw,sample);p.restore();
+}
+export function meadow(g,land,s,offset={x:0,y:0}){
+ s=palette(s);
+ const w=40*TILE_PIXELS,h=30*TILE_PIXELS,ox=offset.x/U,oy=offset.y/U;
+ const surface=document.createElement('canvas');surface.width=w;surface.height=h;
+ const p=surface.getContext('2d'),img=p.createImageData(w,h),pixels=new Uint32Array(img.data.buffer);
+ const ids=Array.from({length:30},(_,y)=>Array.from({length:40},(_,x)=>land(x,y)));
+ const sample=(wx,wy)=>{
+  const x=Math.floor((wx-ox)/TILE_PIXELS),y=Math.floor((wy-oy)/TILE_PIXELS);
+  return ids[y]?.[x]??offset.across?.(x,y)??'grass';
+ };
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const raw=ids[y>>4][x>>4];
+  if(isWild(raw))pixels[y*w+x]=groundPixel(ox+x,oy+y,raw,s,sample);
+ }
+ p.putImageData(img,0,0);
+ for(let y=0;y<30;y++)for(let x=0;x<40;x++)tileDetails(p,x,y,s,ox/TILE_PIXELS+x,oy/TILE_PIXELS+y,ids[y][x],sample);
+ g.drawImage(surface,0,0,40*T,30*T);
+}
 const linkTiles=new Map();
 export function trailTile(g,land,tx,ty,season){
  const id=tx+','+ty+'/'+season;let c=linkTiles.get(id);
  if(!c){
-  c=document.createElement('canvas');c.width=c.height=32;
-  const p=c.getContext('2d'),img=p.createImageData(32,32),px=new Uint32Array(img.data.buffer);
-  const s=season<0||season>3?0:season;
-  const bg=land(tx,ty);
-  const tones=[green[s],soil].map(row=>row.map(v=>{const n=parseInt(v.slice(1),16);return 0xff000000|((n&255)<<16)|(n&65280)|(n>>16)}));
-  const neighbors=new Map();
-  const sample=(x,y)=>{const a=x>>5,b=y>>5,k=a+','+b;if(!neighbors.has(k))neighbors.set(k,land(a,b));return neighbors.get(k)};
-  for(let y=0;y<32;y++)for(let x=0;x<32;x++){
-   const wx=tx*32+x,wy=ty*32+y,a=hash(wx,wy),u=wx+(noise(wx,wy,13)-.5)*17+(a-.5)*5,v=wy+(noise(wx+369,wy,12)-.5)*18+(hash(wx+311,wy)-.5)*5;
-   const near=sample(u,v),k=isWild(near)?near:bg,dirt=k==='path'||k==='sand';
-   const n=noise(wx,wy,45)*.42+noise(wx,wy,12)*.33+noise(wx,wy,4)*.16+a*.09;
-   let t=Math.max(0,Math.min(4,Math.floor(n*5.1)+(k==='sand'?1:k==='darkGrass'?-1:0)));
-   if(dirt&&sample(u,v-3).endsWith('rass'))t=0;
-   px[y*32+x]=tones[Number(dirt)][t];
-  }
+  c=document.createElement('canvas');c.width=c.height=TILE_PIXELS;
+  const p=c.getContext('2d'),img=p.createImageData(TILE_PIXELS,TILE_PIXELS),px=new Uint32Array(img.data.buffer);
+  const s=palette(season), bg=land(tx,ty), neighbors=new Map();
+  const x0=tx*TILE_PIXELS,y0=ty*TILE_PIXELS;
+  const sample=(x,y)=>{
+   const a=Math.floor(x/TILE_PIXELS),b=Math.floor(y/TILE_PIXELS),k=a+','+b;
+   if(!neighbors.has(k))neighbors.set(k,land(a,b));return neighbors.get(k);
+  };
+  for(let y=0;y<TILE_PIXELS;y++)for(let x=0;x<TILE_PIXELS;x++)
+   px[y*TILE_PIXELS+x]=groundPixel(x0+x,y0+y,bg,s,sample);
   p.putImageData(img,0,0);
+  details(p,s,tx,ty,bg,sample);
   linkTiles.set(id,c);
   if(linkTiles.size>800)linkTiles.delete(linkTiles.keys().next().value);
  }
- g.drawImage(c,tx*32,ty*32);
+ g.drawImage(c,tx*T,ty*T,T,T);
 }

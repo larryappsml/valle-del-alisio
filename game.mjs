@@ -1,3 +1,4 @@
+import {TILE_PIXELS,ART_UNITS_PER_PIXEL,ART_UNITS_PER_TILE as T,ACTOR_NATIVE,screenGrid,snapArt} from './pixel-grid.mjs';
 import {drawHarbor,drawHarborLine,harborPieces} from './harbor-art.mjs';
 import './homestead-emblems.mjs';
 import {fishingTarget,drawFishingSite,drawFishingRipples} from './fishing-sites.mjs';
@@ -10,12 +11,12 @@ import {settings,binding,options,storage,sound,play} from './desktop.mjs'
 import {arm,commit,accent,fishingLine,duration} from './motion.mjs'
 import {meadow,isWild,trailTile} from './illustration.mjs'
 import * as E from './engine.mjs';
-import {schedule,MAPS,LANDMARKS,SPAWN,BRIDGE,farmLanding,GROUND_SIZE as T,getMap,groundAt,canWalk,interactAt,exitAt} from './map.mjs';
+import {schedule,MAPS,LANDMARKS,SPAWN,BRIDGE,farmLanding,getMap,groundAt,canWalk,interactAt,exitAt} from './map.mjs';
 import {ORIGINS,OVERWORLD_IDS,WORLD_BOUNDS,isOverworld,toWorld,worldCell,worldStep,trailProps,ATLAS_LINKS,landAtWorld} from './world-layout.mjs';
 import {VILLAGE_INTERIORS,VILLAGE_DOORS,isVillageInterior,drawVillageInterior,drawVillageInteriorObject,scheduleVillageInteriors,villagerIndoors} from './village-interiors.mjs';
 import {drawVillageExterior} from './village-exteriors.mjs';
 import {drawTile as baseTile,drawObject as baseObject} from './art.mjs';
-import {resolution,interior,sprite,terrain,person as drawPerson} from './atelier.mjs';
+import {interior,sprite,terrain,person as drawPerson} from './atelier.mjs';
 function drawTile(...args){if(!terrain(...args))baseTile(...args)}
 function drawObject(...args){if(!drawHarbor(...args)&&!drawWorkshop(...args)&&!drawFarmhouseObject(...args)&&!drawFishingSite(...args)&&!drawFarmResource(...args)&&!drawLandmark(...args)&&!drawVillageInteriorObject(...args)&&!drawVillageExterior(...args)&&!sprite(...args))baseObject(...args)}
 import {decorateTile,castPixelShadow} from './scenery.mjs';
@@ -31,7 +32,9 @@ import {villageVoice} from './village-voices.mjs';
 import {panelEmblems,mapEmblem,itemEmblem} from './ui-icons.mjs';
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(['world','area','calendar','clock','money','quest-text','energy','energy-text','health','toast','taskline','near-label','journal','map','bag','act','joystick','thumb','hotbar','panel','panel-kicker','panel-title','panel-body','close','splash','start'].map(id=>[id,$(id)]));
-const ctx=ui.world.getContext('2d',{alpha:false});
+const output=ui.world.getContext('2d',{alpha:false});
+const worldPixels=document.createElement('canvas');
+const ctx=worldPixels.getContext('2d',{alpha:false});
 const key='valle-del-alisio-v1', keys=new Set();
 let saved=null;try{saved=JSON.parse(localStorage.getItem(key))}catch{}
 W.registerWorkshop();
@@ -89,7 +92,7 @@ const foot=()=>worldPos(state.location,state.x,state.y);
 let face='down',vX=foot().x,vY=foot().y,camX=0,camY=0,lastStep=-1e6,moveLock=0,stroke=null,phase=0,stepRun=false,started=!!saved,last=performance.now(),lastHUD=0,lastSave=0,lastClock=0,lastMine=0,toastUntil=0;
 let route=[],nextAction=null,tap=null,stick=null,vJoy=[0,0],hover=null,lastInteract='',panel=null,context=null,fishingStart=0,retrieval=null,fishPointer=null,fishWindow=null,damagedUntil=0,particles=[],frameTime=0;
 let prologue=null,conversation=null,inventorySlot=-1,rest=null,wakeUntil=0,stepDistance=0;
-let drawScale=1,viewW=420,viewH=300;
+let magnification=2,viewW=420,viewH=300;
 const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const here=()=>({x:state.x,y:state.y});
 const seasonName=()=>E.SEASONS.find(a=>a.id===state.season)?.name||'Primavera';
@@ -391,7 +394,7 @@ function worldTap(cx,cy){
    const villagers=objects.filter(v=>{
      if(!v.npc||!visibleObject(v,map))return false;
      const q=worldPos(map,v.x,v.y),dx=px-(q.x*T+16),dy=py-(q.y*T+29);
-     return Math.abs(dx)<15&&dy>=-55&&dy<=0;
+     return Math.abs(dx)<T/2&&dy>=-ACTOR_NATIVE.height*ART_UNITS_PER_PIXEL&&dy<=1;
    });
    const buildings=objects.filter(v=>v.action&&v.hitbox);
    o=villagers.sort((a,b)=>b.y-a.y)[0]
@@ -906,12 +909,12 @@ function terrainSampler(map){
 }
 
 function canvasGround(map){
- const outside=isOverworld(map),scale=Math.min(2,resolution(drawScale));
- const k=[scale,map,state.season,state.bridge,map==='mine'?state.mine.floor:map==='house'?[state.minute>=1130,state.rain].join('-'):0].join('/');
+ const outside=isOverworld(map);
+ const k=[map,state.season,state.bridge,map==='mine'?state.mine.floor:map==='house'?[state.minute>=1130,state.rain].join('-'):0].join('/');
  const old=groundCache.get(k);
  if(old){groundCache.delete(k);groundCache.set(k,old);return old;}
- const ground=document.createElement('canvas');ground.width=1280*scale;ground.height=960*scale;
- const g=ground.getContext('2d',{alpha:false});g.scale(scale,scale);g.imageSmoothingEnabled=false;
+ const ground=document.createElement('canvas');ground.width=40*TILE_PIXELS;ground.height=30*TILE_PIXELS;
+ const g=ground.getContext('2d',{alpha:false});g.scale(1/ART_UNITS_PER_PIXEL,1/ART_UNITS_PER_PIXEL);g.imageSmoothingEnabled=false;
  const land=waterMaps.has(map)?terrainSampler(map):(x,y)=>landAt(x,y,map);
  if(outside){
    const o=ORIGINS[map];
@@ -933,14 +936,23 @@ function canvasGround(map){
  return ground;
 }
 function fit(){
- const b=ui.world.getBoundingClientRect(),width=b.width,height=b.height,compact=width<690;
- reduced=settings.reduced;drawScale=compact?1:settings.zoom||2;
- viewW=width/drawScale;viewH=height/drawScale;
- if(ui.world.width!==width||ui.world.height!==height){ui.world.width=width;ui.world.height=height}
- ctx.setTransform(drawScale,0,0,drawScale,0,0);
+ const b=ui.world.getBoundingClientRect();
+ const grid=screenGrid(b.width,b.height,settings.zoom);
+ reduced=settings.reduced;
+ magnification=grid.magnification;viewW=grid.unitsWide;viewH=grid.unitsHigh;
+ if(ui.world.width!==grid.width||ui.world.height!==grid.height){
+   ui.world.width=grid.width;ui.world.height=grid.height;
+ }
+ if(worldPixels.width!==grid.pixelsWide||worldPixels.height!==grid.pixelsHigh){
+   worldPixels.width=grid.pixelsWide;worldPixels.height=grid.pixelsHigh;
+ }
+ ctx.setTransform(1/ART_UNITS_PER_PIXEL,0,0,1/ART_UNITS_PER_PIXEL,0,0);
  ctx.imageSmoothingEnabled=false;
 }
-function outline(x,y,color){ctx.lineWidth=1;ctx.strokeStyle=color;ctx.strokeRect(x*T+1.5,y*T+1.5,29,29)}
+function outline(x,y,color){
+ ctx.lineWidth=ART_UNITS_PER_PIXEL;ctx.strokeStyle=color;
+ ctx.strokeRect(x*T+1,y*T+1,T-2,T-2);
+}
 let targetCounter=0;
 function render(now,dt,figure=null){
  fit();
@@ -951,9 +963,9 @@ function render(now,dt,figure=null){
  const mx=clamp(focusX*T+16-viewW/2,minX*T,Math.max(minX*T,maxX*T-viewW));
  const focusY=state.location==='house'?14.5:isVillageInterior(state.location)?16.4:vY;
  const my=clamp(focusY*T+19-viewH*.56,minY*T,Math.max(minY*T,maxY*T-viewH));
- camX=Math.round(mx*drawScale)/drawScale;camY=Math.round(my*drawScale)/drawScale;
+ camX=snapArt(mx);camY=snapArt(my);
  const left=Math.max(minX,Math.floor(camX/T)-1),right=Math.min(maxX-1,Math.ceil((camX+viewW)/T)+1),top=Math.max(minY,Math.floor(camY/T)-2),bottom=Math.min(maxY-1,Math.ceil((camY+viewH)/T)+2);
- ctx.fillStyle=mine()?'#434858':'#587c52';ctx.fillRect(0,0,viewW,viewH);
+ ctx.fillStyle=mine()?'#434858':'#587c52';ctx.fillRect(0,0,worldPixels.width*ART_UNITS_PER_PIXEL,worldPixels.height*ART_UNITS_PER_PIXEL);
  ctx.save();ctx.translate(-camX,-camY);
  const stack=[];
  if(isOutside){
@@ -968,7 +980,7 @@ function render(now,dt,figure=null){
  for(const map of chunks){
    const {x:ox,y:oy}=worldPos(map,0,0);
    if(ox>right+5||oy>bottom+5||ox+39<left-5||oy+29<top-5)continue;
-   ctx.drawImage(canvasGround(map),ox*T,oy*T,1280,960);
+   ctx.drawImage(canvasGround(map),ox*T,oy*T,40*T,30*T);
    const land=(x,y)=>landAt(x,y,map);
    if(waterMaps.has(map)){
      ctx.save();ctx.translate(ox*T,oy*T);
@@ -1039,13 +1051,13 @@ function render(now,dt,figure=null){
  stack.sort((a,b)=>a.y-b.y||Number(a.kind==='player')-Number(b.kind==='player')||a.x-b.x);
  for(const o of stack){
    const mark=o.map==='farm'&&impactMarks.get((o.sx??o.x)+','+(o.sy??o.y)),pulse=!reduced&&mark&&mark.until>now?Math.sin((mark.until-now)*.072)*1.75:0;
-   const x=o.x*T+pulse,y=o.y*T;
+   const x=snapArt(o.x*T+pulse),y=snapArt(o.y*T);
    if(o.kind==='player'){
      if(now<wakeUntil&&!prologue&&!reduced&&state.location==='house'&&!moving){
        drawHeroWake(ctx,x,y,1-(wakeUntil-now)/1050,{dir:'down'});continue;
      }
      if(moving)wakeUntil=0;
-     ctx.save();ctx.translate(Math.round((x+16)*drawScale)/drawScale,Math.round((y+29)*drawScale)/drawScale);
+     ctx.save();ctx.translate(x+16,y+29);
      const cast=(now-fishingStart)/duration.fish
      playerKey=drawPerson(ctx,-16,-29,{dir:face,moving,phase,time:reduced?0:now,style:'player',run:stepRun,
        progress:retrieving?.64-.58*pull:state.fishing?(reduced?.65:Math.min(.64,cast)):stroke?(now-stroke.start)/(stroke.end-stroke.start):0,
@@ -1072,7 +1084,7 @@ function render(now,dt,figure=null){
    }
    if(o.kind==='enemy'&&o.hp<o.maxHp){ctx.fillStyle='#362c3f';ctx.fillRect(x+8,y+5,16,2);ctx.fillStyle='#f2ad92';ctx.fillRect(x+8,y+5,Math.round(16*o.hp/o.maxHp),2);}
  }
- const px=vX*T+16,py=vY*T+29
+ const px=snapArt(vX*T)+16,py=snapArt(vY*T)+29
  if(stroke&&!reduced){const t=worldPos(state.location,stroke.x,stroke.y);accent(ctx,playerKey,px,py,t.x*T+16,t.y*T+17,(now-stroke.start)/(stroke.end-stroke.start));}
  if((state.fishing||retrieving)&&context){
   const local=waterTarget(context),spot=worldPos(state.location,local.x,local.y);
@@ -1115,6 +1127,9 @@ function render(now,dt,figure=null){
  }
  const topWash=ctx.createLinearGradient(0,0,0,102);topWash.addColorStop(0,'#203d353e');topWash.addColorStop(1,'#203d3500');
  ctx.fillStyle=topWash;ctx.fillRect(0,0,viewW,102);
+ // The final sample is integer nearest-neighbour; only the outer edge is cropped.
+ output.imageSmoothingEnabled=false;
+ output.drawImage(worldPixels,0,0,worldPixels.width*magnification,worldPixels.height*magnification);
 }
 function tick(now){
  requestAnimationFrame(tick);

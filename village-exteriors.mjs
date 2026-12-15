@@ -1,5 +1,10 @@
+import {bakeNativeStructure,stampNativeStructure} from './village-houses.mjs';
 /* Two visibly distinct civic buildings for the walk-in Archivo and Faro. */
-const W=128,H=142,AX=63,AY=124,cache=new Map();
+const cache=new Map();
+export const CIVIC_NATIVE_BOUNDS=Object.freeze({
+ 'archive-front':Object.freeze([64,80,32,62]),
+ 'light-front':Object.freeze([48,80,24,62])
+});
 const SEASONS={spring:0,summer:1,autumn:2,winter:3};
 const quarry=['#78686d','#a88c82','#cbae91','#e5c7a2','#f4ddba'];
 const wood=['#624a58','#805b57','#a37259','#cf9565','#e6b684'];
@@ -138,17 +143,12 @@ function lighthouse(g,s){
 export function drawVillageExterior(g,kind,x,y,o={}){
  if(kind!=='archive-front'&&kind!=='light-front')return false;
  const s=typeof o.season==='number'?clamp(0,3,o.season|0):SEASONS[o.season]??0,key=kind+'/'+s;
+ const bounds=CIVIC_NATIVE_BOUNDS[kind];
  if(!cache.has(key)){
-  let c=null;
-  if(typeof OffscreenCanvas==='function')c=new OffscreenCanvas(W,H);
-  else if(typeof document!=='undefined'&&typeof document.createElement==='function'){
-   c=document.createElement('canvas');c.width=W;c.height=H;
-  }
-  const pen=c?.getContext('2d');if(!pen)return false;
-  pen.translate(AX,AY);
-  if(kind==='archive-front')archive(pen,s);else lighthouse(pen,s);
+  const c=bakeNativeStructure(bounds,pen=>kind==='archive-front'?archive(pen,s):lighthouse(pen,s));
+  if(!c)return false;
   cache.set(key,c);
  }
- g.drawImage(cache.get(key),x+16-AX,y+27-AY);
+ stampNativeStructure(g,cache.get(key),bounds,x+16,y+27);
  return true;
 }

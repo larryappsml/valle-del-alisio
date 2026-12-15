@@ -9,11 +9,11 @@ select,input,button{font:inherit;padding:6px;color:inherit}canvas{image-renderin
 section{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0}figcaption{font:13px monospace}a{color:#246554}
 </style>
 <h1>Taller de sprites · Valle del Alisio</h1>
-<p><a href="finca.png">Finca ilustrada</a> · <a href="antes.png">Versión anterior</a> · <a href="../index.html">Juego</a></p>
-<h2>Personaje</h2>
+<p><a href="REJILLA-16.md">Guía de la rejilla 16 × 16</a> · <a href="../index.html">Juego</a></p>
+<h2>Personajes · cuerpo de 16 × 32</h2>
 <nav><select id="actor" aria-label="Personaje"></select><select id="pose" aria-label="Acción"></select><select id="dir" aria-label="Dirección"></select><button id="pause">Pausar</button><input id="frame" aria-label="Fotograma" type="range" min="0" max="15" value="0"><output id="name"></output></nav>
 <canvas id="preview" width="360" height="300"></canvas>
-<h2>Retratos de conversación</h2>
+<h2>Retratos de conversación · 64 × 64</h2>
 <section id="portraits"></section>
 <h2>Casas de la Villa de la Sal</h2>
 <section id="houses"></section>
@@ -22,12 +22,12 @@ section{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0}figcaption{font:13px
 <h2>Rincones del valle y máquinas de la finca</h2>
 <section id="new-scenes"></section>
 <h2>Cultivos ilustrados · de brote a cosecha</h2>
-<p>Cada fila muestra las cuatro etapas y alterna tierra seca y regada.</p>
+<p>Cada etapa se dibuja en una casilla de 16 × 16. Las filas alternan tierra seca y regada.</p>
 <section id="crops" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px"></section>
 <h2>Frutales · especie y crecimiento</h2><section id="orchards"></section>
 <h2>El paseo de los Veleros</h2><section id="harbor"></section>
 <h2>Iconos del inventario y los lugares</h2><section id="icons"></section>
-<h2>Atlas base de Blender</h2>
+<h2>Archivo · atlas antiguo de Blender</h2>
 <p>Incluye versiones sustituidas por ilustraciones durante el dibujo. Usa los nombres internos para buscar poses y objetos.</p>
 <nav><input id="search" placeholder="Ej. playerdownwater" aria-label="Filtrar por nombre"><output id="count"></output></nav>
 <section id="gallery"></section>
@@ -62,21 +62,33 @@ let paused=false
 function pause(v){paused=v;$('pause').textContent=v?'Reproducir':'Pausar'}
 $('pause').onclick=()=>pause(!paused)
 $('frame').oninput=()=>pause(true)
+const actorPixels=document.createElement('canvas');actorPixels.width=60;actorPixels.height=50;
 function preview(t){
- const g=$('preview').getContext('2d'),pose=$('pose').value
+ const screen=$('preview').getContext('2d'),g=actorPixels.getContext('2d'),pose=$('pose').value
  const n=pose==='idle'?8:16,ms=duration[pose]||({walk:160,run:153,idle:1640})[pose]
  $('frame').max=n-1
  if(!paused)$('frame').value=Math.floor(t*n/ms)%n
  const f=+$('frame').value
- g.setTransform(3,0,0,3,0,0);g.imageSmoothingEnabled=false;g.clearRect(0,0,120,100)
+ g.setTransform(.5,0,0,.5,0,0);g.imageSmoothingEnabled=false;g.clearRect(0,0,120,100)
  $('name').value=person(g,44,45,{dir:$('dir').value,style:$('actor').value,moving:['walk','run'].includes(pose),run:pose==='run',action:duration[pose]?pose:'',progress:f/n,phase:f/n,time:f*205})
+ screen.imageSmoothingEnabled=false;screen.clearRect(0,0,360,300);screen.drawImage(actorPixels,0,0,360,300);
  requestAnimationFrame(preview)
 }
 requestAnimationFrame(preview)
+
 function card(id,key,w,h){
  const fig=document.createElement('figure'),c=document.createElement('canvas'),cap=document.createElement('figcaption')
  c.width=w;c.height=h;cap.textContent=key;fig.append(c,cap);$(id).append(fig)
- const g=c.getContext('2d');g.imageSmoothingEnabled=false;return g
+ if(id==='portraits'||id==='gallery'){
+  const g=c.getContext('2d');g.imageSmoothingEnabled=false;return g;
+ }
+ const source=document.createElement('canvas');source.width=Math.ceil(w/4);source.height=Math.ceil(h/4);
+ const g=source.getContext('2d');g.imageSmoothingEnabled=false;
+ requestAnimationFrame(()=>{
+   const display=c.getContext('2d');display.imageSmoothingEnabled=false;
+   display.drawImage(source,0,0,source.width*4,source.height*4);
+ });
+ g.scale(.25,.25);return g;
 }
 for(const n of NPCS){
  const g=card('portraits',n.name,PORTRAIT_W*3,PORTRAIT_H*3);g.scale(3,3);

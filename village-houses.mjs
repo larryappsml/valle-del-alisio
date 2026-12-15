@@ -1,3 +1,4 @@
+import {ART_UNITS_PER_PIXEL as U} from './pixel-grid.mjs';
 /* Seven original Villa de la Sal façades, in local pixels from the front threshold. */
 const PALETTES={
  clay:['#783b3b','#a84e40','#ca654b','#e07e56','#f3a268','#ffd395'],
@@ -6,7 +7,15 @@ const PALETTES={
  rose:['#744652','#9c5e65','#b87872','#cd8d7e','#e5a48a','#ffd1ae']
 };
 const SEASONS={spring:0,summer:1,autumn:2,winter:3};
-const cache=new Map(),W=144,H=124,ANCHOR_X=W/2,ANCHOR_Y=H-12;
+const cache=new Map();
+// Dimensions and pivots are in native pixels; each silhouette still takes its old logical slots.
+export const ARCHITECTURE_NATIVE_BOUNDS=Object.freeze({
+ village:Object.freeze([80,64,40,56]),
+ farmstead:Object.freeze([112,80,56,65]),
+ coop:Object.freeze([64,48,32,41]),
+ mill:Object.freeze([64,80,32,63]),
+ rotor:Object.freeze([64,64,32,32])
+});
 const selected=[
  ['Casa del limonero','lemon'],['Casa de Alba','alba'],['Casa de la Loma','slope'],['Casa del Mirador','lookout'],['Casa del Patio','courtyard'],
  ['La Alacena','store'],['Herrería','smith'],['Taller','smith']
@@ -325,14 +334,36 @@ function getCanvas(w,h){
  }
  return null;
 }
+/** Paint the original motifs onto a true, unsmoothed 16 px-per-tile backing image. */
+export function bakeNativeStructure([w,h,ax,ay],paint){
+ const c=getCanvas(w,h),pen=c?.getContext('2d');if(!pen)return null;
+ // Snap both rectangle edges onto the same world-parity sample. Single old
+ // half-pixels may intentionally vanish, rather than broaden to doubled outlines.
+ const snap=x=>Math.ceil(x/U);
+ const native={
+  set fillStyle(color){pen.fillStyle=color;},
+  fillRect(x,y,w,h){
+   const u=snap(x),v=snap(y),endX=snap(x+w),endY=snap(y+h);
+   if(endX>u&&endY>v)pen.fillRect(ax+u,ay+v,endX-u,endY-v);
+  }
+ };
+ paint(native);return c;
+}
+export function stampNativeStructure(g,c,bounds,x,y){
+ const [w,h,ax,ay]=bounds,smoothing=g.imageSmoothingEnabled;
+ g.imageSmoothingEnabled=false;
+ try{g.drawImage(c,x-ax*U,y-ay*U,w*U,h*U);}
+ finally{g.imageSmoothingEnabled=smoothing;}
+}
 function drawMillRotor(g,x,y,o){
  const fixed=!!o.fixed,phase=fixed?Math.floor(Math.max(0,o.time||0)*.00031*MILL_PHASE/(Math.PI*2))%MILL_PHASE:4;
  const key=(fixed?'a':'b')+phase;
+ const bounds=ARCHITECTURE_NATIVE_BOUNDS.rotor;
  if(!rotorCache.has(key)){
-  const c=getCanvas(120,120),pen=c?.getContext('2d');if(!pen)return;
-  pen.translate(60,60);blades(pen,phase,fixed);rotorCache.set(key,c);
+  const c=bakeNativeStructure(bounds,g=>blades(g,phase,fixed));if(!c)return;
+  rotorCache.set(key,c);
  }
- g.drawImage(rotorCache.get(key),x+16-60,y+26-86-60);
+ stampNativeStructure(g,rotorCache.get(key),bounds,x+16,y+26-86);
 }
 
 function find(k,o){
@@ -341,14 +372,13 @@ function find(k,o){
 }
 function stampBuilding(g,id,x,y,o,season){
  const s=typeof season==='number'?Math.max(0,Math.min(3,season|0)):SEASONS[season]??0,key=id+'/'+s;
- const [w,h,ax,ay]=id==='farmstead'?[196,144,98,130]:id.startsWith('mill-')?[108,140,54,126]:[W,H,ANCHOR_X,ANCHOR_Y];
+ const mill=id.startsWith('mill-'),bounds=ARCHITECTURE_NATIVE_BOUNDS[mill?'mill':id==='farmstead'||id==='coop'?id:'village'];
  if(!cache.has(key)){
-  const c=getCanvas(w,h),pen=c?.getContext('2d');if(!pen)return false;
-  pen.translate(ax,ay);
-  if(id.startsWith('mill-'))tower(pen,s,id==='mill-fixed');else facade(pen,id,s);
+  const c=bakeNativeStructure(bounds,g=>mill?tower(g,s,id==='mill-fixed'):facade(g,id,s));
+  if(!c)return false;
   cache.set(key,c);
  }
- g.drawImage(cache.get(key),x+16-ax,y+26-ay);
+ stampNativeStructure(g,cache.get(key),bounds,x+16,y+26);
  return true;
 }
 export function drawVillageHouse(g,k,x,y,o={},season=o.season){

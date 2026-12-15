@@ -1,4 +1,6 @@
-/** Frutales del Alisio dibujados a resolución de un píxel por unidad, sin tocar el atlas. */
+/** Frutales del Alisio en planchas nativas independientes. */
+import {nativePlate,snapArt,ART_UNITS_PER_PIXEL as U} from './pixel-grid.mjs';
+const W=48,H=48,AX=48,AY=76;
 const shades={
  sapling_apricot:{green:['#31574a','#50785b','#739365','#94ab69','#bbc77a'],fruit:['#a36451','#e19362','#f5bd7f'],bloom:['#c9998d','#ecd7b0'],style:'spread'},
  sapling_fig:{green:['#2f5055','#41726d','#5b917c','#7ba78b','#a9c59e'],fruit:['#5c526b','#8c637d','#d293a2'],bloom:['#aa9b79','#dac893'],style:'lobed'},
@@ -168,18 +170,16 @@ function draw(g,t,seed,rise){
    line(g,'#59484c',0,-9,3,-7,1);line(g,'#d4a875',1,-7,3,-6,1);
  }
 }
-function surface(){if(typeof OffscreenCanvas!=='undefined')return new OffscreenCanvas(84,84);if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=c.height=84;return c;}return null;}
 export function drawOrchard(g,x,y,o={}){
  if(!Object.hasOwn(shades,o.sapling))return false;
  const s=Number.isFinite(o.seed)?Math.abs(o.seed|0)%8:0,stage=Math.max(0,Math.min(3,o.stage|0));
  const sway=o.time&&stage>=2?Math.round(Math.sin(o.time*.0022+s*11)*.65):0;
  const k=[o.sapling,stage,s,o.season,o.ripe?1:0,sway,o.axeHp?1:0].join('/');let c=cache.get(k);
  if(!c){
-   c=surface();
-   if(c){const ctx=c.getContext('2d');ctx.translate(42,72);draw(ctx,{...o,stage},s,sway);cache.set(k,c);}
+   c=nativePlate(W,H,ctx=>{ctx.translate(AX,AY);draw(ctx,{...o,stage},s,sway);});
+   cache.set(k,c);
  }
- if(c)g.drawImage(c,Math.round(x+16-42),Math.round(y+27-72));
- else {g.save();g.translate(Math.round(x+16),Math.round(y+27));draw(g,{...o,stage},s,sway);g.restore();}
+ g.drawImage(c,snapArt(x+16-AX),snapArt(y+26-AY),W*U,H*U);
  return true;
 }
 export function drawFarmResource(g,kind,x,y,o={}){

@@ -1,6 +1,6 @@
 
 /** Hand-authored 40×30 tile districts for Valle del Alisio. Positions are tile coordinates. */
-export const GROUND_SIZE=32;
+export {TILE_PIXELS as GROUND_SIZE} from './pixel-grid.mjs';
 export const SPAWN=Object.freeze({map:'farm',x:17,y:9});
 export const BRIDGE=Object.freeze({map:'river',x:19,y:15,cost:{wood:18,stone:10}});
 const W=40,H=30;
