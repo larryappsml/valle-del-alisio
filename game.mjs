@@ -2,7 +2,7 @@ import {settings,binding,options,storage,sound,play} from './desktop.mjs'
 import * as E from './engine.mjs';
 import {schedule,MAPS,SPAWN,BRIDGE,GROUND_SIZE as T,getMap,groundAt,canWalk,interactAt,exitAt} from './map.mjs';
 import {drawTile as baseTile,drawObject as baseObject} from './art.mjs';
-import {interior,sprite,terrain,person as drawPerson} from './atelier.mjs';
+import {resolution,interior,sprite,terrain,person as drawPerson} from './atelier.mjs';
 function drawTile(...args){if(!terrain(...args))baseTile(...args)}
 function drawObject(...args){if(!sprite(...args))baseObject(...args)}
 import {decorateTile,decorateWater,castPixelShadow} from './scenery.mjs';
@@ -477,10 +477,11 @@ function enemies(now){
 }
 let groundCache=null,groundCacheKey='';
 function canvasGround(){
- const k=[state.location,state.season,state.bridge,state.mine.floor].join('/');
+ const scale=resolution(drawScale)
+ const k=[scale,state.location,state.season,state.bridge,state.mine.floor].join('/');
  if(groundCacheKey===k)return groundCache;
- groundCache=document.createElement('canvas');groundCache.width=1280;groundCache.height=960;
- const g=groundCache.getContext('2d',{alpha:false});
+ groundCache=document.createElement('canvas');groundCache.width=1280*scale;groundCache.height=960*scale;
+ const g=groundCache.getContext('2d',{alpha:false});g.scale(scale,scale);g.imageSmoothingEnabled=false;
  for(let y=0;y<30;y++)for(let x=0;x<40;x++){
    const id=landAt(x,y);
    drawTile(g,id,x*T,y*T,{floor:state.mine.floor,season:state.season,seed:x*127+y,edges:waterEdges(x,y,id)});
@@ -510,7 +511,7 @@ function render(now,dt){
   const left=Math.max(0,Math.floor(camX/T)-1),right=Math.min(39,Math.ceil((camX+viewW)/T)+1),top=Math.max(0,Math.floor(camY/T)-2),bottom=Math.min(29,Math.ceil((camY+viewH)/T)+2);
  ctx.fillStyle=mine()?'#434858':'#679758';ctx.fillRect(0,0,viewW,viewH);
  ctx.save();ctx.translate(-camX,-camY);
- ctx.drawImage(canvasGround(),0,0);
+ ctx.drawImage(canvasGround(),0,0,1280,960);
  const stack=[];
  for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
    const raw=landAt(x,y),effective=effectiveTile(x,y),t=farmTile(x,y),py=y*T,px=x*T;

@@ -1,5 +1,5 @@
-const CACHE='alisio-v8-pc';
-const files=['./','./index.html','./style.css','./game.mjs','./atelier.mjs','./desktop.mjs','./molino.mjs','./atlas.png','./frames.mjs','./engine.mjs','./map.mjs','./art.mjs','./scenery.mjs','./icon.svg','./icon.png','./manifest.webmanifest'];
+const CACHE='alisio-v10-pc';
+const files=['./','./index.html','./style.css','./game.mjs','./atelier.mjs','./desktop.mjs','./molino.mjs','./atlas.png','./frames.mjs','./atlas3.png','./frames3.mjs','./engine.mjs','./map.mjs','./art.mjs','./scenery.mjs','./icon.svg','./icon.png','./manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(files)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('alisio-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

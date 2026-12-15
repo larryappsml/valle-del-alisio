@@ -17,14 +17,25 @@ function brushes(g,seed){
 }
 const ink='#422e40', timber='#743d34',honey='#df9352',cream='#ffdf98'
 import {frames} from './frames.mjs'
-const atlas=new Image()
+import {frames as triple} from './frames3.mjs'
+const atlas=new Image(),large=new Image()
 atlas.src=new URL('./atlas.png',import.meta.url).href
 await atlas.decode()
+let density=2,loaded=false
+export function resolution(zoom){
+ density=zoom===3?3:2
+ if(density===3&&!large.src){
+  large.onload=()=>{loaded=true}
+  large.src=new URL('./atlas3.png',import.meta.url).href
+ }
+ return density===3&&loaded?3:2
+}
 function stamp(g,key,x,y){
- const frame=frames[key]
+ const scale=density===3&&loaded?3:2
+ const frame=(scale===3?triple:frames)[key]
  if(!frame)return false
- const [u,v,w,h,foot]=frame
- g.drawImage(atlas,u,v,w,h,Math.round(x-w/2),Math.round(y-foot),w,h)
+ const [u,v,w,h,cx,cy]=frame
+ g.drawImage(scale===3?large:atlas,u,v,w,h,Math.round(x-cx),Math.round(y-cy),w/scale,h/scale)
  return true
 }
 export function sprite(g,k,x,y,o){
