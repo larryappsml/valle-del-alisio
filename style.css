@@ -108,3 +108,10 @@ dialog{border-radius:16px;inset:0;margin:auto;max-height:87dvh}.taskline{bottom:
 .shelves section{background:#e5cea6;border:2px dashed #bb8b55;padding:12px;min-height:180px}
 .shelves button{display:block;width:100%;cursor:grab}
 @media(max-width:999px){.tool{min-width:0;flex:1}.tool span{font-size:8px}}
+
+@media(min-width:1000px){
+ dialog[data-mode=fish]{inset:auto 0 16px;width:650px;max-height:42vh}
+ dialog[data-mode=fish]::backdrop{background:#20334122}
+ dialog[data-mode=fish] header{padding:1px}
+ dialog[data-mode=fish] .card{padding:6px}
+}

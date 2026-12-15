@@ -2,6 +2,9 @@
 export const WIDTH=40,HEIGHT=30,DAY_LENGTH=1440,DAYS_PER_SEASON=28,FARM={x1:6,y1:10,x2:21,y2:20};
 export const SEASONS=[{id:'spring',name:'Primavera'},{id:'summer',name:'Verano'},{id:'autumn',name:'Otoño'},{id:'winter',name:'Invierno'}];
 const crops={
+ seed_wild:['Fresa de monte','wild',6,0,66,['spring','summer','autumn','winter'],3],
+ seed_wheat:['Trigo del alisio','wheat',4,12,28,['spring','summer','autumn']],
+ seed_frost:['Col violeta','frost',5,24,64,['winter','autumn']],
  seed_turnip:['Nabo de miel','turnip',3,9,24,['spring','autumn']],
  seed_bean:['Judía trepadora','bean',4,15,34,['spring','summer'],2],
  seed_berry:['Baya rosada','berry',5,23,48,['spring','summer'],3],
@@ -19,8 +22,8 @@ export const NPCS=[
  {id:'maia',name:'Maia',role:'Cantera y herramientas',location:'mine',likes:['copper','quartz','amber'],lines:['Los brillos cálidos suelen señalar cobre. Baja con energía de sobra.','Las cuevas tienen sus propios vecinos. Dale espacio a las criaturas y no corras a oscuras.','Cuando encuentre la veta de cristal que busco te enseñaré un atajo.']},
  {id:'elio',name:'Elio',role:'Biblioteca',location:'town',likes:['quartz','snowpea','inkfish'],lines:['Estoy reconstruyendo el archivo del valle con las aportaciones de todos.','A veces se entiende mejor un lugar por lo que la gente cultiva que por sus mapas.','Ya guardé algunas de tus historias junto a los viejos diarios.']},
 ];
-const materials={egg:['Huevo de corral',31],grain:['Mezcla para gallinas',5,9],chick:['Gallina joven',0,120],fiber:['Fibra',3],wood:['Madera',5],stone:['Piedra',4],coal:['Carbón',8],copper:['Cobre bruto',18],quartz:['Cuarzo lechoso',29],amber:['Ámbar del Alisio',54],gem:['Calcita celeste',85],moss:['Musgo de cueva',12],trout:['Trucha de luna',38],carp:['Carpa de río',30],smelt:['Pejerrey de corriente',48],inkfish:['Pez tinta',72],minnow:['Alevín plateado',15],eel:['Anguila de niebla',56],snack:['Pan de romero',14,25],bait:['Cebo de lino',3,7],fence:['Valla de castaño',4,11],path:['Losa clara',3,8],flowerpot:['Maceta de brezo',11,25],fertilizer:['Compost suave',4,12],copper_bar:['Lingote de cobre',47]};
-export const ITEMS=Object.fromEntries(Object.entries(materials).map(([id,[name,sell,price]])=>[id,{id,name,sell,price:price||0,kind:['fence','path','flowerpot'].includes(id)?'decoration':'material'}]));
+const materials={flour:['Harina tostada',48],loaf:['Pan de campo',113],duckegg:['Huevo de pata',53],lantern:['Farol de cobre',36],egg:['Huevo de corral',31],grain:['Mezcla para gallinas',5,9],chick:['Gallina joven',0,120],fiber:['Fibra',3],wood:['Madera',5],stone:['Piedra',4],coal:['Carbón',8],copper:['Cobre bruto',18],quartz:['Cuarzo lechoso',29],amber:['Ámbar del Alisio',54],gem:['Calcita celeste',85],moss:['Musgo de cueva',12],trout:['Trucha de luna',38],carp:['Carpa de río',30],smelt:['Pejerrey de corriente',48],inkfish:['Pez tinta',72],minnow:['Alevín plateado',15],eel:['Anguila de niebla',56],snack:['Pan de romero',14,25],bait:['Cebo de lino',3,7],fence:['Valla de castaño',4,11],path:['Losa clara',3,8],flowerpot:['Maceta de brezo',11,25],fertilizer:['Compost suave',4,12],copper_bar:['Lingote de cobre',47]};
+export const ITEMS=Object.fromEntries(Object.entries(materials).map(([id,[name,sell,price]])=>[id,{id,name,sell,price:price||0,kind:['fence','path','flowerpot','lantern'].includes(id)?'decoration':'material'}]));
 for(const c of Object.values(CROPS)){
  ITEMS[c.id]={id:c.id,name:'Semillas de '+c.name.toLowerCase(),price:c.price,sell:Math.floor(c.price/2),kind:'seed'};
  ITEMS[c.harvest]={id:c.harvest,name:c.name,price:0,sell:c.sell,kind:'crop'};
@@ -76,7 +79,7 @@ function seededTile(seed,x,y){
 export function newGame(seed=18331){
  seed=whole(seed,1,0x7fffffff);
  const s={version:1,seed,day:1,minute:360,energy:100,maxEnergy:100,hp:100,money:180,
- inventory:{seed_turnip:8,seed_bean:4,snack:1},tools:{clear:1,hoe:1,water:1,pickaxe:1,sword:1,rod:1},
+ stumps:{},mill:false,chest:{},scenes:{},ducks:0,duckeggs:0,inventory:{seed_turnip:8,seed_bean:4,snack:1},tools:{clear:1,hoe:1,water:1,pickaxe:1,sword:1,rod:1},
  tiles:{},quests:{},skills:{farming:0,foraging:0,fish:0,mining:0,combat:0,social:0},
  friendship:{},shipping:{},stats:stats0(),museum:{},mine:{floor:0,maxFloor:1,nodes:[],enemies:[],opened:false},fishing:null,
  location:'farm',x:13,y:8,rain:false,lastSale:0,expanded:false,coop:null,foraged:{}};
@@ -95,7 +98,7 @@ export function loadGame(raw){
  timeInfo(s);s.rain=s.day!==1&&hash(s.seed,s.day,19)<.23;
  const locations=new Set(['farm','house','town','river','forest','mine','cabin','shop','beach','lake','village','ridge']);
  if(locations.has(raw.location))s.location=raw.location;
- for(const k of ['inventory','shipping'])if(plain(raw[k])){s[k]={};for(const [id,n] of Object.entries(raw[k]))if(Object.hasOwn(ITEMS,id)&&whole(n)>0)s[k][id]=whole(n);}
+ for(const k of ['inventory','shipping','chest'])if(plain(raw[k])){s[k]={};for(const [id,n] of Object.entries(raw[k]))if(Object.hasOwn(ITEMS,id)&&whole(n)>0)s[k][id]=whole(n);}
  for(const key of ['tools','skills','stats'])if(plain(raw[key]))for(const k of Object.keys(s[key]))if(Number.isFinite(raw[key][k]))s[key][k]=whole(raw[key][k],key==='tools'?1:0,key==='tools'?5:1e6);
  for(const q of QUESTS)if(raw.quests?.[q.id]===true)s.quests[q.id]=true;
  for(const id of Object.keys(s.friendship))if(plain(raw.friendship?.[id])){
@@ -104,6 +107,10 @@ export function loadGame(raw){
  for(const id of ['copper','quartz','amber','gem','copper_bar'])if(raw.museum?.[id]===true)s.museum[id]=true;
  if(raw.expanded===true){s.expanded=true;for(let y=13;y<=20;y++)for(let x=22;x<=26;x++)s.tiles[coord(x,y)]=seededTile(s.seed,x,y);}
  if(plain(raw.coop)){s.coop={birds:whole(raw.coop.birds,0,4),lastFed:whole(raw.coop.lastFed,0,s.day),eggs:whole(raw.coop.eggs,0,40)};}
+ if(plain(raw.stumps))for(const [id,d] of Object.entries(raw.stumps))if(/^\d{1,2},\d{1,2}$/.test(id)&&d>0)s.stumps[id]=whole(d,1,s.day)
+ s.mill=raw.mill===true;s.bridge=raw.bridge===true;
+ if(s.coop){s.ducks=whole(raw.ducks,0,2);s.duckeggs=whole(raw.duckeggs,0,40)}
+ for(const npc of NPCS)if(raw.scenes?.[npc.id]===true)s.scenes[npc.id]=true
  if(plain(raw.foraged)){for(const [id,k] of Object.entries(raw.foraged).slice(0,200))if(/^reed-[0-9]+$|^wood-[0-9]+$|^stone-[0-9]+$/.test(id))s.foraged[id]=whole(k,0,s.day);}
  if(plain(raw.tiles))for(const [k,t] of Object.entries(s.tiles)){
    const r=raw.tiles[k];if(!plain(r))continue;
@@ -174,7 +181,12 @@ export function farmAction(s,x,y,action='auto',item){
  if(action==='water'){
    if(!t.tilled||t.watered)return fail('water','Este surco no necesita agua.');
    if(!energy(action))return fail('energy','No tienes energía.');
-   t.watered=true;tick(s,2);return success('Surco regado.',{tile:t});
+   t.watered=true;
+   for(let i=1;i<s.tools.water;i++){
+    const near=tileAt(s,x+i,y)
+    if(near?.tilled)near.watered=true
+   }
+   tick(s,2);return success('Surco regado.',{tile:t});
  }
  if(action==='fertilize'){
    if(!t.tilled||t.compost||!itemCount(s,'fertilizer'))return fail('compost','Necesitas compost y un surco sin abonar.');
@@ -207,7 +219,7 @@ export function ship(s,id,qty=1){
 export function shipAll(s){
  let qty=0,value=0;
  for(const [id,n] of Object.entries(s.inventory)){
-   if(id!=='egg'&&!['crop','fish'].includes(ITEMS[id]?.kind))continue;
+   if(id!=='egg'&&id!=='duckegg'&&!['crop','fish'].includes(ITEMS[id]?.kind))continue;
    const r=ship(s,id,n);if(r.ok){qty+=r.qty;value+=r.value;}
  }
  return qty?success('Envío de '+qty+' productos preparado.',{qty,value}):fail('stock','No tienes cosechas, huevos o peces para enviar.');
@@ -224,15 +236,15 @@ export function upgrade(s,tool){
  s.money-=c.money;if(c.copper)add(s,'copper',-c.copper);if(c.bar)add(s,'copper_bar',-c.bar);s.tools[tool]++;
  return success(TOOLS[tool].name+' al nivel '+s.tools[tool]+'.',{level:s.tools[tool],cost:c});
 }
+export const recipes={loaf:{flour:1,egg:1},lantern:{copper:1,wood:2,coal:1},copper_bar:{copper:3,coal:1},fence:{wood:2},path:{stone:2},flowerpot:{fiber:3,stone:1},fertilizer:{fiber:2}};
 export function craft(s,id){
- const recipes={copper_bar:{copper:3,coal:1},fence:{wood:2},path:{stone:2},flowerpot:{fiber:3,stone:1},fertilizer:{fiber:2}};
  const requirements=Object.hasOwn(recipes,id)?recipes[id]:null;if(!requirements)return fail('recipe','No conoces esa receta.');
  for(const [k,n] of Object.entries(requirements))if(itemCount(s,k)<n)return fail('cost','Falta '+ITEMS[k].name.toLowerCase()+'.');
  for(const [k,n] of Object.entries(requirements))add(s,k,-n);add(s,id,1);tick(s,8);return success('Fabricas '+ITEMS[id].name.toLowerCase()+'.');
 }
 export function eat(s,id='snack'){
- if(!['snack','turnip','berry','bean','radish','snowpea'].includes(id)||!itemCount(s,id))return fail('food','No tienes ese alimento.');
- add(s,id,-1);s.energy=Math.min(s.maxEnergy,s.energy+(id==='snack'?32:15));s.hp=Math.min(100,s.hp+14);return success('Recuperas energía.');
+ if(!['loaf','snack','turnip','berry','bean','radish','snowpea'].includes(id)||!itemCount(s,id))return fail('food','No tienes ese alimento.');
+ add(s,id,-1);s.energy=Math.min(s.maxEnergy,s.energy+(id==='loaf'?65:id==='snack'?32:15));s.hp=Math.min(100,s.hp+14);return success('Recuperas energía.');
 }
 export function tick(s,mins=1){
  s.minute=Math.min(DAY_LENGTH,s.minute+whole(mins,0,360));
@@ -252,6 +264,7 @@ export function sleep(s){
    }
    t.watered=s.rain&&t.tilled;
  }
+ if(s.coop?.lastFed===s.day-1&&s.day%2===0)s.duckeggs=Math.min(40,s.duckeggs+s.ducks*3);
  if(s.coop&&s.coop.lastFed===s.day-1)s.coop.eggs=Math.min(40,s.coop.eggs+s.coop.birds);
  s.fishing=null;s.mine.floor=0;s.mine.nodes=[];s.mine.enemies=[];s.mine.opened=false;
  return success(paid?'Nuevo día. El envío deja '+paid+' soles.':'Amanece un día nuevo.',{paid,season:s.season,day:s.day,rain:s.rain});
@@ -261,6 +274,16 @@ export function talk(s,npc){
  if(f.talkDay!==s.day){f.points=Math.min(1000,f.points+9);f.talkDay=s.day;xp(s,'social',4);tick(s,4);}
  const idx=f.points<24?0:f.points<70?1:2;
  s.stats.hearts=Math.max(s.stats.hearts,...Object.values(s.friendship).map(p=>Math.floor(p.points/40)));
+ if(f.points>=40&&!s.scenes[npc]){
+  s.scenes[npc]=true
+  const [line,item]={
+   vera:['Vera abre una caja de lata. «Mi madre escondió aquí el último trigo del molino. ¿Lo sembramos otra vez?»','seed_wheat'],
+   nil:['Nil desata un nudo de su red. «Cuando el faro enciende su luz, las anguilas salen al río. Prueba con esto.»','bait'],
+   maia:['Maia deja un lingote aún tibio en el banco. «Mi primera colada salió torcida. Esta es para tu regadera.»','copper_bar'],
+   elio:['Elio despliega un plano del paseo. «Antes encendíamos un farol en cada curva. Pon este donde te haga falta.»','lantern']
+  }[npc]
+  add(s,item,1);return success(line+'  +1 '+ITEMS[item].name,{npc:n,scene:true})
+ }
  return success(n.lines[idx],{npc:n,hearts:Math.floor(f.points/40),points:f.points});
 }
 export function gift(s,npc,id){
@@ -291,6 +314,8 @@ export function cast(s,spot='river'){
  if(!payEnergy(s,Math.max(1,3-Math.floor(s.tools.rod/2))))return fail('energy','No tienes energía para pescar.');
  const rng=hash(s.seed,s.day,s.minute+31*s.stats.fished);
  const list=spot==='lake'?['carp','eel','trout','inkfish']:spot==='sea'?['smelt','minnow','inkfish','eel']:['minnow','carp','trout','smelt'];
+ if(s.minute>=1080||s.minute<420)list[0]='eel'
+ if(s.rain&&spot==='river')list[2]='eel'
  const rareAdjust=s.rain?.17:0,id=list[Math.min(list.length-1,Math.floor((rng+rareAdjust)*list.length))];
  const baited=itemCount(s,'bait')>0;if(baited)add(s,'bait',-1);
  const difficulty=clamp(.42+ITEMS[id].sell/200-.055*(s.tools.rod-1)-.022*(level(s,'fish')-1)-(baited?.10:0),.24,.79);
@@ -389,12 +414,12 @@ export function buyHen(s){
 }
 export function feedHens(s){
  const c=s.coop;if(!c||!c.birds||c.lastFed===s.day)return fail('coop','Ya han comido hoy.');
- if(itemCount(s,'grain')<c.birds)return fail('grain','Necesitas una ración por gallina. Compra mezcla en la Alacena.');
- add(s,'grain',-c.birds);c.lastFed=s.day;return success('Gallinas alimentadas. Habrá huevos mañana.');
+ if(itemCount(s,'grain')<c.birds+s.ducks)return fail('grain','Necesitas una ración por gallina. Compra mezcla en la Alacena.');
+ add(s,'grain',-c.birds-s.ducks);c.lastFed=s.day;return success('Gallinas alimentadas. Habrá huevos mañana.');
 }
 export function collectEggs(s){
- const c=s.coop;if(!c||!c.eggs)return fail('empty','Aún no hay huevos.');
- const n=c.eggs;add(s,'egg',n);c.eggs=0;return success('Recoges '+n+' huevos.');
+ const c=s.coop;if(!c||(!c.eggs&&!s.duckeggs))return fail('empty','Aún no hay huevos.');
+ const n=c.eggs+s.duckeggs;add(s,'egg',c.eggs);add(s,'duckegg',s.duckeggs);s.duckeggs=0;c.eggs=0;return success('Recoges '+n+' huevos.');
 }
 export function forage(s,id,type){
  if(!['wood','stone','fiber'].includes(type)||!/^reed-[0-9]+$|^wood-[0-9]+$|^stone-[0-9]+$/.test(id))return fail('forage','No hay nada que recoger aquí.');
@@ -402,4 +427,40 @@ export function forage(s,id,type){
  if(!payEnergy(s,2))return fail('energy','No tienes energía. Come pan o descansa.');
  const n=type==='fiber'?2:3;s.foraged[id]=s.day;add(s,type,n);xp(s,'foraging',6);tick(s,7);
  return success('Recoges '+n+' × '+ITEMS[type].name.toLowerCase()+'.');
+}
+
+export function transfer(s,src,id,n){
+ if(!['chest','inventory'].includes(src)||!Object.hasOwn(ITEMS,id)||!Number.isSafeInteger(n)||n<1||!(s[src][id]>=n))return false
+ const dest=s[src==='inventory'?'chest':'inventory']
+ if((dest[id]||0)+n>1e6)return false
+ dest[id]=(dest[id]||0)+n
+ if(!(s[src][id]-=n))delete s[src][id]
+ return true
+}
+export const millCost={wood:12,stone:8,wheat:3}
+export function mill(s){
+ const cost=s.mill?{wheat:1}:millCost
+ if(!canAfford(s,cost))return fail('cost','Faltan materiales.')
+ spend(s,cost)
+ if(!s.mill){s.mill=true;return success('¡El molino vuelve a girar! Ya puedes moler trigo.')}
+ add(s,'flour',1);tick(s,15);return success('Obtienes harina tostada.')
+}
+export function buyDuck(s){
+ if(!s.coop||s.ducks>=2||s.money<190)return fail('duck','Necesitas una plaza y 190 soles.')
+ s.money-=190;s.ducks++;return success('Una pata se une al corral.')
+}
+
+export function felled(s,x,y){
+ const day=s.stumps[coord(x,y)]
+ return !!day&&s.day-day<7
+}
+export function fell(s,x,y){
+ if(s.location!=='farm'||felled(s,x,y)||!payEnergy(s,5))return fail('tree','No puedes talar ahora.')
+ s.stumps[coord(x,y)]=s.day;add(s,'wood',4);tick(s,12);xp(s,'foraging',6)
+ return success('Recoges cuatro maderas. El árbol rebrotará en una semana.')
+}
+export function exchange(s){
+ if(s.year<2||!canAfford(s,{gem:1,flour:2}))return fail('exchange','Faltan materiales.')
+ spend(s,{gem:1,flour:2});add(s,'seed_wild',5)
+ return success('Recibes cinco semillas de fresa de monte.')
 }

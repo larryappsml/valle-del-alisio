@@ -73,9 +73,22 @@ export function decorateWater(g,x,y,land,season,now,sea){
  for(const [side,[dx,dy]] of directions.entries()){
    const next=land(x+dx,y+dy);
    if(next==='water'||next==='bridge')continue;
+   for(let j=0;j<32;j++){
+    const depth=5+Math.round(2*Math.sin((j+x*32+y*32)/6+side))
+    directional(g,'#53d4be',px,py,side,j,0,1,depth+4)
+    directional(g,'#b7edd3',px,py,side,j,0,1,depth+1)
+    directional(g,'#cc9963',px,py,side,j,0,1,depth-1)
+    if((j+Math.floor(now/220))%11<6)directional(g,'#f7ffe2',px,py,side,j,depth,1,1)
+   }
+   if(!sea&&side%2&&rand(x,y,66)>.33)for(let i=0;i<8;i++){
+    const u=px+(side===1?26:2)+i%4,v=py+13+i*2,h=7+Math.floor(rand(x,y,i)*12)
+    rect(g,'#287456',u,v-h,2,h)
+    rect(g,'#a8cd4c',u,v-h,1,h-2)
+    if(i%3===0)rect(g,'#984939',u,v-h-3,2,6)
+   }
    for(let i=0;i<16;i++){
      const along=i*2,w=Math.floor(rand(x,y,i+side*77)*4);
-     directional(g,'#47939a',px,py,side,along,0,2,w+1);
+     directional(g,'#f5d490',px,py,side,along,0,2,w+1);
      if(w>1&&i%3!==0)directional(g,a[8],px,py,side,along,w,2,1);
    }
  }

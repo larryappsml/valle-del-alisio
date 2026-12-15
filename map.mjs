@@ -63,7 +63,7 @@ rect(farm,'grass',6,10,16,11);ellipse(farm,'grass',14,8,11,5);
 path(farm,[[7,7],[13,7],[14,9],[26,9],[32,11],[39,11]],2);
 path(farm,[[29,10],[28,15],[26,18],[26,24],[26,29]],2);
 ellipse(farm,'sand',33,21,5,4);ellipse(farm,'water',33,21,4,3);
-building(farm,'farmhouse',9,6,3,2,'Casa • Dormir','sleep');
+building(farm,'farmhouse',9,6,3,2,'Entrar en casa','home');
 obj(farm,'chest',13,8,{action:'shipping',id:'shipping',label:'Cajón de envíos'});
 obj(farm,'sign',6,9,{action:'quests',label:'Tablón de encargos'});
 for(const x of [5,6,7,8,11,12])obj(farm,'fence',x,7,{solid:x<7});
@@ -165,7 +165,28 @@ obj(beach,'sign',15,15,{label:'Paseo de los Veleros'});
 woods(beach,92,17,(x,y)=>x<13&&y<11||x<10&&y>19);
 connect(beach,0,16,'river',38,17,'Ribera de los Álamos');
 
-export const MAPS=Object.freeze({farm,town,river,ridge,beach});
+const house=map('house','Casa del Alisio',{x:20,y:17})
+rect(house,'void',0,0,40,30)
+rect(house,'wall',13,9,15,3)
+rect(house,'woodFloor',13,12,15,7)
+obj(house,'bed',15,13,{action:'sleep',label:'Dormir y obras',solid:true})
+obj(house,'chest',18,12,{action:'chest',label:'Cofre de casa',solid:true})
+obj(house,'table',24,13,{action:'craft',label:'Banco de trabajo',solid:true})
+for(const x of [23,25])obj(house,'bench',x,14)
+for(const x of [13,27])obj(house,'flower',x,12)
+connect(house,20,18,'farm',9,7,'Salir a la finca')
+building(farm,'mill',21,6,3,2,'Molino del Alisio','mill')
+export const MAPS=Object.freeze({farm,town,river,ridge,beach,house})
+const homes=[]
+for(const m of Object.values(MAPS))for(const o of m.objects.filter(o=>o.npc))homes.push({o,m,x:o.x,y:o.y})
+export function schedule(minute){
+ const late=minute>=840
+ for(const {o,m,x,y} of homes){
+  o.away=o.npc==='maia'&&((m===town)===late)
+  const dest={vera:[16,16],elio:[18,10],nil:[17,21]}[o.npc]
+  ;[o.x,o.y]=late&&dest?dest:[x,y]
+ }
+}
 export const getMap=id=>MAPS[id]||farm;
 function resolve(map){return typeof map==='string'?getMap(map):map||farm;}
 export function groundAt(map,x,y,state){
@@ -177,11 +198,11 @@ export function canWalk(map,x,y,state){
  const m=resolve(map);
  if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=m.w||y<0||y>=m.h)return false;
  const k=groundAt(m,x,y,state);
- return k!=='water'&&k!=='mineWall'&&!m.objects.some(o=>o.solid&&(o.hitbox?(x>=o.hitbox.x&&x<o.hitbox.x+o.hitbox.w&&y>=o.hitbox.y&&y<o.hitbox.y+o.hitbox.h):(x===o.x&&y===o.y)));
+ return k!=='void'&&k!=='wall'&&k!=='water'&&k!=='mineWall'&&!m.objects.some(o=>o.solid&&(o.hitbox?(x>=o.hitbox.x&&x<o.hitbox.x+o.hitbox.w&&y>=o.hitbox.y&&y<o.hitbox.y+o.hitbox.h):(x===o.x&&y===o.y)));
 }
 export function interactAt(map,x,y){
  const m=resolve(map);
- return m.objects.find(o=>o.action&&o.x===x&&o.y===y)||null;
+ return m.objects.find(o=>!o.away&&o.action&&o.x===x&&o.y===y)||null;
 }
 export function exitAt(map,x,y){
  return resolve(map).exits.find(o=>o.x===x&&o.y===y)||null;

@@ -11,7 +11,7 @@ function walk(m,x,y,state){
  return seen;
 }
 test('all districts connect on foot; bridge gates the beach',()=>{
- assert.equal(Object.keys(MAPS).length,5);
+ assert.equal(Object.keys(MAPS).length,6);
  for(const m of Object.values(MAPS))for(const e of m.exits)assert(canWalk(MAPS[e.to],e.tx,e.ty,{bridge:true}));
  const farm=walk(MAPS.farm,SPAWN.x,SPAWN.y,{bridge:false});
  assert(MAPS.farm.exits.every(q=>farm.has(q.x+','+q.y)));
