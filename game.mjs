@@ -1,4 +1,5 @@
 import {settings,binding,options,storage,sound,play} from './desktop.mjs'
+import {arm,commit,accent,fishingLine,duration} from './motion.mjs'
 import * as E from './engine.mjs';
 import {schedule,MAPS,SPAWN,BRIDGE,GROUND_SIZE as T,getMap,groundAt,canWalk,interactAt,exitAt} from './map.mjs';
 import {drawTile as baseTile,drawObject as baseObject} from './art.mjs';
@@ -40,8 +41,8 @@ const pixelTool={
 };
 let tool='auto',seed='seed_turnip',decor=null;
 const dirs={ArrowUp:[0,-1,'up'],KeyW:[0,-1,'up'],ArrowDown:[0,1,'down'],KeyS:[0,1,'down'],ArrowLeft:[-1,0,'left'],KeyA:[-1,0,'left'],ArrowRight:[1,0,'right'],KeyD:[1,0,'right']};
-let face='down',vX=state.x,vY=state.y,camX=0,camY=0,lastStep=-1e6,moveLock=0,actionUntil=0,actionType='',started=!!saved,last=performance.now(),lastHUD=0,lastSave=0,lastClock=0,lastMine=0,toastUntil=0;
-let route=[],nextAction=null,tap=null,stick=null,vJoy=[0,0],hover=null,lastInteract='',panel=null,context=null,fishingStart=0,fishPointer=null,fishWindow=null,damagedUntil=0,particles=[],frameTime=0;
+let face='down',vX=state.x,vY=state.y,camX=0,camY=0,lastStep=-1e6,moveLock=0,stroke=null,phase=0,stepRun=false,started=!!saved,last=performance.now(),lastHUD=0,lastSave=0,lastClock=0,lastMine=0,toastUntil=0;
+let route=[],nextAction=null,tap=null,stick=null,vJoy=[0,0],hover=null,lastInteract='',panel=null,context=null,fishingStart=0,retrieval=null,fishPointer=null,fishWindow=null,damagedUntil=0,particles=[],frameTime=0;
 let drawScale=1,viewW=420,viewH=300;
 const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const here=()=>({x:state.x,y:state.y});
@@ -65,7 +66,7 @@ function btn(root,label,func,{off=false,secondary=false}={}){
 }
 function row(root){const r=el('div',null,'panel-row');root.append(r);return r}
 function pos(x,y){state.x=x;state.y=y;vX=x;vY=y;camX=x*T-viewW/2;camY=y*T-viewH/2;}
-function fade(){particles=[];hover=null;route=[];nextAction=null;moveLock=performance.now()+210;lastStep=moveLock;updateHUD();save()}
+function fade(){stroke=null;phase=0;particles=[];hover=null;route=[];nextAction=null;moveLock=performance.now()+210;lastStep=moveLock;updateHUD();save()}
 function travel(ex){
  if(!ex||!MAPS[ex.to])return;
  state.location=ex.to;pos(ex.tx,ex.ty);fade();toast(currentMap().name,1700);
@@ -125,15 +126,32 @@ function autoTarget(){
  const close=mine()?[]:currentMap().objects.filter(a=>!a.away&&a.action&&distance(a,here())<=1&&a.action!=='travel');
  return close[0]||null;
 }
-function animate(action,x,y,good=true){
- actionType=action;actionUntil=performance.now()+360;
- if(!good)return;
- moveLock=actionUntil-40;setTimeout(()=>play(({water:730,plant:460,pickaxe:990,sword:580})[action]||178),165);
- const count=reduced?2:9;
- for(let i=0;i<count;i++){
-   const a=Math.random()*6.28, speed=8+Math.random()*31;
-   particles.push({x:x*T+16,y:y*T+15,b:performance.now()+165,dx:Math.cos(a)*speed,dy:Math.sin(a)*speed-26,color:action==='water'?'#d8f6df':action==='harvest'?'#f7dd8b':action==='sword'||action==='pickaxe'?'#ffcd56':action==='clear'?'#e49545':'#a96138'});
+function startStroke(action,x,y,apply){
+ const now=performance.now()
+ stroke=arm(action,x,y,now,apply)
+ moveLock=stroke.end
+ lookAt(x,y)
+}
+function updateStroke(now){
+ if(!stroke)return
+ const {x,y,action,end}=stroke
+ const r=commit(stroke,now)
+ if(r){
+  react(r,1450)
+  if(r.fainted){state.location='ridge';pos(27,11);fade();return}
+  if(!r.ok){stroke=null;moveLock=now;return}
+  if(!reduced&&action==='clear'&&E.felled(state,x,y)){
+   for(let i=0;i<15;i++)particles.push({x:x*T+16+Math.sin(i*7)*24,y:y*T-16-i*2,b:now,
+    dx:Math.cos(i)*48,dy:3+i*2,color:i%2?'#70ae3a':'#c6da51',leaf:true})
+  }
+  play(({water:730,plant:460,pickaxe:990,sword:580})[action]||178)
+  const palette=({water:['#90dbf7','#e8fffe'],sword:['#fff4cd','#ff9d38'],pickaxe:['#fff4cd','#ff9d38'],clear:['#a35c2e','#ffd088'],harvest:['#95cb40','#ffed83']})[action]||['#a85e3a','#d98b59']
+  for(let i=0;i<(reduced?0:10);i++){
+   const angle=i*2.4,speed=14+Math.random()*32
+   particles.push({x:x*T+16,y:y*T+18,b:now,dx:Math.cos(angle)*speed,dy:Math.sin(angle)*speed*.5-40,color:palette[i%2]})
+  }
  }
+ if(now>=end)stroke=null
 }
 function work(x,y){
  const t=farmTile(x,y);
@@ -147,17 +165,19 @@ function work(x,y){
  const chosen=action==='build'?decor:action==='plant'?(E.itemCount(state,seed)&&E.CROPS[seed]?.seasons.includes(state.season)?seed:Object.values(E.CROPS).find(c=>E.itemCount(state,c.id)&&c.seasons.includes(state.season))?.id):null;
  if(action==='plant'&&!chosen){toast('No quedan semillas de esta estación. Pasa por el pueblo.');return}
  const pose=action==='clear'&&t.debris==='stone'?'pickaxe':action;
- const r=E.farmAction(state,x,y,action,chosen);
- animate(pose,x,y,r.ok);
- if(decor&&!E.itemCount(state,decor))decor=null;
- react(r,1450);
+ startStroke(pose,x,y,()=>{
+  const result=E.farmAction(state,x,y,action,chosen)
+  if(decor&&!E.itemCount(state,decor))decor=null
+  return result
+ })
 }
 function doAction(o=autoTarget()){
- if(ui.panel.open||performance.now()<actionUntil-100)return;
+ if(ui.panel.open||stroke)return;
+ if(o&&(vX!==state.x||vY!==state.y)&&['farm','ore','combat','fell','forage'].includes(o.action)){route=[];nextAction=o;return}
  if(!o){toast(mine()?'Acércate a una veta o una criatura.':'Acércate a algo y mira hacia ello.');return}
  if(o.action==='farm'){work(o.x,o.y);return}
- if(o.action==='fell'){const r=E.fell(state,o.x,o.y);animate('clear',o.x,o.y,r.ok);react(r);return}
- if(o.action==='forage'){const r=E.forage(state,o.id,o.type);if(r.ok)animate('clear',o.x,o.y);react(r);return}
+ if(o.action==='fell'){startStroke('clear',o.x,o.y,()=>E.fell(state,o.x,o.y));return}
+ if(o.action==='forage'){startStroke(o.type==='stone'?'pickaxe':'harvest',o.x,o.y,()=>E.forage(state,o.id,o.type));return}
  if(o.action==='coop'){openPanel('coop',o);return}
  if(o.action==='travel'){travel(o);return}
  if(o.action==='mine'){openPanel('entrance',o);return}
@@ -168,13 +188,12 @@ function doAction(o=autoTarget()){
  if(o.action==='combat'||o.action==='ore'){
    if(distance(here(),o)>2){toast('Acércate un poco más.');return}
    const action=o.action==='combat'?'sword':'pickaxe';
-   const r=E.mineAction(state,action,o.x,o.y);
-   animate(action,o.x,o.y,r.ok);react(r,1600);if(r.fainted){state.location='ridge';pos(27,11);fade();}return;
+   startStroke(action,o.x,o.y,()=>E.mineAction(state,action,o.x,o.y));return
  }
  if(o.action==='talk'){
    const r=E.talk(state,o.npc);if(!r.ok){react(r);return}context={...o,line:r.message};openPanel('talk',context);save();return;
  }
- if(o.action==='fish'){lookAt(o.x,o.y);openPanel('fish',o);return}
+ if(o.action==='fish'){const spot=waterTarget(o);lookAt(spot.x,spot.y);openPanel('fish',o);return}
  if(o.action==='repair'){openPanel('repair',o);return}
  if(o.action==='home'){travel({to:'house',tx:20,ty:17});return}
  if(['craft','chest','mill'].includes(o.action)){openPanel(o.action,o);return}
@@ -186,7 +205,7 @@ function move(dx,dy,dir,instant=false){
  const x=state.x+dx,y=state.y+dy;
  face=dir;
  if(!walkable(x,y))return false;
- state.x=x;state.y=y;lastStep=performance.now();
+ state.x=x;state.y=y;stepRun=running;lastStep=performance.now();
  if(instant){vX=x;vY=y}
  const end=!mine()&&exitAt(currentMap(),x,y);
  if(end)travel(end);
@@ -213,8 +232,14 @@ function pathTo(x,y,action){
    seq.push(node);node=previous;
  }
  route=seq.reverse();nextAction=action;
- if(!route.length&&action){nextAction=null;lookAt(action.x,action.y);doAction(action);}
+ if(!route.length&&action&&!stroke&&state.x===vX&&state.y===vY){nextAction=null;lookAt(action.x,action.y);doAction(action);}
  return true;
+}
+function waterTarget(o){
+ for(let d=0;d<=5;d++)for(let dx=-d;dx<=d;dx++)for(const dy of [d-Math.abs(dx),Math.abs(dx)-d]){
+  if(landAt(o.x+dx,o.y+dy)==='water')return {x:o.x+dx,y:o.y+dy}
+ }
+ return o
 }
 function lookAt(x,y){if(x===state.x&&y===state.y)return;face=Math.abs(x-state.x)>Math.abs(y-state.y)?(x>state.x?'right':'left'):(y>state.y?'down':'up')}
 function worldTap(cx,cy){
@@ -231,6 +256,7 @@ function worldTap(cx,cy){
  if(!pathTo(o?.x??x,o?.y??y,o))toast('No hay camino hasta aquí.');
 }
 function openPanel(mode,value=null){
+ if(stroke?.apply)return;
  panel=mode;context=value;keys.clear();route=[];nextAction=null;clearStick();
  renderPanel();if(!ui.panel.open)ui.panel.showModal();
 }
@@ -350,14 +376,14 @@ function renderPanel(){
  }else if(panel==='fish'){
    set('PESCA',context?.label||'Orilla del Alisio');
    const b=card(state.fishing?'¡Ha picado!':'Lanza la caña',state.fishing?'Pulsa Recoger cuando el indicador atraviese la zona clara.':'Las especies cambian según el lugar y la lluvia. El cebo facilita la captura.');
-   if(!state.fishing){btn(b,'Lanzar la caña',()=>{const r=E.cast(state,context?.spot||'river');react(r);if(r.ok){fishingStart=performance.now();renderPanel()}});}
+   if(!state.fishing){btn(b,'Lanzar la caña',()=>{const r=E.cast(state,context?.spot||'river');react(r);if(r.ok){retrieval=null;fishingStart=performance.now();renderPanel()}});}
    else{
      const bar=el('div',null,'fishbar');
      fishWindow=el('span',null,'fish-target');fishPointer=el('span',null,'fish-pointer');
      const width=2*(1-state.fishing.difficulty)/2.15;
      const fish=el('canvas');fish.width=34;fish.height=32;fish.style.cssText='width:68px;image-rendering:pixelated';drawObject(fish.getContext('2d'),'fish',0,0,{seed:1});b.append(fish);
      fishWindow.style.left=100*(state.fishing.target-width/2)+'%';fishWindow.style.width=width*100+'%';bar.append(fishWindow,fishPointer);b.append(bar);
-     btn(b,'Recoger',()=>{const p=fishPhase(performance.now()),delta=Math.abs(p-state.fishing.target);const r=E.reel(state,Math.max(0,1-delta*2.15));react(r,2300);renderPanel()});
+     btn(b,'Recoger',()=>{const p=fishPhase(performance.now()),delta=Math.abs(p-state.fishing.target);const r=E.reel(state,Math.max(0,1-delta*2.15));retrieval={start:performance.now(),caught:r.ok};react(r,2300);renderPanel()});
    }
  }else if(panel==='map'){
    set('ATLAS LOCAL','Mapa del valle');
@@ -374,7 +400,7 @@ function renderPanel(){
  }
  updateHUD();
 }
-function fishPhase(t){const p=((t-fishingStart)/1320)%2;return p<1?p:2-p;}
+function fishPhase(t){const p=(Math.max(0,t-fishingStart-600)/1320)%2;return p<1?p:2-p;}
 function choose(id,clear=true){
  tool=id;if(clear)decor=null;
  for(const b of ui.hotbar.children){b.classList.toggle('active',b.dataset.tool===id);b.setAttribute('aria-pressed',String(b.dataset.tool===id))}
@@ -417,7 +443,7 @@ ui.journal.addEventListener('click',()=>openPanel('journal'));
 ui.map.addEventListener('click',()=>openPanel('map'));
 ui.bag.addEventListener('click',()=>openPanel('bag'));
 ui.close.addEventListener('click',()=>ui.panel.close());
-ui.panel.addEventListener('close',()=>{if(panel==='fish'&&state.fishing)E.cancelFish(state);fishPointer=null;panel=null;context=null;document.activeElement?.blur();updateHUD();save()});
+ui.panel.addEventListener('close',()=>{if(panel==='fish'&&state.fishing)E.cancelFish(state);fishPointer=null;retrieval=null;panel=null;context=null;document.activeElement?.blur();updateHUD();save()});
 ui.start.addEventListener('click',()=>{started=true;ui.splash.hidden=true;save();toast(mobile?'Toca la finca o usa el mando.':'Pulsa tres veces sobre la misma tierra libre para arar, sembrar y regar.',3000)});
 function suspend(){running=false;keys.clear();clearStick();route=[];nextAction=null;save()}
 addEventListener('blur',suspend);addEventListener('pagehide',suspend);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
@@ -448,29 +474,41 @@ addEventListener('keyup',e=>{
  if(code?.startsWith('Shift'))running=false
 })
 function movement(now){
- if(!started||ui.panel.open||now<moveLock||now-lastStep<(running?103:162))return;
+ if(!started||ui.panel.open||stroke||now<moveLock||vX!==state.x||vY!==state.y)return;
+ if(!route.length&&nextAction){const a=nextAction;nextAction=null;lookAt(a.x,a.y);doAction(a);return}
  const k=[...keys].at(-1);let input=k?dirs[k]:null;
  if(!input&&Math.max(...vJoy.map(Math.abs))>.25)input=Math.abs(vJoy[0])>Math.abs(vJoy[1])?(vJoy[0]>0?dirs.KeyD:dirs.KeyA):(vJoy[1]>0?dirs.KeyS:dirs.KeyW);
- if(input){const ok=move(...input);if(!ok)lastStep=now-84;return}
+ if(input){move(...input);return}
  if(route.length){
    const next=route.shift(),dx=next.x-state.x,dy=next.y-state.y;
    lookAt(next.x,next.y);
    if(!move(dx,dy,face)){route=[];nextAction=null;return}
-   if(!route.length&&nextAction){const a=nextAction;nextAction=null;lookAt(a.x,a.y);doAction(a);}
+
  }
 }
+// Movement and recoil live only in the renderer. Saved coordinates stay integral.
+const enemyMotion=new WeakMap()
+function enemyPosition(o,now){
+ const m=enemyMotion.get(o)
+ if(!m||reduced)return o
+ const t=clamp((now-m.start)/m.ms,0,1)
+ const f=m.lunge?Math.sin(t*Math.PI):1-t*t*(3-2*t)
+ return {...o,x:o.x+f*m.dx,y:o.y+f*m.dy-(o.type==='slime'?.18:.06)*Math.sin(t*Math.PI)}
+}
 function enemies(now){
- if(!started||!mine()||ui.panel.open||now-lastMine<1030)return;
+ if(!started||!mine()||ui.panel.open||stroke?.apply||now-lastMine<1030)return;
  lastMine=now;
  for(const o of state.mine.enemies.filter(e=>e.hp)){
    const d=distance(o,here());if(d>1)o.warn=false;
    if(d<=1){
      if(!o.warn){o.warn=true;continue}
      o.warn=false;
-     if(now>damagedUntil){state.hp=Math.max(0,state.hp-(o.type==='spirit'?11:6));damagedUntil=now+1040;toast('Cuidado, la criatura se acerca.',650);}
+     if(now>damagedUntil){
+       enemyMotion.set(o,{start:now,ms:260,lunge:true,dx:(state.x-o.x)*.55,dy:(state.y-o.y)*.55})
+       state.hp=Math.max(0,state.hp-(o.type==='spirit'?11:6));damagedUntil=now+1040;toast('Cuidado, la criatura se acerca.',650);}
    }else if(d<=6&&now-lastStep<2000){
      const dx=Math.sign(state.x-o.x),dy=Math.sign(state.y-o.y);
-     for(const [ox,oy] of [[dx,0],[0,dy]]){if((ox||oy)&&walkable(o.x+ox,o.y+oy)&&!(o.x+ox===state.x&&o.y+oy===state.y)){o.x+=ox;o.y+=oy;break;}}
+     for(const [ox,oy] of [[dx,0],[0,dy]]){if((ox||oy)&&walkable(o.x+ox,o.y+oy)&&!(o.x+ox===state.x&&o.y+oy===state.y)){enemyMotion.set(o,{start:now,ms:o.type==='bat'?210:325,dx:-ox,dy:-oy});o.x+=ox;o.y+=oy;break;}}
    }
  }
  if(!state.hp){E.leaveMine(state);state.location='farm';pos(10,8);state.hp=50;state.energy=Math.max(18,state.energy);fade();toast('Te retiras a la finca. No has perdido tus objetos.',3200);}
@@ -503,11 +541,14 @@ function outline(x,y,color){ctx.lineWidth=1;ctx.strokeStyle=color;ctx.strokeRect
 let targetCounter=0;
 function render(now,dt){
  fit();
- const pace=dt*(running?9.8:6.25)
- vX+=clamp(state.x-vX,-pace,pace);vY+=clamp(state.y-vY,-pace,pace);
+ const pace=dt*(stepRun?9.8:6.25)
+ const dx=clamp(state.x-vX,-pace,pace),dy=clamp(state.y-vY,-pace,pace)
+ vX+=dx;vY+=dy
+ const moving=!!(dx||dy)
+ phase=moving?(phase+Math.hypot(dx,dy)*T/(stepRun?48:32))%1:0
  const mx=clamp(vX*T+16-viewW/2,0,Math.max(0,1280-viewW));
  const my=clamp((state.location==='house'?14.5:vY)*T+19-viewH*(state.location==='farm'?.59:.53),0,Math.max(0,960-viewH));
- camX=Math.round(mx);camY=Math.round(my)
+ camX=Math.round(mx*drawScale)/drawScale;camY=Math.round(my*drawScale)/drawScale
   const left=Math.max(0,Math.floor(camX/T)-1),right=Math.min(39,Math.ceil((camX+viewW)/T)+1),top=Math.max(0,Math.floor(camY/T)-2),bottom=Math.min(29,Math.ceil((camY+viewH)/T)+2);
  ctx.fillStyle=mine()?'#434858':'#679758';ctx.fillRect(0,0,viewW,viewH);
  ctx.save();ctx.translate(-camX,-camY);
@@ -548,7 +589,7 @@ function render(now,dt){
    for(let x=6;x<35;x+=7)for(let y of [5,13,24])stack.push({x,y,kind:'torch'})
    stack.push({x:20,y:4,kind:'portal'},{x:20,y:23,kind:'portal'});
    for(const o of state.mine.nodes)if(o.hp)stack.push({...o,kind:'ore',opts:{ore:o.type,name:o.type,color:({copper:'#d59266',quartz:'#eedcc8',amber:'#e5b35b',gem:'#84d1d2',coal:'#34434e'})[o.type]}});
-   for(const o of state.mine.enemies)if(o.hp)stack.push({...o,kind:'enemy',opts:{type:o.type,alert:o.warn,color:({slime:'#8fbc94',bat:'#967bb1',spirit:'#78c3cc'})[o.type]}});
+   for(const o of state.mine.enemies)if(o.hp)stack.push({...enemyPosition(o,now),kind:'enemy',opts:{type:o.type,alert:o.warn,color:({slime:'#8fbc94',bat:'#967bb1',spirit:'#78c3cc'})[o.type]}});
  }
  const f=front();
  if(started&&hover&&((state.location==='farm'&&farmTile(hover.x,hover.y))||distance(here(),hover)<=2)&&hover.x>=0&&hover.x<40&&hover.y>=0&&hover.y<30)outline(hover.x,hover.y,'#fff4bfaa');
@@ -556,14 +597,22 @@ function render(now,dt){
  if(nextAction&&route.length)outline(nextAction.x,nextAction.y,'#ffe690');
  if(!mine())for(const o of stack){castPixelShadow(ctx,o.kind,o.x*T,o.y*T,state.season,state.rain?.5:1);}
  stack.push({x:vX,y:vY,kind:'player'});
- stack.sort((a,b)=>a.y-b.y||a.x-b.x);
+ const pull=retrieval?(now-retrieval.start)/470:1
+ const retrieving=!reduced&&pull>=0&&pull<1
+ let playerKey
+ // On the same row the hands and tools must remain visible over signs and trunks.
+ stack.sort((a,b)=>a.y-b.y||Number(a.kind==='player')-Number(b.kind==='player')||a.x-b.x);
  for(const o of stack){
    const x=o.x*T,y=o.y*T;
    if(o.kind==='player'){
-     ctx.save();ctx.translate(Math.round(x+16),Math.round(y+29));
-     drawPerson(ctx,-16,-29,{dir:face,moving:now-lastStep<165,time:reduced?0:now,style:'player',run:running&&now-lastStep<125,progress:state.fishing?.5:1-(actionUntil-now)/360,action:state.fishing?'fish':now<actionUntil?actionType:''});ctx.restore();
+     ctx.save();ctx.translate(Math.round((x+16)*drawScale)/drawScale,Math.round((y+29)*drawScale)/drawScale);
+     const cast=(now-fishingStart)/duration.fish
+     playerKey=drawPerson(ctx,-16,-29,{dir:face,moving,phase,time:reduced?0:now,style:'player',run:stepRun,
+       progress:retrieving?.64-.58*pull:state.fishing?(reduced?.65:Math.min(.64,cast)):stroke?(now-stroke.start)/(stroke.end-stroke.start):0,
+       action:state.fishing||retrieving?'fish':stroke?.action})
+     ctx.restore();
    }
-   else if(o.kind==='npc'){drawPerson(ctx,x,y,{dir:distance(o,here())<3?(state.x<o.x?'left':'down'):'down',moving:false,time:now,style:o.npc});}
+   else if(o.kind==='npc'){drawPerson(ctx,x,y,{dir:distance(o,here())<3?(state.x<o.x?'left':'down'):'down',moving:false,time:reduced?0:now+o.x*137,style:o.npc});}
    else {
      const occludes=['tree','pine','mill','farmhouse','shop','barn'].includes(o.kind)&&Math.abs(vX-o.x)<1.25&&o.y>vY&&o.y-vY<2.8
      if(occludes)ctx.globalAlpha=.48
@@ -572,9 +621,18 @@ function render(now,dt){
    }
    if(o.kind==='enemy'&&o.hp<o.maxHp){ctx.fillStyle='#362c3f';ctx.fillRect(x+8,y+5,16,2);ctx.fillStyle='#f2ad92';ctx.fillRect(x+8,y+5,Math.round(16*o.hp/o.maxHp),2);}
  }
- if(state.fishing&&context){ctx.strokeStyle='#fff9db';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(vX*T+16,vY*T);ctx.lineTo((context.x+.9)*T+16,context.y*T+15);ctx.stroke();drawObject(ctx,'bobber',(context.x+.9)*T,context.y*T,{time:now});}
- particles=particles.filter(p=>now-p.b<580);
- for(const p of particles){if(now<p.b)continue;const f=(now-p.b)/1000;ctx.globalAlpha=clamp(1.3-f*1.9,0,1);ctx.fillStyle=p.color;ctx.fillRect(Math.floor(p.x+p.dx*f),Math.floor(p.y+p.dy*f+28*f*f),2,2);}
+ const px=vX*T+16,py=vY*T+29
+ if(stroke&&!reduced)accent(ctx,playerKey,px,py,stroke.x*T+16,stroke.y*T+17,(now-stroke.start)/(stroke.end-stroke.start))
+ if((state.fishing||retrieving)&&context){
+  const spot=waterTarget(context)
+  const t=retrieving?pull:0
+  const fx=spot.x*T+16,fy=spot.y*T+16
+  const x=fx+(px-fx)*t,y=fy+(py-22-fy)*t-34*Math.sin(t*Math.PI)
+  fishingLine(ctx,playerKey,px,py,x,y,reduced?700:now-fishingStart)
+  if(retrieving&&retrieval.caught)drawObject(ctx,'fish',x-16,y-10,{time:now})
+ }
+ particles=particles.filter(p=>now-p.b<(p.leaf?720:390));
+ for(const p of particles){if(now<p.b)continue;const f=(now-p.b)/1000;ctx.globalAlpha=clamp(1.2-f*(p.leaf?1.7:3),0,1);ctx.fillStyle=p.color;ctx.fillRect(Math.floor(p.x+p.dx*f+(p.leaf?Math.sin(f*16+p.x)*4:0)),Math.floor(p.y+p.dy*f+117*f*f),p.leaf?4:2,2);}
  ctx.globalAlpha=1;
  ctx.restore();
  let night=mine()?.09:clamp((state.minute-1030)/1100,0,.32);
@@ -599,8 +657,8 @@ function tick(now){
  requestAnimationFrame(tick);
  const dt=Math.max(.002,Math.min(.04,(now-last)/1000));last=now;
  if(document.hidden)return;
- schedule(state.minute);movement(now);enemies(now);
- if(started&&!ui.panel.open&&now-lastClock>3000){E.tick(state,4);lastClock=now;if(state.minute>=1440){E.sleep(state);state.location='farm';pos(10,8);fade();toast('Se hizo tarde y has descansado. Amanece en tu finca.',3200)}}
+ updateStroke(now);schedule(state.minute);movement(now);enemies(now);
+ if(started&&!ui.panel.open&&!stroke&&now-lastClock>3000){E.tick(state,4);lastClock=now;if(state.minute>=1440){E.sleep(state);state.location='farm';pos(10,8);fade();toast('Se hizo tarde y has descansado. Amanece en tu finca.',3200)}}
  if(now-lastHUD>132){lastHUD=now;updateHUD()}
  if(now-lastSave>3000){lastSave=now;save()}
  if(!ui.toast.hidden&&now>toastUntil)ui.toast.hidden=true;

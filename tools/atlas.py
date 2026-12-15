@@ -273,51 +273,104 @@ for k,c in dict(turnip='ffe8ae',bean='98cf33',berry='f24268',melon='77b433',corn
             if k in ['melon','pumpkin']:
                 for i in range(-1,2):ball(c,i*w*.67,-10,7,w*.52,w*.75,w*.91)
         finish(k+str(stage))
+anchors={}
+def smooth(t):
+    t=min(1,max(0,t))
+    return t*t*(3-2*t)
+
 def actor(name,dir,pose,frame):
     global world
-    begin(88,86,24,0,.32)
+    begin(108,105,32,0,.32)
     world=R({'down':0,'up':pi,'right':pi/2,'left':-pi/2}[dir])
+    key=name+dir+pose+str(frame)
+    def anchor(v):
+        p=view @ world @ Vector(v)
+        anchors[key]=[round(p.x,2),round(-p.z,2)]
     shirt,hair={'player':('199b8c','87402c'),'vera':('bd3952','9c4325'),'maia':('b76031','413043'),'elio':('575096','dfcaa6'),'nil':('347da2','71605a')}[name]
     skin='ffb779'
-    phase=frame*pi/4
-    action=pose not in ['idle','walk','run']
-    hit=sin(pi*frame/7) if action else 0
+    move=pose in ['walk','run']
     run=pose=='run'
-    step=0 if action else sin(phase)*(8 if run else 5)
+    phase=frame/16 if move else 0
+    swing=sin(phase*2*pi)
     low=pose in ['plant','harvest']
-    bend=hit*(9 if low else 4)
-    h=abs(step)*.27-bend
-    lean=(3 if run else 0)+hit*(8 if low else 4)
+    heavy=pose in ['hoe','pickaxe','clear']
+    # Anticipation, short accelerating stroke, contact on frame 9, recovery.
+    wind=smooth(frame/5)*(1-smooth((frame-5)/4))
+    drive=smooth((frame-5)/4)*(1-smooth((frame-10)/5))
+    reach=smooth(frame/8)*(1-smooth((frame-10)/5))
+    if move:
+        h=(1.5 if run else .8)*cos(phase*4*pi)+(.9 if run else 0)
+        lean=(5 if run else 1.5)+.6*swing
+    elif pose=='idle':
+        lean=0;h=.55*sin(frame*pi/4)
+    elif low:
+        h=-9*reach;lean=(11 if pose=='harvest' else 8)*reach
+    elif heavy:
+        lean=(7 if pose!='clear' else 4)*drive-3*wind
+        h=1.5*wind-(3 if pose=='clear' else 5)*drive
+    elif pose=='water':
+        lean=4*reach;h=-2*reach
+    else:
+        lean=4*drive-2*wind;h=-2*drive
     for d in [-1,1]:
-        foot=(d*3.4,d*step,3+max(0,d*cos(phase))*abs(step)*.65)
-        rod('3b456e',(d*3,0,14+h*.6),foot,3)
-        box('6a3431',foot[0],foot[1]-1,foot[2],6,9,5)
+        t=(phase+(.5 if d<0 else 0))%1
+        support=.38 if run else .5
+        stride=(48 if run else 32)*support
+        if move:
+            # The planted foot moves back at the ground speed.
+            air=max(0,(t-support)/(1-support))
+            offset=stride*(min(t/support,1)-.5-smooth(air))
+            lift=(8 if run else 4.5)*sin(pi*air)
+        else:
+            offset=-d*reach*3;lift=0
+        foot=(d*3.4,offset,3+lift)
+        hip=(d*3,0,14+h*.74)
+        knee=(d*3.5,offset*.5-1.6-lift*.64-max(0,-h)*.59,8.5+lift*.62+h*.24)
+        rod('3b456e',hip,knee,3.2);rod('394062',knee,foot,2.7)
+        box('6a3431',foot[0],foot[1]-1,foot[2],6,9,5,R(.055*lift,'X'))
     ball(shirt,0,-lean*.5,19+h,8,6,9)
-    model(cyl,'37446d',0,-lean*.4,14+h,7.7,6,5)
+    model(cyl,'37446d',0,-lean*.4,14+h*.78,7.7,6,5)
     model(cyl,gold,0,-lean,24+h,7,6,3)
     for d in [-1,1]:
         shoulder=(d*6,-lean,22+h)
-        hand=(d*8,-step*d-lean,15+h)
-        if action and (d==1 or pose in ['hoe','pickaxe','clear']):
-            hand=(d*5,-9-hit*7,20+h+(-8*hit if low else 6-10*hit))
-        rod(shirt,shoulder,hand,2.7);ball(skin,*hand,2.5,2.6,2.8)
-    if action:
-        x,y,z=hand
-        if pose=='water':
-            model(cyl,sea,x,y,z,6,6,10);rod('65cbde',hand,(x,y-13,z+4-hit*7),2)
-            rod(cream,(x,y-13,z+6-hit*7),(x,y-13,z+2-hit*7),2.6)
-        elif low:ball(gold,x,y,z,4,4,3)
-        elif pose=='sword':
-            rod('b6eef5',hand,(x+sin(phase*1.1)*18,y-16,z+8-14*hit),2)
-        else:
-            angle={'hoe':1.32-2.09*hit,'pickaxe':1.71-2.49*hit,'clear':.79-1.11*hit,'fish':1.1-.47*hit}.get(pose,0)
-            length=29 if pose=='fish' else 21
-            u,v=y-length*cos(angle),z+length*sin(angle)
-            rod(wood,hand,(x,u,v),1.3)
-            if pose!='fish':
-                rod('9cadbd',(x-6,u,v),(x+6,u,v),2)
-                if pose=='pickaxe':rod('7190a3',(x+6,u,v),(x+7,u-4,v-2),1.4)
-                else:box('809bae',x,u,v-3,10,3 if pose=='hoe' else 7,7,R(angle,'X'))
+        hand=(d*8,-lean+d*(7 if run else 4)*cos(phase*2*pi) if move else -lean,15+h+(3 if run else 0))
+        if heavy:
+            hand=(d*3+3,-6-lean-3*drive+d*1.6,19+h+10*wind-2*drive+d)
+        elif d==1:
+            if low:hand=(5,-5-16*reach,15-11*reach)
+            if pose=='water':hand=(6,-6-7*reach,16+4*reach)
+            if pose=='fish':hand=(5,-7+6*wind-6*drive,19+9*wind-2*drive)
+            if pose=='sword':hand=(7+4*wind-11*drive,-8-6*drive,19+6*wind-3*drive)
+        elif low:hand=(-8,-3-10*reach,15-6*reach)
+        elbow=(d*8,(shoulder[1]+hand[1])*.5+2,(shoulder[2]+hand[2])*.5-2)
+        rod(shirt,shoulder,elbow,2.8);rod(skin,elbow,hand,2)
+        ball(skin,*hand,2.5,2.6,2.8)
+    x,y,z=hand
+    if pose=='water':
+        tilt=.92*smooth((frame-3)/5)*(1-smooth((frame-11)/4))
+        model(cyl,sea,x,y,z-3,6,6,10,R(tilt,'X'))
+        tipPos=(x,y-14,z+4-10*tilt)
+        rod('65cbde',(x,y,z-4),tipPos,1.8);ball(cream,*tipPos,2,2,2)
+        anchor(tipPos)
+    elif low:
+        if (pose=='plant')==(frame<9):ball(gold,x,y,z,3,3,3)
+        anchor(hand)
+    elif pose=='sword':
+        a=1.35*wind-1.24*smooth((frame-7)/5)*(1-smooth((frame-12)/3))
+        end=(x+sin(a)*24,y-cos(a)*24,z+11*wind-6*drive)
+        rod('b6eef5',hand,end,1.8);rod(gold,(x-4,y,z),(x+4,y,z),1.4)
+        anchor(end)
+    elif heavy or pose=='fish':
+        angle={'hoe':.66+1.24*wind-1.03*drive,'pickaxe':.83+1.48*wind-1.32*drive,'clear':.42+1.14*wind-.48*drive,'fish':.72+1.3*wind-.46*drive}[pose]
+        length=30 if pose=='fish' else 20
+        u,v=y-length*cos(angle),z+length*sin(angle)
+        rod(wood,hand,(x,u,v),1.35)
+        if pose!='fish':
+            rod('9cadbd',(x-6,u,v),(x+6,u,v),2)
+            if pose=='pickaxe':
+                for sign in [-1,1]:rod('7190a3',(x+6*sign,u,v),(x+8*sign,u-2,v-3),1.4)
+            else:box('809bae',x,u,v-3,10,3 if pose=='hoe' else 7,7,R(angle,'X'))
+        anchor((x,u,v))
     ball(hair,0,1-lean,34+h,10,9,11)
     ball(skin,0,-lean-3,33+h,9.5,8,9)
     for d in [-1,1]:
@@ -337,9 +390,10 @@ def actor(name,dir,pose,frame):
     if name=='elio':box(ink,0,-lean-11,35+h,14,1,1)
     finish(name+dir+pose+str(frame))
 for direction in ['down','up','left','right']:
-    for name in ['vera','nil','maia','elio','player']:actor(name,direction,'idle',0)
+    for name in ['vera','nil','maia','elio','player']:
+        for f in range(8):actor(name,direction,'idle',f)
     for pose in ['walk','run','hoe','pickaxe','clear','water','plant','harvest','sword','fish']:
-        for f in range(8):actor('player',direction,pose,f)
+        for f in range(16):actor('player',direction,pose,f)
 # Additional foliage and ground swatches at the same projected resolution.
 for j in range(1,6):
     begin()
@@ -395,5 +449,7 @@ png+=chunk(b'IDAT',zlib.compress(b''.join(b'\0'+r for r in rows),9))+chunk(b'IEN
 suffix='3' if scale==3 else ''
 (root/('atlas'+suffix+'.png')).write_bytes(png)
 (root/('frames'+suffix+'.mjs')).write_text('// Generated by tools/atlas.py\nexport const frames='+json.dumps(regions,separators=(',',':'))+'\n')
+if scale==2:
+    (root/'anchors.mjs').write_text('// Generated by tools/atlas.py\nexport const anchors='+json.dumps(anchors,separators=(',',':'))+'\n')
 print(len(regions),'sprites',len(png),'bytes')
 

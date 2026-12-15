@@ -16,6 +16,7 @@ function brushes(g,seed){
  return [box,oval,line,rand]
 }
 const ink='#422e40', timber='#743d34',honey='#df9352',cream='#ffdf98'
+import {frameKey} from './motion.mjs'
 import {frames} from './frames.mjs'
 import {frames as triple} from './frames3.mjs'
 const atlas=new Image(),large=new Image()
@@ -52,9 +53,10 @@ export function sprite(g,k,x,y,o){
  if(k==='farmhouse'&&o.label?.startsWith('Casa de'))id='villa'
  if(k==='shop'&&o.label?.includes('Taller'))id='forge'
  if(k==='enemy'){
-  id=o.type;y+=Math.round(2*Math.sin(t*.009))
+  id=o.type;y+=t?Math.round((o.alert?1:2)*Math.sin(t*(o.alert?.024:.009))):0
   if(o.alert){
    const [b]=brushes(g,1)
+   if(t)y-=Math.round(2*Math.sin(t*.019))
    b('#ff521e',x+14,y-20,5,11);b(cream,x+15,y-19,2,7);b('#ff521e',x+14,y-7,5,4)
   }
  }
@@ -69,12 +71,11 @@ export function sprite(g,k,x,y,o){
  return stamp(g,id,x+16,y+(building?15:k==='fish'?20:25))
 }
 export function person(g,x,y,o){
- const a=({remove:'harvest',build:'plant',fertilize:'plant'})[o.action]||o.action
- const pose=a||(o.moving?o.run?'run':'walk':'idle')
- const frame=a?Math.max(0,Math.min(7,Math.floor(o.progress*8))):o.moving?Math.floor(o.time/(o.run?27:42))%8:0
+ const key=frameKey(o)
  const [,oval]=brushes(g,0)
  oval('#182e4255',x+16,y+28,12,4)
- stamp(g,o.style+o.dir+pose+frame,x+16,y+29)
+ stamp(g,key,x+16,y+29)
+ return key
 }
 export function terrain(g,k,x,y,o){
  const [b,e,l,r]=brushes(g,o.seed*17713)
