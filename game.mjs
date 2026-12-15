@@ -1,6 +1,7 @@
 import * as E from './engine.mjs';
 import {MAPS,SPAWN,BRIDGE,GROUND_SIZE as T,getMap,groundAt,canWalk,interactAt,exitAt} from './map.mjs';
 import {drawTile,drawObject,drawPerson} from './art.mjs';
+import {decorateTile,decorateWater,castPixelShadow} from './scenery.mjs';
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(['world','area','calendar','clock','money','quest-text','energy','energy-text','health','toast','taskline','near-label','journal','map','bag','act','joystick','thumb','hotbar','panel','panel-kicker','panel-title','panel-body','close','splash','start'].map(id=>[id,$(id)]));
 const ctx=ui.world.getContext('2d',{alpha:false});
@@ -432,15 +433,22 @@ function canvasGround(){
  for(let y=0;y<30;y++)for(let x=0;x<40;x++){
    const id=landAt(x,y);
    drawTile(g,id,x*T,y*T,{season:state.season,seed:x*127+y,edges:waterEdges(x,y,id)});
+   decorateTile(g,id,x,y,landAt,state.season,state.location);
  }
  groundCacheKey=k;return groundCache;
 }
 function waterEdges(x,y,id){return id==='water'?{n:landAt(x,y-1)!=='water',s:landAt(x,y+1)!=='water',w:landAt(x-1,y)!=='water',e:landAt(x+1,y)!=='water'}:null}
 function fit(){
  const b=ui.world.getBoundingClientRect(),width=b.width,height=b.height,compact=width<690;
- drawScale=compact?Math.max(.92,width/427):clamp(Math.min(width/680,height/402),1,2.38);
+ drawScale=compact?Math.max(1.02,width/340):clamp(Math.min(width/735,height/417),1,2.48);
  viewW=Math.round(width/drawScale);viewH=Math.round(height/drawScale);
- if(ui.world.width!==viewW||ui.world.height!==viewH){ui.world.width=viewW;ui.world.height=viewH;ctx.imageSmoothingEnabled=false}
+ // Render the authored pixel art to a denser screen buffer. Keeps the painted
+ // pixels and palette, but avoids oversized block scaling on Retina phones.
+ const density=Math.min(2.35,(devicePixelRatio||1)*drawScale);
+ const w=Math.round(viewW*density),h=Math.round(viewH*density);
+ if(ui.world.width!==w||ui.world.height!==h){ui.world.width=w;ui.world.height=h;}
+ ctx.setTransform(w/viewW,0,0,h/viewH,0,0);
+ ctx.imageSmoothingEnabled=false;
 }
 function outline(x,y,color){ctx.lineWidth=1;ctx.strokeStyle=color;ctx.strokeRect(x*T+1.5,y*T+1.5,29,29)}
 let targetCounter=0;
@@ -459,6 +467,7 @@ function render(now,dt){
  for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
    const raw=landAt(x,y),effective=effectiveTile(x,y),t=farmTile(x,y),py=y*T,px=x*T;
    if(effective==='water'||effective!==raw)drawTile(ctx,effective,px,py,{season:state.season,time:reduced?0:now,seed:x*127+y,edges:waterEdges(x,y,effective)});
+   if(effective==='water')decorateWater(ctx,x,y,landAt,state.season,reduced?0:now,state.location==='beach');
    if(!t)continue;
    if(t.crop){const c=E.CROPS[t.crop],stage=Math.min(3,Math.floor(t.age*3/c.days));stack.push({x,y,kind:'crop',opts:{crop:c.harvest,name:c.harvest,stage,ready:t.age>=c.days}});}
    if(t.debris)stack.push({x,y,kind:({grass:'weeds',twig:'wood',stone:'rock'})[t.debris]});
@@ -489,11 +498,15 @@ function render(now,dt){
  if(started&&hover&&((state.location==='farm'&&farmTile(hover.x,hover.y))||distance(here(),hover)<=2)&&hover.x>=0&&hover.x<40&&hover.y>=0&&hover.y<30)outline(hover.x,hover.y,'#fff4bfaa');
  else if(started&&(farmTile(f.x,f.y)||targetAt(f.x,f.y)))outline(f.x,f.y,'#fff1c679');
  if(nextAction&&route.length)outline(nextAction.x,nextAction.y,'#ffe690');
+ if(!mine())for(const o of stack){castPixelShadow(ctx,o.kind,o.x*T,o.y*T,state.season,state.rain?.5:1);}
  stack.push({x:vX,y:vY,kind:'player'});
  stack.sort((a,b)=>a.y-b.y||a.x-b.x);
  for(const o of stack){
    const x=o.x*T,y=o.y*T;
-   if(o.kind==='player'){drawPerson(ctx,x,y,{dir:face,moving:now-lastStep<165,time:reduced?0:now,style:'player',action:state.fishing?'fish':now<actionUntil?actionType:''});}
+   if(o.kind==='player'){
+     ctx.save();ctx.translate(Math.round(x+16),Math.round(y+29));ctx.scale(1.13,1.13);
+     drawPerson(ctx,-16,-29,{dir:face,moving:now-lastStep<165,time:reduced?0:now,style:'player',action:state.fishing?'fish':now<actionUntil?actionType:''});ctx.restore();
+   }
    else if(o.kind==='npc'){drawPerson(ctx,x,y,{dir:distance(o,here())<3?(state.x<o.x?'left':'down'):'down',moving:false,time:now,style:o.npc});}
    else if(o.kind==='chicken'){
      ctx.fillStyle='#f8e9be';ctx.fillRect(x+6,y+11,13,9);ctx.fillRect(x+14,y+7,7,9);ctx.fillStyle='#f6aa5d';ctx.fillRect(x+21,y+12,3,3);ctx.fillRect(x+9,y+20,2,3);ctx.fillRect(x+15,y+20,2,3);ctx.fillStyle='#bd6357';ctx.fillRect(x+16,y+5,4,3);ctx.fillStyle='#423b30';ctx.fillRect(x+18,y+9,1,1);
@@ -509,11 +522,19 @@ function render(now,dt){
  if(night){ctx.fillStyle=mine()?'rgba(26,35,59,.09)':'rgba(34,40,90,'+night+')';ctx.fillRect(0,0,viewW,viewH);}
  if(!mine()&&state.rain&&!reduced){ctx.fillStyle='#cadee95c';for(let j=0;j<90;j++){const x=((j*83+now*.071)%viewW)|0,y=((j*53+now*.36)%viewH)|0;ctx.fillRect(x,y,1,5);}}
  if(!mine()&&!state.rain&&!reduced){
-   for(let i=0;i<13;i++){const x=((i*91+now*.010)%viewW)|0,y=(i*67%viewH+Math.sin(now*.002+i)*9)|0;
-     ctx.fillStyle=i%3?'#fff5b34d':'#fff4c181';ctx.fillRect(x,y,2,2);}
+   const dusk=state.minute>=1080;
+   for(let i=0;i<13;i++){
+     const x=((i*91+now*.011)%viewW)|0,y=(i*67%viewH+Math.sin(now*.002+i)*13)|0;
+     ctx.fillStyle=dusk?'#fded83ad':i%3?'#fff5b340':'#ffe6b177';ctx.fillRect(x,y,2,2);
+     if(i%5===0){
+       const wave=(Math.floor(now/140)+i)%4;
+       ctx.fillStyle=dusk?'#f7dc5288':'#eec0a5';
+       ctx.fillRect(x-2,y-wave,2,2);ctx.fillRect(x+2,y-wave,2,2);
+     }
+   }
  }
- const topWash=ctx.createLinearGradient(0,0,0,110);topWash.addColorStop(0,'#203d3565');topWash.addColorStop(1,'#203d3500');
- ctx.fillStyle=topWash;ctx.fillRect(0,0,viewW,110);
+ const topWash=ctx.createLinearGradient(0,0,0,102);topWash.addColorStop(0,'#203d353e');topWash.addColorStop(1,'#203d3500');
+ ctx.fillStyle=topWash;ctx.fillRect(0,0,viewW,102);
 }
 function tick(now){
  requestAnimationFrame(tick);

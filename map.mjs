@@ -188,3 +188,77 @@ export function exitAt(map,x,y){
 }
 
 spot(farm,30,19,'lake','Pescar en el estanque');
+
+
+// Landscape composition, separate from the playable routes and crop grid.
+const cropBox=(x,y)=>x>=6&&x<=21&&y>=10&&y<=20;
+const natural=(m,x,y)=>m.tiles[y]?.[x]==='grass'||m.tiles[y]?.[x]==='darkGrass';
+function patch(m,kind,cx,cy,rx,ry,filter=()=>true){
+ for(let y=Math.max(1,cy-ry);y<=Math.min(H-2,cy+ry);y++)for(let x=Math.max(1,cx-rx);x<=Math.min(W-2,cx+rx);x++){
+  if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1&&natural(m,x,y)&&filter(x,y)&&!(m===farm&&cropBox(x,y)))m.tiles[y][x]=kind;
+ }
+}
+function garden(m,kind,coords,options={}){
+ for(const [x,y] of coords){
+  if(x<=0||x>=W-1||y<=0||y>=H-1||m===farm&&cropBox(x,y)||m.tiles[y][x]==='water'||m.tiles[y][x]==='bridge')continue;
+  if(m.objects.some(o=>o.x===x&&o.y===y||o.hitbox&&x>=o.hitbox.x&&x<o.hitbox.x+o.hitbox.w&&y>=o.hitbox.y&&y<o.hitbox.y+o.hitbox.h))continue;
+  obj(m,kind,x,y,{opts:{seed:127+x*41+y*109,...options}});
+ }
+}
+function stagger(m,cx,cy,points){
+ for(const [kind,x,y,extra] of points)garden(m,kind,[[cx+x,cy+y]],extra);
+}
+const flowerBed=[['flower',-1,0],['flower',0,0],['flower',1,1],['flower',2,1],['bush',2,-1],['flower',3,0],['weeds',-2,0]];
+const wildBank=[['weeds',-1,0],['weeds',0,-1],['flower',0,0],['bush',1,-1],['flower',1,1],['flower',2,0]];
+// A domestic entrance court framed by fruit trees, terracotta pots and stacked logs.
+patch(farm,'sand',8,8,4,2);patch(farm,'stone',12,7,3,2);patch(farm,'path',2,9,2,3);
+garden(farm,'tree',[[4,4],[12,4],[15,5],[17,5],[20,5],[3,15],[3,18]],{fruit:true});
+garden(farm,'fence',[[5,5],[6,5],[5,6],[12,6],[13,6],[14,6],[15,6]]);
+garden(farm,'barrel',[[7,7],[11,8],[12,7],[15,7],[3,8]]);
+garden(farm,'wood',[[4,6],[4,7],[4,8],[4,10],[24,18],[25,19]]);
+garden(farm,'table',[[5,8],[14,7],[24,22]]);
+garden(farm,'bench',[[5,7],[14,8],[25,22]]);
+stagger(farm,5,8,flowerBed);stagger(farm,16,8,flowerBed);stagger(farm,21,8,flowerBed);
+garden(farm,'flower',[[7,9],[8,9],[17,9],[18,9],[20,9],[21,9],[22,10],[23,11],[22,12],[23,13],[22,16],[22,18],[22,20],[22,21],[20,21],[18,21],[17,22],[14,21],[13,22],[12,21],[11,21],[9,22],[8,21],[6,21]]);
+garden(farm,'bush',[[4,11],[4,14],[4,17],[4,20],[22,11],[22,14],[22,17],[22,19],[15,21],[10,21],[7,22]]);
+patch(farm,'darkGrass',26,18,3,4);patch(farm,'darkGrass',10,24,7,3);
+patch(farm,'stone',24,23,2,1);
+garden(farm,'tree',[[23,11],[25,13],[24,17],[27,21],[24,24],[29,23],[7,24],[11,25],[13,25],[17,24],[21,23]],{fruit:true});
+garden(farm,'barrel',[[24,21],[29,18],[36,21]]);
+garden(farm,'wood',[[3,23],[5,24],[12,26],[14,26],[23,26]]);
+stagger(farm,34,19,wildBank);stagger(farm,31,24,wildBank);
+// Town: broad calçada, flowered fountain perimeter, plaza market and shaded cafe.
+patch(town,'stone',8,11,3,3);patch(town,'stone',30,14,4,3);
+patch(town,'grass',25,20,5,2);patch(town,'stone',26,19,3,2);
+rect(town,'stone',14,12,2,4);rect(town,'stone',21,12,2,4);rect(town,'stone',17,15,3,2);
+garden(town,'tree',[[12,8],[20,8],[25,11],[26,15],[12,15],[10,17],[31,17],[30,18],[24,22],[22,20],[15,20]],{fruit:true});
+garden(town,'flower',[[13,9],[14,9],[15,9],[16,10],[17,11],[19,11],[20,11],[23,9],[22,11],[23,13],[22,15],[20,16],[17,16],[16,15],[15,14],[14,14],[13,15],[12,16],[15,17],[18,18],[21,18],[23,18],[26,16],[30,15],[32,15],[8,10],[6,10]]);
+garden(town,'barrel',[[12,12],[12,13],[12,17],[14,6],[14,7],[16,8],[16,9],[22,9],[24,10],[26,10],[11,18],[28,14],[29,15]]);
+garden(town,'table',[[13,17],[14,17],[23,16],[24,16],[27,17],[28,17],[29,17]]);
+garden(town,'bench',[[16,11],[20,15],[13,18],[14,18],[25,18],[27,18],[28,18]]);
+garden(town,'bush',[[12,14],[13,16],[16,16],[19,18],[21,17],[25,12],[25,14],[23,19],[26,18],[31,13],[11,9],[9,14],[11,15]]);
+// Riverside: alternating dark copses, reed islands and furnished angling spots.
+patch(river,'darkGrass',14,5,4,3);patch(river,'darkGrass',7,13,5,4);patch(river,'darkGrass',13,22,6,5);
+patch(river,'darkGrass',30,12,4,4);patch(river,'stone',16,8,2,2);patch(river,'stone',17,20,2,2);
+patch(river,'sand',19,14,4,3);patch(river,'sand',26,15,3,4);
+for(const [x,y] of [[15,8],[16,12],[13,19],[16,23],[28,10],[27,16],[29,21],[31,24],[8,25],[8,5],[15,4]])stagger(river,x,y,wildBank);
+garden(river,'tree',[[15,3],[16,6],[13,9],[9,13],[3,12],[13,15],[16,16],[11,18],[10,22],[14,24],[16,27],[27,6],[35,9],[28,11],[32,13],[34,20],[33,24],[37,25]]);
+garden(river,'pine',[[12,6],[6,12],[3,16],[12,19],[13,25],[5,26],[32,7],[36,22]]);
+garden(river,'barrel',[[16,7],[17,8],[17,9],[17,19],[18,20],[28,16],[25,16]]);
+garden(river,'bench',[[17,7],[17,22],[15,20],[28,15]]);
+garden(river,'rock',[[18,6],[18,7],[18,14],[18,24],[18,25],[19,26],[25,12],[25,20],[25,24],[29,19]]);
+// Red hills: outcrops and scrub pockets open onto the approach plaza.
+patch(ridge,'stone',22,8,5,4);patch(ridge,'stone',31,7,4,4);patch(ridge,'stone',28,13,6,4);patch(ridge,'sand',11,15,3,2);
+patch(ridge,'darkGrass',15,18,6,5);patch(ridge,'darkGrass',33,20,4,6);
+for(const [x,y] of [[15,10],[15,16],[19,16],[24,16],[23,20],[29,15],[34,13],[34,23],[12,22]])stagger(ridge,x,y,wildBank);
+garden(ridge,'rock',[[24,5],[23,6],[26,4],[30,4],[32,5],[32,8],[31,9],[33,9],[24,8],[34,10],[25,12],[25,13],[29,12],[30,13],[28,15],[32,13],[18,8],[17,9],[12,11],[12,14],[14,16],[13,20],[26,21],[31,24],[32,26]]);
+garden(ridge,'pine',[[9,8],[11,10],[7,11],[14,10],[9,16],[11,17],[16,19],[21,19],[24,14],[31,10],[34,11],[35,15],[29,20],[26,23]]);
+garden(ridge,'barrel',[[26,8],[26,9],[30,8],[30,9],[29,10]]);garden(ridge,'wood',[[23,14],[24,12],[25,8],[24,9],[32,9]]);
+// Coast: separate sheltered picnic terrace from the open sand and harbour.
+patch(beach,'darkGrass',12,13,4,3);patch(beach,'darkGrass',9,23,5,3);
+patch(beach,'stone',14,16,3,2);patch(beach,'sand',18,18,4,4);patch(beach,'sand',20,8,5,3);
+for(const [x,y] of [[10,14],[13,12],[15,19],[14,21],[11,23],[13,25],[18,10],[19,21],[20,25]])stagger(beach,x,y,wildBank);
+garden(beach,'tree',[[4,11],[7,12],[10,10],[8,18],[8,21],[13,8],[13,20],[16,10]],{fruit:true});
+garden(beach,'barrel',[[14,15],[17,16],[18,17],[20,17],[21,17],[27,16]]);
+garden(beach,'table',[[13,17],[15,18],[16,19]]);garden(beach,'bench',[[13,18],[13,16],[16,18],[14,19]]);
+garden(beach,'rock',[[17,8],[20,7],[20,9],[18,11],[23,12],[20,13],[20,20],[22,21],[20,22],[17,25],[18,26],[18,27],[19,28]]);
