@@ -137,7 +137,9 @@ function painter(f,p,g){
    const bands=Math.sin(cur)+(river?.40:.72)*Math.sin(across*.036+along*.020)+.40*Math.sin(across*.084-along*.016+1.6);
    const shimmer=s(.74,1.75,bands)*.070+s(.45,.93,Math.cos(cur*.53+along*.026))*.020;
    const depth=sea?.30:river?.38:.44;
-   const bl=.009*(n-.5)+.013*Math.sin(x*.035+y*.027)+shimmer;
+   const ripple=Math.sin(x*.24+y*.19+.8*Math.cos(y*.11))+.65*Math.sin(x*.33-y*.16);
+   const varied=sea?.026*(s(.9,1.35,ripple)-.65*s(.9,1.55,-ripple)):river?.016*s(1,1.6,ripple):.010*s(1,1.55,ripple);
+   const bl=.010*(n-.5)+.013*Math.sin(x*.035+y*.027)+shimmer+varied;
    const t=depth+bank*(1-depth)*(.85+.07*Math.sin(cur*.56))+bl;
    const [r,gr,b]=toned[Math.round(clamp(t,0,1)*120)];
    const landBank=id==='grass'||id==='darkGrass'?p.grass:p.sand;

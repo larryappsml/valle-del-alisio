@@ -5,6 +5,7 @@
 *{box-sizing:border-box}body{margin:0 auto;max-width:1180px;padding:24px;background:#fff2cf;color:#344436;font:16px system-ui}
 h1,h2{font-family:Georgia,serif}nav{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px}
 select,input,button{font:inherit;padding:6px;color:inherit}canvas{image-rendering:pixelated;background:#acc97c;border-radius:6px;max-width:100%}
+.icon-plate{width:48px;height:48px;}#icons figure{width:110px;}#icons figcaption{font-size:11px;}
 section{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0}figcaption{font:13px monospace}a{color:#246554}
 </style>
 <h1>Taller de sprites · Valle del Alisio</h1>
@@ -23,6 +24,9 @@ section{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0}figcaption{font:13px
 <h2>Cultivos ilustrados · de brote a cosecha</h2>
 <p>Cada fila muestra las cuatro etapas y alterna tierra seca y regada.</p>
 <section id="crops" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px"></section>
+<h2>Frutales · especie y crecimiento</h2><section id="orchards"></section>
+<h2>El paseo de los Veleros</h2><section id="harbor"></section>
+<h2>Iconos del inventario y los lugares</h2><section id="icons"></section>
 <h2>Atlas base de Blender</h2>
 <p>Incluye versiones sustituidas por ilustraciones durante el dibujo. Usa los nombres internos para buscar poses y objetos.</p>
 <nav><input id="search" placeholder="Ej. playerdownwater" aria-label="Filtrar por nombre"><output id="count"></output></nav>
@@ -31,13 +35,18 @@ section{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0}figcaption{font:13px
 import {frames} from '../frames.mjs'
 import {sprite,person,terrain} from '../atelier.mjs'
 import {cropArtIds} from '../farm-crops.mjs'
-import {ITEMS,NPCS} from '../engine.mjs'
+import {ITEMS,NPCS,ORCHARD} from '../engine.mjs'
 import {LANDMARKS} from '../map.mjs'
 import {drawLandmark} from '../landmarks-art.mjs'
 import {drawPortrait,PORTRAIT_W,PORTRAIT_H} from '../portraits.mjs'
 import {MACHINES} from '../workshop.mjs'
 import {drawWorkshop} from '../workshop-art.mjs'
+import {drawOrchard} from '../orchard-art.mjs'
+import {drawHarbor} from '../harbor-art.mjs'
+import {itemEmblem,panelEmblems} from '../ui-icons.mjs'
+import {registerWorkshop} from '../workshop.mjs'
 import {duration} from '../motion.mjs'
+registerWorkshop();
 const $=id=>document.getElementById(id)
 function options(id,items){for(const item of items)$(id).add(new Option(item,item))}
 for(const [id,nombre] of [['player','Protagonista'],...NPCS.map(n=>[n.id,n.name+' · '+n.role])])$('actor').add(new Option(nombre,id))
@@ -85,20 +94,20 @@ function world(){
   const g=card('new-scenes',m.name,186,124);g.scale(2,2);
   drawWorkshop(g,id,30,25,{status:'ready',time:740,season:$('season').value});
  }
- for(const label of ['Casa del limonero','Casa de Alba','Casa de la Loma','Casa del Mirador','Casa del Patio','La Alacena','Taller']){
+ for(const label of ['Casa del limonero','Casa de Alba','Casa de la Loma','Casa del Mirador','Casa del Patio','La Alacena','Herrería • Herramientas y minerales']){
   const g=card('houses',label,276,258);g.scale(2,2);
   sprite(g,label.startsWith('Casa')?'farmhouse':'shop',53,98,{seed:25,season:$('season').value,map:'town',label,time:0});
  }
  for(const k of ['farmhouse','shop','forge','mill','barn','tree','pine','bush','fence','rail','chest','shipping','barrel','bench','table','wood','rock','flower','weeds','bed','chicken','duck','bat','slime','spirit','trout','torch','stairs','turnip','berry','bean','wheat','pumpkin','melon','corn','radish','snowpea','wild','frost']){
-  const crop=!frames[k]&&!!frames[k+'3']&&!['tree','pine','bush'].includes(k)
-  const big=['farmhouse','shop','forge','mill','barn'].includes(k)
-  const w=big?300:140,h=big?320:['tree','pine'].includes(k)?240:120
+  const crop=cropArtIds.includes(k);
+  const big=['farmhouse','shop','forge','mill','barn'].includes(k);
+  const w=big?420:190,h=big?290:['tree','pine'].includes(k)?220:130;
   const g=card('world',k,w,h);g.scale(2,2)
-  sprite(g,crop?'crop':k==='forge'?'shop':k,w/4-16,h/2-40,{label:k==='forge'?'Taller':'',seed:25,fruit:true,season:$('season').value,crop:k,stage:3,time:900,fixed:true})
+  sprite(g,crop?'crop':k==='forge'?'shop':k,w/4-16,h/2-40,{map:k==='shop'||k==='forge'?'town':'farm',label:k==='forge'?'Herrería • Herramientas y minerales':k==='shop'?'La Alacena':'',seed:25,fruit:false,season:$('season').value,crop:k,stage:3,time:900,fixed:true})
  }
 }
 function stages(){
- $('crops').replaceChildren()
+ $('crops').replaceChildren();$('orchards').replaceChildren();$('harbor').replaceChildren()
  for(const k of cropArtIds){
   const g=card('crops',ITEMS[k].name,264,83);g.scale(2,2);
   for(let stage=0;stage<4;stage++){
@@ -107,6 +116,20 @@ function stages(){
    sprite(g,'crop',x,y,{seed:77,season:$('season').value,crop:k,stage})
   }
  }
+ for(const [id,t] of Object.entries(ORCHARD)){
+  const g=card('orchards',t.name,384,145);g.scale(2,2);
+  for(let stage=0;stage<4;stage++)drawOrchard(g,stage*46+8,40,{sapling:id,time:0,ripe:stage===3,stage,season:$('season').value,seed:77});
+ }
+ for(const [id,label,w,h] of [['harbor-lateen','Vela latina',244,205],['harbor-skiff','Bote de remos',157,106],['harbor-net','Red de esparto',132,94],['harbor-cargo','Carga del paseo',132,94]]){
+  const g=card('harbor',label,w,h);g.scale(2,2);
+  drawHarbor(g,id,w/4-16,h/2-48,{time:700});
+ }
+}
+for(const [id,item] of [...Object.entries(ITEMS),...Object.keys(panelEmblems).map(id=>[id,{name:id}])]){
+ const f=document.createElement('figure'),cap=document.createElement('figcaption');cap.textContent=item.name;
+ const pic=document.createElement('div');pic.className='icon-plate';
+ pic.innerHTML='<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">'+itemEmblem(id)+'</svg>';
+ f.append(pic,cap);$('icons').append(f);
 }
 $('season').onchange=()=>{world();stages()};world();stages()
 const image=new Image();image.src='../atlas.png';await image.decode()

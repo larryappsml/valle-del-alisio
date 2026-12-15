@@ -272,13 +272,13 @@ function noise(x,y,w){
  return (hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b
 }
 const green=[
- ['#63a34a','#7fbc43','#91c941','#a4d34c','#b6dd56','#d5ec72'],
+ ['#62984b','#77af48','#8bc24d','#9ccc50','#afda5e','#cde478'],
  ['#6b9f3c','#88b43b','#9bc43e','#b6d048','#c7d957','#e3eb79'],
  ['#a26939','#b4833b','#cc9c42','#dab84d','#e8c353','#ffdd75'],
  ['#87acbc','#9cbfce','#b5d4de','#c5dee4','#dbf0ed','#f6fffa']
 ]
 export const isWild=k=>['grass','darkGrass','path','sand'].includes(k)
-const soil=['#cf8d51','#e7a958','#f4bd68','#f9ca7a','#ffda8b','#ffe6a3']
+const soil=['#c18a4d','#dba351','#ebaf58','#f4bf66','#f8ca75','#fbd98a']
 // Sample the whole district in world coordinates, so the contours continue
 // across map tiles. Keep hard edges only where paving or water begins.
 export function meadow(g,land,s,offset={x:0,y:0}){

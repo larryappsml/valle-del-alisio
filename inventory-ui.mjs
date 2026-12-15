@@ -1,44 +1,15 @@
 /** Visual satchel and accessible quick belt. The app supplies gameplay callbacks. */
 import {ITEMS,SEASONS} from './engine.mjs';
-import {panelEmblems,toolEmblems} from './ui-icons.mjs';
+import {panelEmblems,itemEmblem} from './ui-icons.mjs';
 import {
  BELT_SIZE,KIT_TOOLS,KIT_HELPERS,kitEntry,setBeltSlot,swapBeltSlots,equipBeltSlot,equipKitItem
 } from './kit.mjs';
 const memo=new WeakMap(),beltMemo=new WeakMap();
 const $=(tag,text,cls)=>{const a=document.createElement(tag);if(text!=null)a.textContent=text;if(cls)a.className=cls;return a;};
 const button=(text,cls)=>{const b=$('button',text,cls);b.type='button';return b;};
-const palette={
- turnip:['#e8c589','#c98e5d'],bean:['#80aa63','#496947'],beet:['#b55d76','#7f3e5e'],eggplant:['#9282af','#504862'],potato:['#caab71','#906545'],
- wild:['#e47b78','#ae514d'],wheat:['#e7bd60','#a77b51'],frost:['#b6c8c0','#706998'],berry:['#df959d','#b5527a'],melon:['#b6c97a','#68955c'],
- corn:['#f1cb7b','#c18b5c'],pumpkin:['#edac68','#b65936'],radish:['#efbba7','#bc665e'],snowpea:['#98be9a','#4d8b76']
-};
-const leaf='<path fill="#426e55" d="M12 12h-2V9H8V6h4v2h2v4h2V8h2V6h3v3h-2v3h-3v3h-4z"/><path fill="#8faf6a" d="M9 7h3v2h-2zm9 1h2V7h-2z"/>';
-const packet=(light,dark)=>'<path fill="#57483b" d="M5 2h14v2h2v18H3V5h2z"/><path fill="#f3d9aa" d="M6 3h12v3h2v15H4V6h2z"/><path fill="#d2a774" d="M6 4h12v2H6zM4 19h16v2H4z"/><path fill="#fff1cd" d="M5 7h14v11H5z"/><path fill="'+dark+'" d="M9 13h8v4h-2v2h-4v-2H8v-3h1z"/><path fill="'+light+'" d="M10 13h5v3h-2v2h-2v-2H9v-2h1z"/><g transform="translate(2 2) scale(.75)">'+leaf+'</g>';
-const ore=(fill='#b3aba1',low='#7b7f81')=>'<path fill="#55483d" d="M3 11h3V7h3V5h8v3h3v4h2v8H2v-6h1z"/><path fill="'+low+'" d="M4 12h3V8h3V6h7v3h2v4h2v6H3v-4h1z"/><path fill="'+fill+'" d="M7 9h3V7h6v3h3v4h-4v2H8v-2H6v-3h1z"/><path fill="#fff2cf" d="M10 8h4v1h-4zm-2 2h2v2H8z" opacity=".8"/>';
-const produce=(light,dark)=>leaf+'<path fill="#534138" d="M7 11h12v3h2v5h-3v2H8v-2H5v-6h2z"/><path fill="'+dark+'" d="M8 12h10v3h2v3h-3v2H9v-2H6v-4h2z"/><path fill="'+light+'" d="M9 13h8v2h1v2h-3v2H9v-2H7v-2h2z"/><path fill="#fff5d5" d="M10 14h4v1h-4z" opacity=".75"/>';
-const bread='<path fill="#644638" d="M3 11h2V8h3V5h11v3h2v9h-3v3H6v-2H3z"/><path fill="#bb744b" d="M4 12h2V9h3V6h9v3h2v7h-3v3H7v-2H4z"/><path fill="#efb878" d="M5 13h2v-3h3V7h8v3h1v5h-3v3H7v-2H5z"/><path fill="#fff1bd" d="M11 8h2v3h-2zm3 2h2v3h-2zm-6 2h2v3H8z"/>';
-const timber='<path fill="#514237" d="M3 14h2v-4h3V7h3V4h7v2h3v8h-3v4h-3v3H5v-2H3z"/><path fill="#a4694a" d="M4 15h2v-4h3V8h3V5h5v2h3v6h-3v4h-3v3H6v-2H4z"/><path fill="#ddb680" d="M12 6h5v2h2v4h-3v2h-4v-2h-2V8h2z"/><path fill="#885d41" d="M13 8h4v4h-4zM7 14h4v2H7z"/>';
-const dye={copper:['#dca179','#9d6652'],copper_bar:['#e7a97e','#a86148'],gem:['#8fc5c6','#5b829e'],quartz:['#e1cfd1','#b3939b'],amber:['#e9b267','#b57349'],coal:['#a2999b','#61565f'],stone:['#b3b0a7','#7f8e93']};
-const fish=new Set(['trout','carp','smelt','inkfish','minnow','eel']);
-const food=new Set(['snack','loaf','flour','egg','duckegg','grain']);
-const grown=id=>palette[id];
-function pictogram(e){
- if(!e)return '<path fill="#a78b6e" d="M10 7h4v4h4v2h-4v4h-4v-4H6v-2h4z"/>';
- if(e.kind==='tool'||e.kind==='helper')return toolEmblems[e.key]||panelEmblems.bag;
- if(e.kind==='sapling')return packet('#9fbe73','#477e57');
- if(e.kind==='seed')return packet(...(palette[e.crop.harvest]||['#baca8e','#688865']));
- if(fish.has(e.key)||e.kind==='fish')return panelEmblems.fish;
- if(food.has(e.key)||e.edible&&e.kind!=='crop')return bread;
- if(e.kind==='crop'||grown(e.key))return produce(...(grown(e.key)||['#e1a383','#a96656']));
- if(e.kind==='decoration')return e.key==='fence'?timber:e.key==='path'?ore('#e8d2a1','#b98764'):panelEmblems.craft;
- if(e.key==='wood')return timber;
- if(e.key==='fiber'||e.key==='bait'||e.key==='fertilizer'||e.key==='moss')return produce('#b6bd7e','#6b996a');
- if(dye[e.key])return ore(...dye[e.key]);
- return panelEmblems.bag;
-}
 function icon(entry,cl='kit-icon'){
  const a=$('span',null,cl);a.setAttribute('aria-hidden','true');
- a.innerHTML='<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">'+pictogram(entry)+'</svg>';
+ a.innerHTML='<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">'+itemEmblem(entry)+'</svg>';
  return a;
 }
 const countBadge=e=>e&&e.kind!=='tool'&&e.kind!=='helper'&&!e.empty;

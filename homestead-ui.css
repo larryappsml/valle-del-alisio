@@ -205,3 +205,8 @@
   .deck .kit-hud,.deck .hotbar{padding-block:5px;}
   #nightfall .night-copy{margin-bottom:max(12px,env(safe-area-inset-bottom));}
 }
+
+/* The contextual glyph belongs to the actual object: mill, bed, fish, or tool. */
+#near-icon{display:inline-flex;width:16px;height:16px;flex:none;margin-right:5px;vertical-align:-4px}
+#near-icon svg{width:100%;height:100%;display:block}
+#taskline:has(#near-icon:not([hidden]))::before{display:none}

@@ -24,7 +24,9 @@ import {drawPlazaObject} from './plaza-art.mjs'
 import {drawGrottoOre,drawGrottoTile} from './grotto-art.mjs'
 import {drawHero} from './hero-art.mjs'
 import {drawNeighbor} from './neighbors-art.mjs'
-import {drawVillageHouse} from './village-houses.mjs'
+import {drawVillageHouse,drawFarmArchitecture} from './village-houses.mjs'
+import {drawGroundPlate} from './ground-plates.mjs'
+import {drawBotany} from './botany-art.mjs'
 import {drawWildlife} from './wildlife-art.mjs'
 import {frameKey} from './motion.mjs'
 import {frames} from './frames.mjs'
@@ -51,8 +53,9 @@ function stamp(g,key,x,y){
 }
 export function sprite(g,k,x,y,o){
  const t=o.time||0
- if(k==='mill'){mill(g,x+16,y+24,o);return true}
  const season=['spring','summer','autumn','winter'].indexOf(o.season)
+ if(drawFarmArchitecture(g,k,x,y,o,season))return true
+ if(k==='mill'){mill(g,x+16,y+24,o);return true}
  let id=k
  if(k==='flower'&&o.seed%6)id+=''+(o.seed%6)
  if(k==='tree')id=(o.fruit?'fruit':o.seed%2?'oak':'tree')+season
@@ -64,9 +67,10 @@ export function sprite(g,k,x,y,o){
  if(k==='shop'&&o.label?.includes('Taller'))id='forge'
  if(drawVillageHouse(g,k,x,y,o,season))return true
  if(drawWildlife(g,k,x,y,o))return true
+ if(drawBotany(g,k,x,y,o))return true
+ if(drawFarmObject(g,k,x,y,o,season))return true
  if(illustrated(g,['villa','forge'].includes(id)?id:k,x,y,o,season))return true
  if(drawPlazaObject(g,k,x,y,o,season))return true
- if(drawFarmObject(g,k,x,y,o,season))return true
  if(k==='enemy'){
   id=o.type;y+=t?Math.round((o.alert?1:2)*Math.sin(t*(o.alert?.024:.009))):0
   if(o.alert){
@@ -97,45 +101,7 @@ export function person(g,x,y,o){
 export function terrain(g,k,x,y,o){
  const [b,e,l,r]=brushes(g,o.seed*17713)
  const detail=()=>stamp(g,'tile'+k+(o.seed%8),x+16,y+16)
- if(k==='stone'){
-  // Hand-cut limestone: staggered joints, lit top lip and subdued moss.
-  const grout='#877967';b(grout,x,y,32,32)
-  g.save();g.beginPath();g.rect(x,y,32,32);g.clip()
-  for(let row=0;row<3;row++){
-   const Y=y+[0,10,21][row],h=[9,10,10][row],shift=row%2?6:0
-   for(let i=-1;i<3;i++){
-    const u=x+i*15+shift,w=14,p=['#cabe9b','#d3c4a0','#b9ac8c','#cdb899'][r(4)]
-    b('#a39479',u,Y+1,w,h);b(p,u+1,Y,w-2,h)
-    b('#e5d6ae',u+2,Y,w-4,1);b('#94866e',u+2,Y+h-1,w-4,1)
-    b('#9d927c',u+1+r(9),Y+2+r(4),1+r(3),1)
-    if(r(4)===1)b('#9d9a74',u+4+r(6),Y+h-2,2,1)
-   }
-  }
-  g.restore();return true
- }
- if(k==='bridge'){
-  const {n,s,w,e}=o.bridge||{},vert=(n||s)&&!(w||e)
-  const plank=['#aa734f','#b67d52','#c2915f','#b9855a']
-  b('#735044',x,y,32,32)
-  if(vert){
-   for(let i=0;i<32;i+=8){
-    b(plank[r(4)],x+i,y,7,32);b('#d6a477',x+i,y+1,1,29);
-    for(let j=0;j<3;j++){b('#9a6b50',x+i+2,y+2+r(25),1,3+r(3));}
-    if(r(2))b('#6e5f54',x+i+4,y+2,1,2)
-   }
-  }else{
-   for(let i=0;i<32;i+=8){
-    b(plank[r(4)],x,y+i,32,7);b('#d6a477',x+1,y+i,29,1)
-    for(let j=0;j<3;j++){b('#9a6b50',x+2+r(25),y+i+2,3+r(3),1);}
-    if(r(2))b('#6e5f54',x+2,y+i+4,2,1)
-   }
-  }
-  if(!n){b('#8f6249',x,y,32,2);b('#d4a36f',x+1,y,29,1)}
-  if(!s){b('#755041',x,y+29,32,3);b('#98694d',x,y+29,32,1)}
-  if(vert&&!w)b('#835742',x,y,2,32);
-  if(vert&&!e)b('#835742',x+30,y,2,32);
-  return true
- }
+ if(drawGroundPlate(g,k,x,y,o))return true
  if(k==='woodFloor'){
   // Wide, worn honey-toned planks instead of repeating blocks.
   const boards=['#b5794e','#bd8758','#c19162','#b77f54']

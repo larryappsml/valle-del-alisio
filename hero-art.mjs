@@ -3,7 +3,9 @@
  *  still position water, fishing line and impact effects.
  */
 import {anchors} from './anchors.mjs';
-const poses=new Map(),W=116,H=92,OX=58,OY=77,HI=2;
+export const CHARACTER_DENSITY=2;
+const poses=new Map(),W=116,H=92,OX=58,OY=77,HI=CHARACTER_DENSITY;
+const ANATOMY=7;
 const P={
  navy:'#374457',shade:'#514056',hairDark:'#4c3441',hair:'#783e35',hairLight:'#ac6444',
  faceShade:'#aa675f',skin:'#e6a783',skinLight:'#ffd4a2',blush:'#d27d71',
@@ -231,22 +233,22 @@ export function paintHero(g,{dir,action,n,anchor}){
  const wind=grip[action]?.[0][n]||0, reach=grip[action]?.[1][n]||0, drive=reach;
  const low=action==='plant'||action==='harvest',heavy=action==='clear'||action==='pickaxe'||action==='hoe';
  const [body,lean,cloth]=exposures[action],bob=body[n],lag=cloth[n];
- const dx=side?f*(lean[n]+(running?2:1)):lean[n]*.3,torso=-28+bob;
+ const dx=side?f*(lean[n]+(running?2:1)):lean[n]*.3,gripTorso=-28+bob,torso=gripTorso-ANATOMY;
  const legOrder=side?[f,-f]:[-1,1];
  for(const d of legOrder){
   const i=(n+(d<0?8:0))%16, stride=walk?strideAnim[action][0][i]:0,lift=walk?strideAnim[action][1][i]:0;
   const x=side?d*2+f*stride:d*4+dx*.5,y=(side?0:stride*(up?-.33:.33))-lift;
-  q.l(P.navy,d*(side?2:4)+dx,-14+bob,x-2,y-4,5);
-  q.l(P.denim,d*(side?2:4)+dx,-13+bob,x-1,y-5,3);
-  q.b(P.denimLight,x-1,y-7,2,2);q.b('#73908f',x-1,y-6,1);boot(q,x,y,side?f:1);
+  q.l(P.navy,d*(side?2:4)+dx,-14+bob-ANATOMY,x-2,y-4,5);
+  q.l(P.denim,d*(side?2:4)+dx,-13+bob-ANATOMY,x-1,y-5,3);
+  q.b(P.denimLight,x-1,y-7,2,2);q.b('#73908f',x-1,y-6,1);q.l('#7d9595',d*(side?2:4)+dx+.5,-12+bob-ANATOMY,x+.25,y-9,.5);q.b('#95a4a0',x-1,y-6.5,2,.5);boot(q,x,y,side?f:1);
  }
  const tx=anchor?.[0]??0,ty=anchor?.[1]??0;
  let hx=dx+(side?f*9:10),hy=torso+13;
  if(anchor){
   if(action==='plant'||action==='harvest'){hx=tx;hy=ty;}
-  else if(action==='water'){hx=clamp(tx+(side?-f*9:-6),-17,17);hy=clamp(ty+2,torso-4,torso+17);}
-  else if(heavy){hx=tx*.38;hy=torso+6-wind*7+drive*3;}
-  else{hx=clamp(tx*.45,-16,16);hy=torso+8-wind*6;}
+  else if(action==='water'){hx=clamp(tx+(side?-f*9:-6),-17,17);hy=clamp(ty+2,gripTorso-4,gripTorso+17);}
+  else if(heavy){hx=tx*.38;hy=gripTorso+6-wind*7+drive*3;}
+  else{hx=clamp(tx*.45,-16,16);hy=gripTorso+8-wind*6;}
  }else if(walk){hx+=side?f*swingNear[n]:0;hy+=swingNear[n]*.6;}
 
  // Far wrist peeks beyond the bag or waist when seen side-on. The light edge
@@ -324,17 +326,17 @@ export function drawHeroWake(g,x,y,progress,o={}){
  const dir=['up','down','right','left'].includes(o.dir)?o.dir:'down';
  if(n===WAKE.length-1&&typeof g.drawImage==='function'&&(typeof document!=='undefined'||typeof OffscreenCanvas!=='undefined'))return drawHero(g,x,y,'player'+dir+'idle0');
  const [height,spread,chin,armX,armY]=WAKE[n],q=brush(g),side=dir==='right'||dir==='left';
- const f=dir==='left'?-1:1,bodyX=side?f*(spread*.27):0,t=-28+height;
+ const f=dir==='left'?-1:1,bodyX=side?f*(spread*.27):0,extension=ANATOMY*(1-height/14),t=-28+height-extension;
  g.save();g.translate(Math.round(x+16),Math.round(y+29));
  for(const k of [-1,1]){
   const bx=k*(side?2+spread*.3:4+spread*.4);
-  q.l(P.navy,k*3+bodyX,-14+height,bx-2,-4,5);q.l(P.denim,k*3+bodyX,-13+height,bx-1,-5,3);
+  q.l(P.navy,k*3+bodyX,-14+height-extension,bx-2,-4,5);q.l(P.denim,k*3+bodyX,-13+height-extension,bx-1,-5,3);
   q.b(P.denimLight,bx-1,-7,2,2);boot(q,bx,0,side?f:1);
  }
  const far=side?-f:-1,near=-far;
- const other={sx:bodyX+far*6,sy:t+3,ex:bodyX+far*11,ey:Math.min(t+8,armY+6),hx:bodyX+(-far*armX),hy:armY,far:true};
- const front={sx:bodyX+near*7,sy:t+3,ex:bodyX+near*11,ey:Math.min(t+8,armY+6),hx:bodyX+(-near*armX),hy:armY+((n%2)*.5),far:false};
- if(o.reduced){other.hy=-15;front.hy=-15;other.ey=t+8;front.ey=t+8;}
+ const other={sx:bodyX+far*6,sy:t+3,ex:bodyX+far*11,ey:Math.min(t+8,armY+6-extension),hx:bodyX+(-far*armX),hy:armY-extension,far:true};
+ const front={sx:bodyX+near*7,sy:t+3,ex:bodyX+near*11,ey:Math.min(t+8,armY+6-extension),hx:bodyX+(-near*armX),hy:armY-extension+((n%2)*.5),far:false};
+ if(o.reduced){other.hy=t+13;front.hy=t+13;other.ey=t+8;front.ey=t+8;}
  arm(q,other,'shoulder');waist(q,dir,bodyX,t,n<7?1.5:0);arm(q,other,'wrist');palm(q,other);
  arm(q,front);palm(q,front);
  head(q,dir,bodyX,t-7+chin, n<2||n===6, n<4?-1:1);

@@ -102,18 +102,18 @@ export function decorateWater(g,x,y,land,season,now,sea){
    rect(g,'#8cddc7',px+ox+t%5,py+oy,7+t%4,1);rect(g,'#c4f4d6',px+ox+2+t%4,py+oy+1,4+t%4,1);
  }
 }
-const castSize={tree:[72,19],pine:[50,14],farmhouse:[125,18],shop:[125,18],barn:[52,15],wood:[10,4],rock:[10,4],bush:[39,9],crop:[21,5],weeds:[20,5],flower:[19,5],chest:[32,7],bench:[14,4],barrel:[10,4],fence:[13,4]};
+const castSize={tree:[58,13],pine:[45,11],farmhouse:[142,14],shop:[96,13],barn:[58,12],wood:[10,4],rock:[10,4],bush:[39,9],crop:[21,5],weeds:[20,5],flower:[19,5],chest:[32,7],bench:[14,4],barrel:[10,4],fence:[13,4]};
 export function castPixelShadow(g,kind,x,y,season,strength=1){
  const s=castSize[kind];if(!s)return;
- const [w,h]=s,cx=x+16+w*.24,cy=y+24;
+ const [w,h]=s,cx=x+18+w*.055,cy=y+24;
  const old=g.globalAlpha;
- g.globalAlpha=old*.20*strength;
+ g.globalAlpha=old*.16*strength;
  const color=season==='winter'?'#415967':'#244555';
  for(let i=0;i<h;i+=2){
    const a=Math.sin((i+1)/(h+1)*Math.PI),span=Math.round(w*(.43+.58*a));
    rect(g,color,cx-span/2+i*.55,cy+i,span,2);
  }
- g.globalAlpha=old*.10*strength;
+ g.globalAlpha=old*.075*strength;
  for(let i=0;i<h;i+=2){
    const a=Math.sin((i+1)/(h+1)*Math.PI),span=Math.round(w*(.31+.35*a));
    rect(g,color,cx-span/2-5+i*.35,cy+i-1,span,2);

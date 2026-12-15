@@ -2,7 +2,9 @@
 
 [Jugar gratis en el navegador](https://larryappsml.github.io/valle-del-alisio/). Simulador original de granja y vida tranquila en un valle mediterráneo. Arte de píxeles y código propios; no usa recursos de Stardew Valley. [Consulta las referencias y decisiones de diseño](research.md).
 
-## Valle del Alisio 0.20
+## Valle del Alisio 0.21
+
+Redibujo del paisaje, los personajes, los edificios, los cultivos y los objetos, a proporciones coherentes. [Hoja de arte](docs/PASE-ARTE-V21.md) · [Galería viva de los sprites](docs/galeria.html).
 
 - Finca, villa, ribera, sierra y playa están conectadas por caminos directos y movimiento libre en diagonal. Repara el puente para llegar a la costa.
 - Catorce cultivos, cuatro frutales que tú plantas, estaciones, riego y un corral. Recupera los bancales y limpia troncos y rocas por golpes.
