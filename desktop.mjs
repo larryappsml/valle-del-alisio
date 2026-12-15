@@ -28,7 +28,8 @@ setInterval(()=>{
  if(tone)play(tone,1.3)
 },540)
 export function options({card,btn,renderPanel}){
- const c=card('Pantalla y sonido','La escala automática se adapta al tamaño de la ventana.')
+ const version=document.querySelector('meta[name=alisio-version]')?.content
+ const c=card('Pantalla y sonido','La escala automática se adapta al tamaño de la ventana.'+(version?' · Versión '+version:''))
  for(const z of [0,2,3,4])btn(c,z?z+'×':'Auto',()=>{settings.zoom=z;persist();renderPanel()},{off:z===settings.zoom})
  btn(c,'Pantalla completa',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
  btn(c,'Movimiento reducido · '+(settings.reduced?'Sí':'No'),()=>{settings.reduced=!settings.reduced;persist();renderPanel()})

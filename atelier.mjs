@@ -20,6 +20,8 @@ import {illustrated} from './illustration.mjs'
 import {drawCrop,drawFurrow} from './farm-crops.mjs'
 import {stampPerson} from './farm-actors.mjs'
 import {drawFarmObject} from './farm-objects.mjs'
+import {drawPlazaObject} from './plaza-art.mjs'
+import {drawGrottoOre,drawGrottoTile} from './grotto-art.mjs'
 import {frameKey} from './motion.mjs'
 import {frames} from './frames.mjs'
 import {frames as triple} from './frames3.mjs'
@@ -52,11 +54,12 @@ export function sprite(g,k,x,y,o){
  if(k==='tree')id=(o.fruit?'fruit':o.seed%2?'oak':'tree')+season
  if(k==='pine'||k==='bush')id+=season
  if(k==='crop'){if(drawCrop(g,x,y,o))return true;id=o.crop+o.stage}
- if(k==='ore')id=o.ore||'copper'
+ if(k==='ore'){if(drawGrottoOre(g,x,y,o))return true;id=o.ore||'copper'}
  if(k==='fence'&&o.dir==='down')id='rail'
  if(k==='farmhouse'&&o.label?.startsWith('Casa de'))id='villa'
  if(k==='shop'&&o.label?.includes('Taller'))id='forge'
  if(illustrated(g,['villa','forge'].includes(id)?id:k,x,y,o,season))return true
+ if(drawPlazaObject(g,k,x,y,o,season))return true
  if(drawFarmObject(g,k,x,y,o,season))return true
  if(k==='enemy'){
   id=o.type;y+=t?Math.round((o.alert?1:2)*Math.sin(t*(o.alert?.024:.009))):0
@@ -103,7 +106,42 @@ export function terrain(g,k,x,y,o){
   }
   g.restore();return true
  }
- if(k==='woodFloor'||k==='bridge')return detail()
+ if(k==='bridge'){
+  const {n,s,w,e}=o.bridge||{},vert=(n||s)&&!(w||e)
+  const plank=['#aa734f','#b67d52','#c2915f','#b9855a']
+  b('#735044',x,y,32,32)
+  if(vert){
+   for(let i=0;i<32;i+=8){
+    b(plank[r(4)],x+i,y,7,32);b('#d6a477',x+i,y+1,1,29);
+    for(let j=0;j<3;j++){b('#9a6b50',x+i+2,y+2+r(25),1,3+r(3));}
+    if(r(2))b('#6e5f54',x+i+4,y+2,1,2)
+   }
+  }else{
+   for(let i=0;i<32;i+=8){
+    b(plank[r(4)],x,y+i,32,7);b('#d6a477',x+1,y+i,29,1)
+    for(let j=0;j<3;j++){b('#9a6b50',x+2+r(25),y+i+2,3+r(3),1);}
+    if(r(2))b('#6e5f54',x+2,y+i+4,2,1)
+   }
+  }
+  if(!n){b('#8f6249',x,y,32,2);b('#d4a36f',x+1,y,29,1)}
+  if(!s){b('#755041',x,y+29,32,3);b('#98694d',x,y+29,32,1)}
+  if(vert&&!w)b('#835742',x,y,2,32);
+  if(vert&&!e)b('#835742',x+30,y,2,32);
+  return true
+ }
+ if(k==='woodFloor'){
+  // Wide, worn honey-toned planks instead of repeating blocks.
+  const boards=['#b5794e','#bd8758','#c19162','#b77f54']
+  b('#80593f',x,y,32,32)
+  for(let j=0;j<4;j++){
+   const Y=y+j*8,offset=4+((y>>5)*17+j*11+(x>>5)%2*13)%24;
+   b(boards[(r(4)+j)%4],x,Y,32,7)
+   b('#d5a676',x,Y,32)
+   if(((x>>5)+j)%3!==1){b('#91674e',x+offset,Y+1,1,6);b('#d2a379',x+offset+1,Y+2,1,4)}
+   for(let i=0;i<4;i++){const u=2+r(25);b(i===0?'#976747':'#a87955',x+u,Y+2+r(4),2+r(4));}
+  }
+  return true
+ }
  if(k==='water'){
   const t=(o.time||0)/800
   b('#209eab',x,y,32,32);detail()
@@ -124,16 +162,7 @@ export function terrain(g,k,x,y,o){
   }
   return true
  }
- if(k==='mine'||k==='mineWall'){
-  const wall=k==='mineWall',a=o.floor>=10?2:o.floor>=5?1:0
-  b(wall?'#201d34':['#665464','#78454a','#34506b'][a],x,y,32,32)
-  detail()
-  for(let i=0;i<12;i++){
-   const u=x+r(27),v=y+r(24)
-   b('#130f2733',u,v,5,wall?8:3);b('#ffddaa20',u,v,4)
-  }
-  return true
- }
+ if(drawGrottoTile(g,k,x,y,o))return true
  if(k==='wet'||k==='tilled'){drawFurrow(g,x,y,o,k==='wet');return true}
  if(!['grass','darkGrass','path','sand'].includes(k)||!['spring','summer'].includes(o.season))return false
  let grass=k.endsWith('rass')

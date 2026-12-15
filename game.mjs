@@ -7,7 +7,8 @@ import {drawTile as baseTile,drawObject as baseObject} from './art.mjs';
 import {resolution,interior,sprite,terrain,person as drawPerson} from './atelier.mjs';
 function drawTile(...args){if(!terrain(...args))baseTile(...args)}
 function drawObject(...args){if(!sprite(...args))baseObject(...args)}
-import {decorateTile,decorateWater,castPixelShadow} from './scenery.mjs';
+import {decorateTile,castPixelShadow} from './scenery.mjs';
+import {waterCurrent} from './shore-art.mjs';
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(['world','area','calendar','clock','money','quest-text','energy','energy-text','health','toast','taskline','near-label','journal','map','bag','act','joystick','thumb','hotbar','panel','panel-kicker','panel-title','panel-body','close','splash','start'].map(id=>[id,$(id)]));
 const ctx=ui.world.getContext('2d',{alpha:false});
@@ -525,8 +526,13 @@ function canvasGround(){
  if(outside)meadow(g,landAt,E.SEASONS.findIndex(s=>s.id===state.season))
  for(let y=0;y<30;y++)for(let x=0;x<40;x++){
    const id=landAt(x,y);
-   if(outside&&isWild(id))continue;
-   drawTile(g,id,x*T,y*T,{floor:state.mine.floor,season:state.season,seed:x*127+y,edges:waterEdges(x,y,id)});
+   if(id==='water'&&state.location==='town'){
+     // The fountain is a real solid obstacle; the visible base is paved.
+     drawTile(g,'stone',x*T,y*T,{season:state.season,seed:x*127+y});continue;
+   }
+   if(outside&&(isWild(id)||id==='water'))continue;
+   const bridge=id==='bridge'?{n:landAt(x,y-1)==='bridge',s:landAt(x,y+1)==='bridge',w:landAt(x-1,y)==='bridge',e:landAt(x+1,y)==='bridge'}:null;
+   drawTile(g,id,x*T,y*T,{floor:state.mine.floor,season:state.season,seed:x*127+y,edges:waterEdges(x,y,id),bridge});
    decorateTile(g,id,x,y,landAt,state.season,state.location);
  }
  if(state.location==='house')interior(g)
@@ -560,12 +566,11 @@ function render(now,dt){
  const stack=[];
  for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
    const raw=landAt(x,y),effective=effectiveTile(x,y),t=farmTile(x,y),py=y*T,px=x*T;
-   if(effective==='water'&&state.location==='town'){ctx.fillStyle='#c9a988';ctx.fillRect(px,py,T,T)}
-   else if(effective==='water'||effective!==raw){
+   if(effective==='water'&&state.location!=='town')waterCurrent(ctx,x,y,landAt,state.season,reduced?0:now,state.location==='beach');
+   else if(effective!==raw){
      const soil=t?.tilled?{n:farmTile(x,y-1)?.tilled,s:farmTile(x,y+1)?.tilled,w:farmTile(x-1,y)?.tilled,e:farmTile(x+1,y)?.tilled}:null;
      drawTile(ctx,effective,px,py,{season:state.season,time:reduced?0:now,seed:x*127+y,edges:waterEdges(x,y,effective),soil});
    }
-   if(effective==='water'&&state.location!=='town')decorateWater(ctx,x,y,landAt,state.season,reduced?0:now,state.location==='beach');
    if(!t)continue;
    if(t.crop){const c=E.CROPS[t.crop],stage=Math.min(3,Math.floor(t.age*3/c.days));stack.push({x,y,kind:'crop',opts:{crop:c.harvest,name:c.harvest,stage,ready:t.age>=c.days}});}
    if(t.debris)stack.push({x,y,kind:({grass:'weeds',twig:'wood',stone:'rock'})[t.debris]});
@@ -595,7 +600,7 @@ function render(now,dt){
  }else{
    for(let x=6;x<35;x+=7)for(let y of [5,13,24])stack.push({x,y,kind:'torch'})
    stack.push({x:20,y:4,kind:'portal'},{x:20,y:23,kind:'portal'});
-   for(const o of state.mine.nodes)if(o.hp)stack.push({...o,kind:'ore',opts:{ore:o.type,name:o.type,color:({copper:'#d59266',quartz:'#eedcc8',amber:'#e5b35b',gem:'#84d1d2',coal:'#34434e'})[o.type]}});
+   for(const o of state.mine.nodes)if(o.hp)stack.push({...o,kind:'ore',opts:{ore:o.type,floor:state.mine.floor,name:o.type,color:({copper:'#d59266',quartz:'#eedcc8',amber:'#e5b35b',gem:'#84d1d2',coal:'#34434e'})[o.type]}});
    for(const o of state.mine.enemies)if(o.hp)stack.push({...enemyPosition(o,now),kind:'enemy',opts:{type:o.type,alert:o.warn,color:({slime:'#8fbc94',bat:'#967bb1',spirit:'#78c3cc'})[o.type]}});
  }
  const f=front();
@@ -642,9 +647,11 @@ function render(now,dt){
  for(const p of particles){if(now<p.b)continue;const f=(now-p.b)/1000;ctx.globalAlpha=clamp(1.2-f*(p.leaf?1.7:3),0,1);ctx.fillStyle=p.color;ctx.fillRect(Math.floor(p.x+p.dx*f+(p.leaf?Math.sin(f*16+p.x)*4:0)),Math.floor(p.y+p.dy*f+117*f*f),p.leaf?4:2,2);}
  ctx.globalAlpha=1;
  ctx.restore();
- let night=mine()?.09:clamp((state.minute-1030)/1100,0,.32);
- if(night){ctx.fillStyle=mine()?'rgba(26,35,59,.09)':'rgba(34,40,90,'+night+')';ctx.fillRect(0,0,viewW,viewH);}
- if(!mine()&&state.location!=='house'&&state.rain&&!reduced){ctx.fillStyle='#cadee95c';for(let j=0;j<90;j++){const x=((j*83+now*.071)%viewW)|0,y=((j*53+now*.36)%viewH)|0;ctx.fillRect(x,y,1,5);}}
+ const outdoors=!mine()&&state.location!=='house',night=clamp((state.minute-1080)/980,0,.29),dusk=clamp(1-Math.abs(state.minute-1080)/100,0,1)*.08;
+ if(outdoors&&dusk){ctx.fillStyle='rgba(179,93,67,'+dusk+')';ctx.fillRect(0,0,viewW,viewH);}
+ if(outdoors&&night){ctx.fillStyle='rgba(35,47,83,'+night+')';ctx.fillRect(0,0,viewW,viewH);}
+ if(outdoors&&state.rain){ctx.fillStyle='#455a791b';ctx.fillRect(0,0,viewW,viewH);}
+ if(outdoors&&state.rain&&!reduced){ctx.fillStyle='#cadee95c';for(let j=0;j<90;j++){const x=((j*83+now*.071)%viewW)|0,y=((j*53+now*.36)%viewH)|0;ctx.fillRect(x,y,1,5);}}
  if(!mine()&&state.location!=='house'&&!state.rain&&!reduced){
    const dusk=state.minute>=1080;
    for(let i=0;i<13;i++){
@@ -673,5 +680,5 @@ function tick(now){
  render(now,dt);
 }
 ui.splash.hidden=started;
-if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
 fit();pos(state.x,state.y);updateHUD();requestAnimationFrame(tick);
