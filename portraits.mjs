@@ -113,7 +113,150 @@ function clothing(o,p){
   dash(x,y,2,1,l);
  }
 }
-function face(o,p,expr){
+
+export const PORTRAIT_MOODS=Object.freeze(['neutral','happy','laugh','surprise','focused','worried','tender']);
+const moodAliases={proud:'focused',determined:'focused',serious:'focused',concerned:'worried',sad:'worried',curious:'surprise',smile:'happy',grin:'happy',soft:'tender'};
+const moodFor=key=>PORTRAIT_MOODS.includes(key)?key:Object.hasOwn(moodAliases,key)?moodAliases[key]:'neutral';
+// Eyes: x, width, row, aperture, iris offset. Each has a separate silhouette and gaze.
+// Mouth: x, row, width, unevenness. Signature cheek/crease marks stay recognizable by mood.
+const features={
+ vera:{eyes:[[21,8,29,3,3],[35,8,28,3,3]], brow:[[-1,0,1],[1,0,-1]], mouth:[27,39,11,0], base:'smile',warm:'#d4867c',detail:'petal',salt:[[23,36],[26,35],[39,34]], blush:1},
+ nil:{eyes:[[21,8,30,2,4],[35,7,30,2,4]], brow:[[0,0,0],[1,0,-1]], mouth:[28,39,9,-1],base:'crook',warm:'#b9796b',detail:'sun',salt:[[21,34],[41,34]],blush:0},
+ maia:{eyes:[[22,7,29,3,2],[35,7,28,3,2]], brow:[[-2,-1,1],[1,0,-1]], mouth:[28,40,9,0],base:'firm',warm:'#bf746a',detail:'smith',salt:[[22,34],[25,34],[27,35],[39,34],[41,35]],blush:1},
+ elio:{eyes:[[22,7,30,2,3],[36,7,30,2,2]], brow:[[1,0,0],[0,0,1]], mouth:[29,40,8,0],base:'quiet',warm:'#bc7c71',detail:'glasses',salt:[[22,36],[41,36]],blush:0},
+ alba:{eyes:[[21,8,30,3,3],[35,9,29,3,3]], brow:[[0,-1,1],[1,-1,0]], mouth:[26,39,12,1],base:'beam',warm:'#d88470',detail:'freckles',salt:[[21,34],[23,35],[25,34],[26,36],[39,34],[41,34],[42,36]],blush:2},
+ bruna:{eyes:[[23,7,30,3,2],[36,7,30,3,3]], brow:[[1,-1,0],[0,-1,1]], mouth:[29,39,8,0],base:'quiet',warm:'#ca816d',detail:'honey',salt:[[23,36],[27,35],[39,36],[41,35]],blush:1},
+ simon:{eyes:[[21,8,31,2,3],[35,8,30,2,2]], brow:[[1,0,0],[0,0,1]], mouth:[26,40,12,1],base:'half',warm:'#c08070',detail:'weather',salt:[[23,35],[25,36],[41,35],[39,36]],blush:0},
+ dario:{eyes:[[20,9,30,2,4],[35,8,30,3,3]], brow:[[-1,0,1],[0,0,-1]], mouth:[27,41,12,-1],base:'firm',warm:'#bd806c',detail:'wood',salt:[[22,35],[26,35],[42,35]],blush:0},
+ irene:{eyes:[[22,8,29,3,3],[35,8,29,3,2]], brow:[[0,-1,1],[1,-1,0]], mouth:[27,39,11,1],base:'smile',warm:'#d9887b',detail:'flour',salt:[[23,35],[25,34],[40,35],[42,34]],blush:2}
+};
+
+function facialDetail(o,p,f,mood){
+ const {r,line,poly}=o,[sL,s,sM,sD,sO]=p.skin,[hL,h,hD,hO]=p.hair,dx=p.dx,t=p.head;
+ const dot=(x,y,a,b,k)=>r(x+dx,y,a,b,k);
+ const path=(k,coords,w=1)=>line(k,coords.map(([x,y])=>[x+dx,y]),w);
+ const patch=(k,coords)=>poly(k,coords.map(([x,y])=>[x+dx,y]));
+
+ // Place beard texture behind the mouth so every expression remains visible.
+ if(t==='sea'||t==='craft'||t==='flat'){
+  const whisker=t==='sea'?h:hD;
+  patch(whisker,[[21,36],[23,38],[27,42],[31,44],[37,44],[42,40],[44,36],[45,39],[44,44],[41,47],[36,50],[30,50],[26,48],[22,44]]);
+  patch(t==='sea'?hL:h,[[23,40],[27,43],[31,46],[37,46],[41,43],[42,44],[38,48],[33,49],[28,47],[24,44]]);
+  if(t==='craft'){path(hO,[[24,41],[26,43],[30,46],[32,47]]);dot(36,47,3,1,hL);dot(40,44,2,1,hL);}
+  if(t==='sea'){dot(25,43,1,1,hD);dot(27,46,2,1,hD);dot(36,48,1,1,hD);dot(41,43,1,1,hD);}
+  if(t==='flat'){dot(29,46,2,1,hL);dot(34,47,2,1,h);}
+ }
+
+ const happy=mood==='happy', laugh=mood==='laugh', wow=mood==='surprise', think=mood==='focused', worry=mood==='worried', soft=mood==='tender';
+ for(let i=0;i<2;i++){
+  const [x0,w0,y0,a,look]=f.eyes[i], left=i===0;
+  let x=x0,y=y0,w=w0,n=a,iris=look;
+  if(wow){y-=1;n+=2;iris=Math.floor(w/2);}
+  if(think){y+=i===0?0:1;n=Math.max(2,n-1);iris=Math.max(2,Math.min(w-2,iris+(f.detail==='smith'?0:1)));}
+  if(worry){y+=1;n=Math.max(2,n);iris-=left?0:1;}
+  if(soft){n=Math.max(2,n-1);iris+=left?0:-1;}
+  if(happy){n=Math.max(2,n-1);if(f.base==='beam'||f.detail==='flour')y-=1;}
+  const bow=f.brow[i], by=y0-5-(wow?2:worry?1:0)+(think?1:0);
+  const mid=x+Math.floor(w/2);
+  const inner=left?1:-1;
+  let brow=bow;
+  if(wow)brow=[bow[0]-1,-2,bow[2]-1];
+  if(think)brow=left?[-1,0,2]:[2,0,-1];
+  if(worry)brow=left?[2,0,-2]:[-2,0,2];
+  if(happy||laugh)brow=[0,-1,left?1:0];
+  if(soft)brow=left?[1,0,-1]:[-1,0,1];
+  path(hD,[[x,by+brow[0]],[mid,by+brow[1]],[x+w-1,by+brow[2]]]);
+  if(f.detail==='wood'||f.detail==='weather'||f.detail==='smith')dot(mid-1,by+brow[1]+1,3,1,hD);
+
+  if(laugh || (happy && (f.detail==='honey'||f.detail==='weather'||f.detail==='sun'))){
+   // Individual eye arcs: brisk narrow laugh, open chevron, or one half-shut eye.
+   const squint=(f.detail==='sun'||f.detail==='weather')&&left;
+   const lift=f.detail==='flour'||f.detail==='freckles'?2:1;
+   path(hO,[[x,y+1],[x+2,y-lift],[x+w-3,y-lift+(squint?1:0)],[x+w-1,y+1]]);
+   dot(x+1,y+2,w-2,1,sL);dot(x+1,y+3,Math.max(3,w-3),1,sM);
+   if(f.detail==='flour'||f.detail==='petal')dot(x+(left?0:w-1),y,1,1,hO);
+  }else{
+   const eye='#fff3d3', glint='#fff7e2', arch=wow||f.detail==='petal'||f.detail==='freckles';
+   const wing=f.detail==='smith'&&think?0:1;
+   patch(sD,[[x-1,y+wing],[x+1,y-1],[x+w-2,y-1],[x+w,y+wing],[x+w-1,y+n],[x+1,y+n]]);
+   patch(eye,[[x,y+1],[x+1,y-(wow?1:0)],[x+w-2,y-(wow?1:0)],[x+w-1,y+1],[x+w-2,y+n],[x+1,y+n]]);
+   path(hO,[[x,y+wing],[x+2,y-(arch?1:0)],[x+w-3,y-(arch?1:0)],[x+w-1,y+(think&&inner===1?1:0)]]);
+   const pupil=Math.max(x+1,Math.min(x+w-3,x+iris-1));
+   dot(pupil,y,3,n,p.eye);dot(pupil+1,y,1,n,hO);
+   dot(pupil+(left?0:1),y,1,1,glint);
+   if(n>=4)dot(pupil+1,y+2,1,1,hO);
+   if(wow||f.detail==='glasses')dot(x+1,y+n,w-2,1,sD);
+   if(f.detail==='petal'||f.detail==='flour'||f.detail==='freckles')dot(left?x-1:x+w,y,1,1,hO);
+  }
+  if(f.detail==='sun'||f.detail==='weather')dot(x+(left?0:w-3),y+n+1,3,1,sM);
+ }
+
+ // Nose planes and dimples are tailored to the profile, not a line drawn over the eye.
+ if(f.detail==='wood'||f.detail==='weather'){
+  path(sD,[[33,31],[34,34],[35,35],[34,36]]);dot(31,35,3,1,sL);
+ }else if(f.detail==='honey'||f.detail==='petal'){
+  dot(31,32,1,3,sL);dot(31,35,3,1,sL);dot(34,35,1,1,sD);
+ }else{
+  dot(31,31,2,4,sL);dot(33,34,2,2,sM);dot(31,35,2,1,sL);
+ }
+ dot(34,36,1,1,sD);
+ const red=happy||laugh||soft, shade=red?f.warm:sM;
+ const softCheeks=f.blush+(red?1:0);
+ patch(shade,[[21,35],[24,34],[27,35],[27,36+softCheeks],[25,37+softCheeks],[22,37]]);
+ patch(shade,[[36,35],[38,34],[41,34],[42,35],[41,37+softCheeks],[37,37]]);
+ for(const [x,y] of f.salt)dot(x,y,1,1,f.detail==='flour'?'#ffdab2':sD);
+ if(softCheeks>=2){dot(23,36,2,1,f.warm);dot(39,36,2,1,f.warm);}
+ if(worry){dot(26,37,2,1,sL);dot(37,37,2,1,sL);dot(41,33,1,1,sL);}
+ if(f.detail==='smith'){dot(21,37,1,2,sD);dot(22,39,1,1,h);}
+ if(f.detail==='freckles')dot(29,34,1,1,sD);
+ if(f.detail==='glasses'){dot(21,37,2,1,sD);dot(41,37,2,1,sD);}
+ if(f.detail==='weather'){path(sM,[[21,36],[23,38],[24,38]]);dot(39,38,3,1,sM);}
+ if(f.detail==='sun'){dot(23,38,2,1,sL);}
+ if(f.detail==='honey'){dot(22,38,1,1,sD);dot(24,36,1,1,sL);}
+ if(f.detail==='flour'){dot(24,37,2,1,'#ffe0b6');dot(23,38,1,1,'#ffe0b6');dot(42,36,1,1,'#ffe0b6');}
+
+ // Lower face silhouettes: oval, crooked smile, broad laugh, flat resolve and lifted worry.
+ let [mx,my,mw,tilt]=f.mouth;
+ const middle=mx+Math.floor(mw/2), end=mx+mw-1;
+ const lip=f.detail==='weather'||f.detail==='wood'||f.detail==='sun'?sD:f.warm;
+ const inner='#553544', tongue=f.detail==='flour'?'#df8880':'#c47a74';
+ if(t==='flat'||t==='craft'||t==='sea'){
+   path(hD,[[mx,my-2],[mx+2,my-2],[middle,my-1],[end-2,my-2],[end,my-2]]);
+   if(t==='sea'){dot(mx,my-2,2,1,hL);dot(end-2,my-2,2,1,hL);}
+ }
+ if(wow){
+  const narrow=f.base==='quiet'||f.detail==='smith', rw=narrow?2:f.base==='beam'?4:3;
+  patch(sO,[[middle-rw,my+1],[middle-1,my-1],[middle+1,my-1],[middle+rw,my+1],[middle+rw,my+3],[middle+1,my+5],[middle-2,my+4],[middle-rw,my+3]]);
+  dot(middle-rw+1,my+1,rw*2-2,2,inner);dot(middle-1,my+3,2,1,lip);
+ }else if(laugh||happy&&(f.base==='beam'||f.detail==='flour'||f.detail==='petal')){
+  const lift=happy?1:2, gape=(happy?3:5)+(f.base==='beam'?1:0), soften=f.base==='quiet'?1:0;
+  patch(sO,[[mx+soften,my-lift+tilt],[mx+3,my],[end-3,my+1],[end-soften,my-lift-tilt],[end-1,my+2],[end-3,my+gape-1],[middle,my+gape],[mx+2,my+gape-1],[mx+1,my+2]]);
+  patch(inner,[[mx+2,my+1],[end-2,my+1],[end-3,my+gape-1],[middle,my+gape-1],[mx+3,my+gape-1]]);
+  dot(mx+3,my+1,Math.max(2,mw-6),1,'#fff0c8');
+  if(laugh)dot(middle-1,my+gape-2,3,1,tongue);
+  dot(middle-1,my+gape+1,3,1,sL);
+ }else if(worry){
+  path(sO,[[mx+1,my+2],[mx+3,my],[middle,my-1],[end-2,my],[end,my+2]]);
+  dot(middle-1,my+1,3,1,lip);
+ }else if(think||(!soft&&!happy&&f.base==='firm')){
+  path(sO,[[mx+1,my+tilt],[middle-2,my],[middle+1,my],[end-1,my+1]]);
+  dot(middle-2,my+2,4,1,lip);
+  if(think)dot(mx,my+1,1,1,sD);
+ }else if(happy||soft||f.base==='smile'||f.base==='beam'||f.base==='crook'||f.base==='half'){
+  const edge=soft?1:0, rise=f.base==='half'?0:1;
+  path(sO,[[mx+edge,my-rise+tilt],[mx+2,my+1],[middle,my+2-edge],[end-2,my+1],[end-edge,my-rise-tilt]]);
+  dot(middle-2,my+2,4,1,lip);dot(middle-1,my+3,3,1,sL);
+ }else{
+  path(sO,[[mx,my+1],[middle-2,my],[middle+1,my],[end,my+1]]);
+  dot(middle-1,my+2,3,1,lip);
+ }
+ if(laugh||happy){
+   dot(mx-1,my,1,2,sD);
+   dot(end+1,my-1,1,2,sD);
+ }
+}
+
+function face(o,p,expr,f){
  const {r,poly,line}=o,[sL,s,sM,sD,sO]=p.skin,[hL,h,hD,hO]=p.hair;const w=p.w,dx=p.dx,t=p.head;
  const A=(a)=>a.map(([x,y])=>[x+dx+Math.sign(x-31)*Math.max(0,Math.abs(x-31)-4)*w/15,y]);
  const pF=(k,a)=>poly(k,A(a));
@@ -127,46 +270,7 @@ function face(o,p,expr){
  pF(sM,[[21,34],[24,35],[26,39],[27,43],[33,45],[35,47],[30,47],[27,46],[23,42]]);
  pF(sL,[[24,26],[28,25],[30,28],[29,30],[26,31],[24,30]]);
  dot(15-w,32,2,3,sM);dot(48+w,31,2,3,sM);
- // Eyes have small white glints for expression without smoothing or gradients.
- const row=t==='sea'?30:29;
- const closed=expr==='laugh'||expr==='happy';
- if(closed){
-  line(hO,[[22+dx,row+2],[24+dx,row],[27+dx,row],[29+dx,row+1]]);
-  line(hO,[[35+dx,row+1],[37+dx,row],[39+dx,row],[42+dx,row+1]]);
- }else{
-  const open=expr==='surprise'?4:p.look==='slant'?2:3;
-  dot(22,row,7,open,sL);dot(35,row,7,open,sL);
-  dot(22,row-1,6,1,hO);dot(35,row-1,6,1,hO);
-  dot(24,row,3,open,p.eye);dot(37,row,3,open,p.eye);
-  dot(25,row,2,open,hO);dot(38,row,2,open,hO);
-  dot(25,row,1,1,'#fff2d6');dot(38,row,1,1,'#fff2d6');
- }
- const brow=p.look==='firm'?25:24;
- line(hD,[[22+dx,brow+1],[24+dx,brow],[28+dx,brow+1]]);
- line(hD,[[35+dx,brow+1],[38+dx,brow],[42+dx,brow+(p.look==='slant'?1:0)]]);
- dot(31,30,2,5,sL);dot(33,33,1,3,sM);dot(31,35,3,1,sL);dot(34,35,2,1,sD);
- dot(23,35,4,2,sM);dot(37,35,4,2,sM);
- if(p.look==='smile'||closed){
-   line(sO,[[27+dx,39],[29+dx,40],[34+dx,40],[37+dx,39]]);
-   dot(29,40,5,1,expr==='laugh'?'#fff1c8':'#d48c80');dot(31,42,4,1,sL);
- }else if(expr==='surprise'){
-   dot(30,39,4,4,sO);dot(31,40,2,2,sD);
- }else{
-   line(sO,[[28+dx,40],[30+dx,39],[34+dx,40],[36+dx,40]]);
-   dot(30,42,4,1,sL);
- }
- if(t==='garden'||t==='bake'||t==='braid'){
-   for(const [x,y] of [[23,34],[26,35],[27,34],[37,35],[40,34]])dot(x,y,1,1,sD);
- }
- if(t==='sea'||t==='craft'||t==='flat'){
-   const k=t==='sea'?h:hD;
-   pF(k,[[22,38],[25,41],[30,45],[37,45],[41,42],[44,37],[44,43],[41,47],[37,50],[30,50],[25,47],[22,43]]);
-   line(hL,[[25+dx,43],[29+dx,46],[35+dx,47],[40+dx,44]]);
-   if(t!=='flat'||expr!=='laugh'){
-    line(hD,[[27+dx,37],[31+dx,38],[35+dx,37],[38+dx,38]]);
-    dot(27,38,3,1,k);dot(35,38,3,1,k);
-   }
- }
+ facialDetail(o,p,f,expr);
 }
 function headdress(o,p){
  const {r,poly,line,jewel}=o,[hL,h,hD,hO]=p.hair,[l,m,d,z]=p.cloth,[sL,s,sM,sD,sO]=p.skin,t=p.head;
@@ -230,7 +334,7 @@ export function drawPortrait(ctx,id,x=0,y=0,{scale=1,expression='neutral'}={}){
  const p=locals[id];ctx.save();ctx.translate(Math.round(x),Math.round(y));
  if(scale!==1)ctx.scale(scale,scale);
  const o=primitive(ctx);
- scene(o,p);hairBack(o,p);clothing(o,p);face(o,p,expression);headdress(o,p);
+ scene(o,p);hairBack(o,p);clothing(o,p);face(o,p,moodFor(expression),features[id]);headdress(o,p);
  o.r(2,61,60,1,p.scene[2]);o.r(0,0,2,2,'#413340');o.r(62,0,2,2,'#413340');
  o.r(0,62,2,2,'#413340');o.r(62,62,2,2,'#413340');
  ctx.restore();return true;

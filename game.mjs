@@ -28,6 +28,7 @@ import {drawLandmark} from './landmarks-art.mjs';
 import {KIT_TOOLS,loadKit,hasTool,buyKitTool,kitEntry,equipBeltSlot,equipKitItem,clearKitSelection} from './kit.mjs';
 import {renderInventory,renderBelt} from './inventory-ui.mjs';
 import {drawPortrait,PORTRAIT_W,PORTRAIT_H} from './portraits.mjs';
+import {voiceMood,spriteMood} from './conversation-art.mjs';
 import {villageVoice} from './village-voices.mjs';
 import {panelEmblems,mapEmblem,itemEmblem} from './ui-icons.mjs';
 const $=id=>document.getElementById(id);
@@ -314,7 +315,7 @@ function doAction(o=autoTarget()){
    startStroke(action,o.x,o.y,()=>E.mineAction(state,action,o.x,o.y));return
  }
  if(o.action==='talk'){
-   const r=E.talk(state,o.npc);if(!r.ok){react(r);return}openConversation(o.npc,r.scene?r.message:villageVoice(o.npc,state,r.message));save();return;
+   const r=E.talk(state,o.npc);if(!r.ok){react(r);return}openConversation(o.npc,r.scene?r.message:villageVoice(o.npc,state,r.message),r.scene?'memory':'greeting');save();return;
  }
  if(o.action==='fish'){if(!allowed('rod',true))return;const spot=waterTarget(o);lookAt(spot.x,spot.y);openPanel('fish',o);return}
  if(o.action==='repair'){openPanel('repair',o);return}
@@ -611,19 +612,24 @@ function renderPanel(){
  }
  updateHUD();
 }
-function openConversation(id,line){
+function openConversation(id,line,moment){
  const npc=E.NPCS.find(n=>n.id===id);if(!npc)return;
- conversation={npc,line};keys.clear();route=[];nextAction=null;clearStick();
+ conversation={npc,line,moment};keys.clear();route=[];nextAction=null;clearStick();
  const root=$('conversation');root.hidden=false;$('game').dataset.talking='';
- const c=$('voice-face');c.width=PORTRAIT_W;c.height=PORTRAIT_H;
- const g=c.getContext('2d');g.imageSmoothingEnabled=false;
- drawPortrait(g,id,0,0,{expression:'neutral'});
  $('voice-name').textContent=npc.name;$('voice-role').textContent=npc.role;
  renderConversation();$('voice-close').focus({preventScroll:true});
 }
 function renderConversation(){
  if(!conversation)return;
- const {npc,line}=conversation,body=$('voice-actions');body.replaceChildren();
+ const {npc,line,moment}=conversation,body=$('voice-actions');body.replaceChildren();
+ const mood=voiceMood(npc.id,{moment,points:state.friendship[npc.id].points});
+ conversation.mood=mood;
+ const face=$('voice-face');
+ if(face.width!==PORTRAIT_W)face.width=PORTRAIT_W;
+ if(face.height!==PORTRAIT_H)face.height=PORTRAIT_H;
+ face.dataset.expression=mood;
+ const brush=face.getContext('2d');brush.imageSmoothingEnabled=false;brush.clearRect(0,0,PORTRAIT_W,PORTRAIT_H);
+ drawPortrait(brush,npc.id,0,0,{expression:mood});
  $('voice-text').textContent=line;
  const ids=Object.keys(state.inventory).filter(k=>E.ITEMS[k]&&E.itemCount(state,k)>0&&!['seed','decoration'].includes(E.ITEMS[k].kind));
  if(ids.length&&state.friendship[npc.id].giftDay!==state.day){
@@ -631,14 +637,14 @@ function renderConversation(){
    const select=el('select');select.setAttribute('aria-label','Elegir regalo');
    for(const id of ids){const o=el('option',E.ITEMS[id].name);o.value=id;select.append(o)}
    menu.append(select);
-   btn(menu,'Entregar',()=>{const r=E.gift(state,npc.id,select.value);conversation.line=r.message;save();renderConversation();$('voice-close').focus()});
+   btn(menu,'Entregar',()=>{const id=select.value,r=E.gift(state,npc.id,id);conversation.line=r.message;conversation.moment=r.ok?(npc.likes.includes(id)?'favourite':'gift'):'unavailable';save();renderConversation();$('voice-close').focus()});
    body.append(menu);
  }
  if(npc.id==='elio'){
    const menu=el('details',null,'voice-options');menu.append(el('summary','Donar al archivo'));
    const available=['copper','quartz','amber','gem','copper_bar'].filter(id=>!state.museum[id]&&E.itemCount(state,id));
    if(!available.length)menu.append(el('p','No llevas muestras nuevas.'));
-   for(const id of available)btn(menu,'Donar '+E.ITEMS[id].name,()=>{const r=E.donate(state,id);conversation.line=r.message;save();renderConversation();$('voice-close').focus()});
+   for(const id of available)btn(menu,'Donar '+E.ITEMS[id].name,()=>{const r=E.donate(state,id);conversation.line=r.message;conversation.moment=r.ok?'archive':'unavailable';save();renderConversation();$('voice-close').focus()});
    body.append(menu);
  }
  if(npc.id==='vera'&&state.location==='store-alacena')btn(body,'Ver semillas y vender',()=>openPanel('shop'),{secondary:true});
@@ -743,7 +749,7 @@ function arrivalChapter(){
  $('arrival-skip').textContent=prologue.replay?'Volver a la partida':'Saltar introducción';
  next.textContent=last?(prologue.replay?'Volver a la partida':'Abrir la cancela'):'Continuar';
  portrait.hidden=!c.portrait;
- if(c.portrait){portrait.width=PORTRAIT_W;portrait.height=PORTRAIT_H;drawPortrait(portrait.getContext('2d'),c.portrait);}
+ if(c.portrait){portrait.width=PORTRAIT_W;portrait.height=PORTRAIT_H;drawPortrait(portrait.getContext('2d'),c.portrait,0,0,{expression:voiceMood(c.portrait)});}
  next.focus();
 }
 function endArrival(){
@@ -812,7 +818,7 @@ function updateRest(now){
 function suspend(){running=false;keys.clear();clearStick();route=[];nextAction=null;save()}
 addEventListener('blur',suspend);addEventListener('pagehide',suspend);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
 if(!mobile)document.querySelector('.top-actions').append(ui.bag)
-btn(document.querySelector('.top-actions'),'Ajustes',()=>openPanel('options'))
+btn(document.querySelector('.top-actions'),'Ajustes',()=>openPanel('options')).id='settings-toggle';
 addEventListener('pointerdown',sound)
 ui.world.addEventListener('wheel',e=>{
  if(!started||prologue||rest||conversation||ui.panel.open)return
@@ -910,7 +916,7 @@ function terrainSampler(map){
 
 function canvasGround(map){
  const outside=isOverworld(map);
- const k=[map,state.season,state.bridge,map==='mine'?state.mine.floor:map==='house'?[state.minute>=1130,state.rain].join('-'):0].join('/');
+ const k=[map,state.season,state.bridge,map==='mine'?state.mine.floor:map==='house'?[state.minute>=1130||state.minute<390,state.rain].join('-'):0].join('/');
  const old=groundCache.get(k);
  if(old){groundCache.delete(k);groundCache.set(k,old);return old;}
  const ground=document.createElement('canvas');ground.width=40*TILE_PIXELS;ground.height=30*TILE_PIXELS;
@@ -1067,7 +1073,7 @@ function render(now,dt,figure=null){
    else if(o.kind==='npc'){
      const dx=feet.x-o.x,dy=feet.y-o.y;
      const dir=distance(o,feet)<3?(Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')):'down';
-     drawPerson(ctx,x,y,{dir,moving:false,time:reduced?0:now+o.x*137,style:o.npc});
+     drawPerson(ctx,x,y,{dir,moving:false,time:reduced?0:now+o.x*137,style:o.npc,mood:conversation?.npc.id===o.npc?spriteMood(conversation.mood):undefined});
    }
    else {
      const occludes=['tree','pine','mill','farmhouse','shop','barn'].includes(o.kind)&&Math.abs(vX-o.x)<1.25&&o.y>vY&&o.y-vY<2.8

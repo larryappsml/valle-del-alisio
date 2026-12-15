@@ -14,6 +14,7 @@ section{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0}figcaption{font:13px
 <nav><select id="actor" aria-label="Personaje"></select><select id="pose" aria-label="Acción"></select><select id="dir" aria-label="Dirección"></select><button id="pause">Pausar</button><input id="frame" aria-label="Fotograma" type="range" min="0" max="15" value="0"><output id="name"></output></nav>
 <canvas id="preview" width="360" height="300"></canvas>
 <h2>Retratos de conversación · 64 × 64</h2>
+<nav><label>Expresión <select id="expression"></select></label></nav>
 <section id="portraits"></section>
 <h2>Casas de la Villa de la Sal</h2>
 <section id="houses"></section>
@@ -38,7 +39,7 @@ import {cropArtIds} from '../farm-crops.mjs'
 import {ITEMS,NPCS,ORCHARD} from '../engine.mjs'
 import {LANDMARKS} from '../map.mjs'
 import {drawLandmark} from '../landmarks-art.mjs'
-import {drawPortrait,PORTRAIT_W,PORTRAIT_H} from '../portraits.mjs'
+import {drawPortrait,PORTRAIT_W,PORTRAIT_H,PORTRAIT_MOODS} from '../portraits.mjs'
 import {MACHINES} from '../workshop.mjs'
 import {drawWorkshop} from '../workshop-art.mjs'
 import {drawOrchard} from '../orchard-art.mjs'
@@ -90,10 +91,16 @@ function card(id,key,w,h){
  });
  g.scale(.25,.25);return g;
 }
-for(const n of NPCS){
- const g=card('portraits',n.name,PORTRAIT_W*3,PORTRAIT_H*3);g.scale(3,3);
- drawPortrait(g,n.id);
+const moods={neutral:'Reposo',happy:'Sonrisa',laugh:'Risa',surprise:'Sorpresa',focused:'Concentración',worried:'Preocupación',tender:'Ternura'};
+for(const mood of PORTRAIT_MOODS)$('expression').add(new Option(moods[mood],mood));
+function paintPortraits(){
+ $('portraits').replaceChildren();
+ for(const n of NPCS){
+  const g=card('portraits',n.name,PORTRAIT_W*3,PORTRAIT_H*3);g.scale(3,3);
+  drawPortrait(g,n.id,0,0,{expression:$('expression').value});
+ }
 }
+$('expression').addEventListener('change',paintPortraits);paintPortraits();
 function world(){
  $('world').replaceChildren()
  $('houses').replaceChildren()

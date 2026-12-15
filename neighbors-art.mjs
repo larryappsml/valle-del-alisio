@@ -1,5 +1,5 @@
 /* Coherent 16×32 body lattice. Costume textures and tools are original texels. */
-import {actorFrame,actorBrush,CHARACTER_PIXEL} from './hero-art.mjs';
+import {actorFrame,actorBrush,CHARACTER_PIXEL,paintActorExpression,actorFaceMood} from './hero-art.mjs';
 const ink='#4c4554', boot=['#57505b','#8c695a'], bright='#ecd19c';
 const cast={
  vera:{d:1,skirt:true,skin:['#aa7062','#d9947b','#f4bd96'],hair:['#674651','#885462','#ae7382'],body:['#937357','#c59b72','#efc895'],under:['#506e67','#779384','#a7b291']},
@@ -62,15 +62,15 @@ function costume(p,id,c,side,up,v,d){
   rows('#826a5b',5,v+6+d,[4,5,6,5,4]);rows('#c1a47d',5,v+6+d,[3,5,5,4,3]);b('#806d5d',5,v+8+d,2);b('#d5b68b',4,v+8+d);line('#b9a07b',6,v+10+d,7,v+12+d);
  }
 }
-function head(p,id,c,y,side,up,blink){
+function head(p,id,c,y,side,up,blink,mood){
  const {b,rows,line}=p,q=side?1:0;
  rows(c.hair[0],q,y+2,[6,8,9,10,10,10,10,9,8,7,6]);
  if(!up){
    rows(c.skin[0],q,y+4,[6,8,9,9,9,8,7,6]);
    rows(c.skin[1],q-1,y+4,[5,7,8,8,8,7,6,5]);
-   b(c.skin[2],q-3,y+5,5,2);b(c.skin[2],q-3,y+7,2);
-   if(side){b(c.skin[1],q+4,y+7,1,2);b(c.skin[0],q+4,y+9);b(ink,q+2,y+7);}
-   else{b(ink,-2,y+7);b(ink,2,y+7);b(c.skin[0],-2,y+10,3);if(blink){b(c.skin[0],-2,y+7);b(c.skin[0],2,y+7);}}
+   b(c.skin[2],q-3,y+5,5,2);b(c.skin[2],q-3,y+7,2);b(c.skin[1],q-2,y+11,5,2);b(c.skin[2],q-2,y+11,4);
+   if(side){b(c.skin[1],q+4,y+7,1,3);b(c.skin[0],q-3,y+8,1,2);b(c.skin[2],q-3,y+8);}
+   else {b(c.skin[1],q-4,y+8,1,2);b(c.skin[2],q-4,y+8);b(c.skin[1],q+4,y+8,1,2);}
  }else{
    rows(c.hair[1],q,y+3,[6,8,9,9,9,8,8,7,5]);line(c.hair[2],q-3,y+5,q,y+6);b(c.hair[0],q-3,y+10,6);b(c.skin[0],q-2,y+12,4);
  }
@@ -85,13 +85,13 @@ function head(p,id,c,y,side,up,blink){
   b(c.hair[0],q-5,y+6,2,5);b(c.hair[2],q-5,y+8);b('#d1a276',q-4,y+10);if(!side){b(c.hair[0],q+4,y+6,2,5);b(c.hair[2],q+5,y+8);}
  }else if(id==='elio'){
   rows(c.hair[0],q,y,[4,7,9,10,10,10,9]);rows(c.hair[1],q-1,y+1,[6,8,9,9,7]);b(c.hair[2],q-4,y+2,2);b(c.hair[2],q+1,y+1,2);
-  if(!up){for(const x of side?[2]:[-3,1]){b('#554859',q+x,y+7,3,2);b('#b1b8a3',q+x,y+7,2);}b('#665366',q,y+7);}
+
  }else if(id==='alba'){
   rows(c.hair[0],q-1,y-2,[3,5,5,6,8,10,10,10,9]);rows(c.hair[1],q-2,y-1,[4,4,5,7,8,8,7]);
   b(c.hair[2],q-4,y,3);b(c.hair[2],q-3,y+3,4);b(c.hair[1],q-5,y+6,2,4);if(!up)b('#db9b83',q-4,y+9);
  }else if(id==='bruna'){
   rows('#997b5d',q,y-2,[4,6,8,10,11,11,12,12]);rows('#c8a676',q-1,y-1,[5,7,9,10,10]);b('#ead2a4',q-4,y,5);b('#6b7868',q-6,y+3,12);b('#e6cca2',q-5,y+4,11);
-  if(!up){for(const u of [-4,-2,0,2,4]){b('#bbad90',q+u,y+5);b('#cdbda0',q+u,y+8);}b('#d4bfa5',q-3,y+10,7);}
+  if(!up){for(const u of [-4,-2,0,2,4])b('#bbad90',q+u,y+5);b('#c3af93',q-4,y+10);b('#c3af93',q+4,y+10);}
  }else if(id==='irene'){
   rows('#a59085',q,y-2,[4,6,9,11,11,11,11,10]);rows('#decbac',q-1,y-1,[5,8,10,10,9,8]);b('#f5dfb9',q-4,y,6);b('#b6847c',q-5,y+4,10);b(c.hair[1],q-5,y+6,2,4);
  }else if(id==='dario'){
@@ -101,8 +101,9 @@ function head(p,id,c,y,side,up,blink){
   rows('#795565',q,y-2,[4,6,8,10,11,11,11]);rows('#a97062',q-1,y-1,[5,7,9,10,10]);b('#cc9678',q-3,y,4);b('#6c5665',q-5,y+4,11);b('#c2886f',q-5,y+3,6);
   if(!up){b(c.hair[1],q-3,y+10,6);b(c.hair[2],q-3,y+10,2);}
  }
+ if(!up)paintActorExpression(p,id,{x:q,y:y+7,side,blink,mood,skin:c.skin});
 }
-function person(p,id,dir,n){
+function person(p,id,dir,n,mood=''){
  const c=cast[id],y0=c.d,dy=wave[n],side=dir==='right'||dir==='left',up=dir==='up',x=side?-1:0;
  const waist=-20+y0+dy,dyH=-31+y0+dy+(['alba','bruna','irene','simon'].includes(id)?2:['nil','maia','dario'].includes(id)?1:0);
  const {b,rows,line}=p;
@@ -118,17 +119,18 @@ function person(p,id,dir,n){
  const wrist=touch[id][n];
  line(c.body[0],x-4,waist+2,x-6,waist+6,2);line(c.body[1],x-4,waist+3,x-6,waist+6);line(c.skin[0],x-6,waist+7,x-6,waist+9+wrist,2);b(c.skin[1],x-6,waist+8+wrist);
  line(c.body[0],x+4,waist+2,x+5,waist+5,2);line(c.body[1],x+4,waist+3,x+5,waist+5);line(c.skin[0],x+5,waist+6,x+5,waist+9-wrist,2);b(c.skin[2],x+5,waist+8-wrist);
- costume(p,id,c,side,up,waist,wrist);head(p,id,c,dyH,side,up,n===7);
+ costume(p,id,c,side,up,waist,wrist);head(p,id,c,dyH,side,up,n===7,mood||(!up&&n===3&&['vera','alba','irene','nil'].includes(id)?'smile':!up&&n===5&&['bruna','elio'].includes(id)?'curious':''));
 }
 const clip=new Map();
-export function paintNeighbor(g,name,x,y,dir,frame){
+export function paintNeighbor(g,name,x,y,dir,frame,mood=''){
  if(!Object.hasOwn(cast,name))return false;
- person(actorBrush(g,x,y,CHARACTER_PIXEL,dir==='left'),name,dir,frame);
+ person(actorBrush(g,x,y,CHARACTER_PIXEL,dir==='left'),name,dir,frame,actorFaceMood(mood));
  return true;
 }
 export function drawNeighbor(g,x,y,o={}){
  const name=o.style;if(!Object.hasOwn(cast,name))return false;
  const dir=['down','up','left','right'].includes(o.dir)?o.dir:'down';
  const frame=Number.isFinite(o.time)&&o.time>0?Math.floor(o.time/250)%8:0;
- return actorFrame(clip,g,name+'/'+dir+'/'+frame,x,y,dir==='left',p=>person(p,name,dir,frame));
+ const mood=actorFaceMood(o.mood);
+ return actorFrame(clip,g,name+'/'+dir+'/'+frame+(mood?'/'+mood:''),x,y,dir==='left',p=>person(p,name,dir,frame,mood));
 }

@@ -50,24 +50,88 @@ const gait={
  run:[[-3,-3,-2,-1,0,1,3,4,4,3,2,0,-2,-3,-4,-4],[0,0,0,0,0,0,0,1,1,2,3,3,2,2,1,1]],
 };
 const C=colors;
-function cap(p,x,y,side,up,blink,dr){
+/* Face layout follows skin, not the brim. Features are a real native texel.
+ * Expressions are intentionally small: pixels can turn, widen, soften or close
+ * without making villagers lose the asymmetry that gives them their identity. */
+const expression={
+ hero:{eyes:[-2,2],brow:'#725052',iris:'#494557',lip:'#9e625e',blush:'#da8e79',base:'warm',bridge:true},
+ vera:{eyes:[-2,2],brow:'#78515c',iris:'#544553',lip:'#a2616d',blush:'#de8c87',base:'smile',lashes:true},
+ nil:{eyes:[-2,2],brow:'#745e54',iris:'#4f4b51',lip:'#87575b',blush:'#cb8b74',base:'easy',narrow:true},
+ maia:{eyes:[-2,2],brow:'#704f52',iris:'#4a4150',lip:'#8d555d',blush:'#c57e70',base:'focus',diagonal:true},
+ elio:{eyes:[-2,2],brow:'#625465',iris:'#464756',lip:'#986375',blush:'#d59088',base:'warm',glasses:true},
+ alba:{eyes:[-2,1],brow:'#7f6a66',iris:'#594b55',lip:'#b06f76',blush:'#dda492',base:'smile',crease:true},
+ bruna:{eyes:[-2,2],brow:'#836a58',iris:'#574b51',lip:'#a06761',blush:'#d38979',base:'curious',veil:true},
+ irene:{eyes:[-2,2],brow:'#855a62',iris:'#5f4651',lip:'#a66465',blush:'#e5988a',base:'smile',round:true},
+ dario:{eyes:[-2,2],brow:'#694f59',iris:'#4b4452',lip:'#985f64',blush:'#bf8279',base:'easy',beard:true},
+ simon:{eyes:[-2,2],brow:'#74635d',iris:'#4a505b',lip:'#956963',blush:'#c48975',base:'focus',oneBrow:true},
+};
+const explicit={neutral:'warm',calm:'warm',happy:'smile',smile:'smile',focused:'focus',focus:'focus',surprised:'curious',curious:'curious',worried:'concern',sleepy:'yawn',sleep:'yawn'};
+export function actorFaceMood(o,byDefault=''){
+ const label=typeof o==='string'?o:'';
+ return Object.hasOwn(explicit,label)?explicit[label]:byDefault;
+}
+export function paintActorExpression(p,id,{x=0,y=0,side=false,blink=false,mood='',skin}={}){
+ const rule=expression[id]||expression.hero,{b}=p,m=mood||rule.base;
+ const [sd,sm,sl]=skin||colors.skin;
+ const ey=y, cols=side?[x+2]:rule.eyes.map(k=>x+k);
+ if(rule.glasses){
+   for(const u of cols){b('#686174',u-1,ey-1,3,3);b('#b2a48f',u-1,ey,3,2);b('#f1c69d',u-1,ey);}
+   if(!side)b('#796578',x,ey+1);
+ }
+ for(let i=0;i<cols.length;i++){
+   const u=cols[i],a=rule.eyes[i]<0?-1:1;
+   if(!rule.glasses){
+    const row=ey-2+(m==='focus'&&a<0?1:0);
+    if(!rule.oneBrow||i===0||side)b(rule.brow,u+(m==='curious'&&a<0?-1:0),row);
+    if(m==='focus'||rule.diagonal)b(rule.brow,u-a,row+1);
+    else if(m==='curious')b(rule.brow,u+a,row,1,1);
+   }
+   if(blink||m==='yawn'||m==='smile'&&!rule.round&&rule.crease){
+    b(rule.brow,u,ey+1,1);if(rule.lashes||rule.crease)b(rule.brow,u+a,ey);
+   }else{
+    b(rule.round||m==='curious'?'#f4d0a6':sl,u+a,ey);
+    b(rule.iris,u,ey,1,rule.narrow&&m!=='curious'?1:2);
+    if(rule.lashes)b(rule.iris,u+a,ey);
+    if(m==='focus')b(rule.brow,u-a,ey);
+   }
+ }
+ const nose=side?x+4:x;
+ b(sl,nose,ey+1);b(sd,nose,ey+2);
+ if(side){b(rule.blush,x+1,ey+2);b(sm,x-1,ey+3);}
+ else {b(rule.blush,x-3,ey+2);b(rule.blush,x+3,ey+2);}
+ if(rule.bridge&&!side){b(sm,x-1,ey+2);b(sl,x-2,ey+2);}
+ if(rule.veil){b('#c8b99c',x-4,ey+1);b('#c8b99c',x+4,ey+2);}
+ let u=side?x+2:x-1,v=ey+4;
+ if(rule.beard){
+   b('#6d5256',u-1,v-1,side?4:5);b('#705461',u-1,v,side?4:5,2);
+   b('#946f68',u,v+1,2);
+ }
+ if(m==='smile'){b(rule.lip,u,v,3);b(sl,u+1,v);b(rule.lip,u+2,v-1);}
+ else if(m==='easy'){b(rule.lip,u,v,2);b(sl,u+1,v-1);if(!side)b(rule.lip,u+2,v-1);}
+ else if(m==='curious'||m==='yawn'){b(rule.lip,u+1,v-1,1,2);if(m==='yawn')b('#bb7e82',u+1,v); }
+ else if(m==='concern'){b(rule.lip,u+1,v-1,2);b(rule.lip,u,v);}
+ else if(m==='focus'){b(rule.lip,u,v,2);b(sd,u+2,v);}
+ else {b(rule.lip,u,v,2);b(sm,u+2,v);}
+}
+function cap(p,x,y,side,up,blink,dr,mood=''){
  const {b,rows,tex}=p,q=side?x+1:x;
- rows(C.hair[0],x,y+3,[6,8,9,10,10,10,10,10,9,8,6]);
+ rows(C.hair[0],x,y+3,[6,8,9,10,10,10,10,10,9,8,7]);
  if(!up){
    tex(q-5,y+5,[
-   '..ssssss..','.sHHHHHs..','.sHHHsss..','.sHesess..','.sssssss..',
-   '..sssrs...','...ss.....'],{s:C.skin[1],H:C.skin[2],r:C.skin[0],e:blink?C.skin[0]:C.depth});
-   if(side){b(C.hair[1],q-5,y+7,2,4);b(C.skin[1],q+4,y+8,1,2);b(C.skin[0],q+4,y+10);}
-   else{b(C.hair[1],q-5,y+9,1,2);b(C.skin[0],q+2,y+9);b(C.skin[0],q-3,y+10);}
+   '..ssssss..','.sHHHHHs..','.sHHHHHs..','.sHHssss..','.ssssssss.',
+   '.srsrssss.','..srssss..','..ssssrs..','...ssss...'],{s:C.skin[1],H:C.skin[2],r:C.skin[0]});
+   if(side){b(C.hair[1],q-5,y+6,3,4);b(C.skin[1],q+4,y+8,1,3);b(C.skin[0],q-2,y+7,2,2);b(C.hair[2],q-4,y+7);}
+   else{b(C.hair[1],q-5,y+6,2,5);b(C.hair[1],q+4,y+6,1,5);b(C.hair[2],q-4,y+6);b(C.skin[1],q-4,y+9,1,2);}
+   paintActorExpression(p,'hero',{x:q,y:y+8,side,blink,mood,skin:C.skin});
  }else{
    rows(C.hair[1],x,y+5,[7,9,9,9,8,7,5]);b(C.hair[2],x-3,y+6,3);b(C.hair[2],x-1,y+7,2);b(C.hair[0],x-3,y+11,6);
  }
  tex(q-7,y,[
   '....hHHH......','...hHHHHh.....','...hHhHHh.....','..hhHHHHhh....',
-  '..rrrrrrrr....','.ooggggoooo...','oooggggggoooo.','.oooddddoooo..'],{
+  '..rrrrrrrr....','.ooggggoooo...','ooogdddgooooo.'],{
     h:C.hat[1],H:C.hat[2],o:C.hat[0],d:C.hat[1],g:C.hat[2],r:C.red[1],
  });
- if(dr>0){b(C.hat[2],q-4,y+3,1);b(C.hair[2],q+4,y+11,1);}
+ if(dr>0){b(C.hat[2],q-4,y+3,1);b(C.hair[2],q+(side?-4:4),y+11,1);}
 }
 function legs(p,x,y,side,phase,dir,move){
  const {b,line}=p,seq=gait[move],front=dir==='down';
@@ -141,7 +205,7 @@ function implement(p,style,x,y,tx,ty,n){
    }
  }
 }
-function nativeHero(p,{dir,action,n,anchor}){
+function nativeHero(p,{dir,action,n,anchor,mood=''}){
  const up=dir==='up',side=dir==='right'||dir==='left';
  const [floor,drive,sway]=silhouette[action],bob=floor[n],x=side?drive[n]:0;
  const waist=-20+bob,grip=sway[n],work=anchor!==null;
@@ -165,15 +229,16 @@ function nativeHero(p,{dir,action,n,anchor}){
  elbow(p,x+4,waist+2,ex,ey,hx,hy,false,work);
  if(work&&!up)implement(p,action,hx,hy,tx,ty,n);
  p.b(C.skin[0],hx,hy,2,2);p.b(C.skin[2],hx,hy);
- cap(p,x,(action==='idle'?-31:-32)+bob,side,up,action==='idle'&&n===6,grip);
+ cap(p,x,(action==='idle'?-31:-32)+bob,side,up,action==='idle'&&n===6,grip,mood||(action==='idle'&&n===3?'smile':work&&action!=='fish'?'focus':action==='fish'?'easy':'warm'));
 }
 export function paintHero(g,pose){
  if(!pose)return;
  nativeHero(actorBrush(g,0,0,CHARACTER_PIXEL,pose.dir==='left'),pose);
 }
-export function drawHero(g,x,y,key){
+export function drawHero(g,x,y,key,o={}){
  const pose=heroPose(key);if(!pose)return false;
- return actorFrame(clips,g,key,x,y,pose.dir==='left',brush=>nativeHero(brush,pose));
+ const mood=actorFaceMood(o?.mood);
+ return actorFrame(clips,g,mood?key+'/'+mood:key,x,y,pose.dir==='left',brush=>nativeHero(brush,{...pose,mood}));
 }
 /* Reusable native bitmap cache. For graphics-free tests direct stamps paint at
  * the exact same 2-unit logical coordinate grid as the browser texels. */
@@ -205,6 +270,6 @@ export function drawHeroWake(g,x,y,progress,o={}){
   }
   elbow(p,-4,waist+2,-5,Math.min(waist+6,armY+4),armX,armY,true);
   coat(p,0,waist,side,up,0);elbow(p,4,waist+2,5,Math.min(waist+6,armY+4),-armX,armY,false);
-  cap(p,0,-32+height,side,up,n<2||n===7,0);
+  cap(p,0,-32+height,side,up,n<2||n===7,0,n<5?'yawn':n<9?'smile':'warm');
  });
 }
