@@ -22,6 +22,10 @@ import {stampPerson} from './farm-actors.mjs'
 import {drawFarmObject} from './farm-objects.mjs'
 import {drawPlazaObject} from './plaza-art.mjs'
 import {drawGrottoOre,drawGrottoTile} from './grotto-art.mjs'
+import {drawHero} from './hero-art.mjs'
+import {drawNeighbor} from './neighbors-art.mjs'
+import {drawVillageHouse} from './village-houses.mjs'
+import {drawWildlife} from './wildlife-art.mjs'
 import {frameKey} from './motion.mjs'
 import {frames} from './frames.mjs'
 import {frames as triple} from './frames3.mjs'
@@ -58,6 +62,8 @@ export function sprite(g,k,x,y,o){
  if(k==='fence'&&o.dir==='down')id='rail'
  if(k==='farmhouse'&&o.label?.startsWith('Casa de'))id='villa'
  if(k==='shop'&&o.label?.includes('Taller'))id='forge'
+ if(drawVillageHouse(g,k,x,y,o,season))return true
+ if(drawWildlife(g,k,x,y,o))return true
  if(illustrated(g,['villa','forge'].includes(id)?id:k,x,y,o,season))return true
  if(drawPlazaObject(g,k,x,y,o,season))return true
  if(drawFarmObject(g,k,x,y,o,season))return true
@@ -83,6 +89,7 @@ export function person(g,x,y,o){
  const key=frameKey(o)
  const [,oval]=brushes(g,0)
  oval('#182e4255',x+16,y+28,12,4)
+ if(drawHero(g,x,y,key)||drawNeighbor(g,x,y,o))return key
  const scale=density===3&&loaded?3:2
  stampPerson(g,scale===3?large:atlas,(scale===3?triple:frames)[key],key,scale,x+16,y+29)
  return key

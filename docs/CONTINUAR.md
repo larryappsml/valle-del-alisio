@@ -1,6 +1,6 @@
 # Continuación de Valle del Alisio
 
-Actúa como artista de pixel art, animador y programador del juego web Valle del Alisio. Trabaja sobre https://github.com/larryappsml/valle-del-alisio en la rama codex/alisio-pc. Comprueba con git status -sb y git log -3 que tienes la última revisión de esa rama antes de editar. El sitio https://larryappsml.github.io/valle-del-alisio/ puede mostrar una versión anterior. No publiques en main ni en GitHub Pages hasta que yo revise la versión. Conserva los cambios locales, las mecánicas y las partidas con clave valle-del-alisio-v1. No reinicies el proyecto.
+Actúa como artista de pixel art, animador y programador del juego web Valle del Alisio. Trabaja sobre https://github.com/larryappsml/valle-del-alisio en la rama codex/alisio-pc. Comprueba con git status -sb y git log -3 que tienes la última revisión de esa rama antes de editar. El sitio https://larryappsml.github.io/valle-del-alisio/ es la URL fija de juego. Valida en la rama de desarrollo y publica cada mejora terminada en main, que actualiza GitHub Pages. Comprueba la versión publicada en la misma URL, sin borrar datos de partida. Para la revisión ya instalada, consulta también PASE-FINCA.md, PASE-VALLE.md y PASE-VECINDAD.md. Conserva los cambios locales, las mecánicas y las partidas con clave valle-del-alisio-v1. No reinicies el proyecto.
 
 ## Empieza mirando el arte que ya existe
 
@@ -39,6 +39,6 @@ engine.mjs lleva economía, cultivos, estaciones, pesca, mina, mejoras, animales
 
 ## Verificación y entrega
 
-Implementa y prueba los cambios. Ejecuta node --test desde la raíz. La referencia actual son 20 pruebas. Sirve el juego en un perfil temporal y prueba siembra, riego, sueño, cosecha, envío, cobro al dormir, pesca, descenso de mina y carga de una partida anterior. No uses mi partida personal. Comprueba la galería, la nitidez, el orden de capas y la fluidez. Actualiza el identificador de caché y los recursos de sw.js cuando cambien los archivos del juego. No des por hecho que tienes acceso al PC o a las herramientas locales de la sesión anterior.
+Implementa y prueba los cambios. Ejecuta node --test desde la raíz. La referencia actual son 24 pruebas. Sirve el juego en un perfil temporal y prueba siembra, riego, sueño, cosecha, envío, cobro al dormir, pesca, descenso de mina y carga de una partida anterior. No uses mi partida personal. Comprueba la galería, la nitidez, el orden de capas y la fluidez. Actualiza el identificador de caché y los recursos de sw.js cuando cambien los archivos del juego. No des por hecho que tienes acceso al PC o a las herramientas locales de la sesión anterior.
 
 Entrega la rama y el commit, capturas comparables, un vídeo breve si cambiaste animaciones, pruebas realizadas y pendientes reales. Distingue lo que has verificado de lo que solo has leído en el código. Sigue trabajando por fases sin quedarte en un plan.

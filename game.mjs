@@ -9,6 +9,8 @@ function drawTile(...args){if(!terrain(...args))baseTile(...args)}
 function drawObject(...args){if(!sprite(...args))baseObject(...args)}
 import {decorateTile,castPixelShadow} from './scenery.mjs';
 import {waterCurrent} from './shore-art.mjs';
+import {villageVoice} from './village-voices.mjs';
+import {toolEmblems,panelEmblems} from './ui-icons.mjs';
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(['world','area','calendar','clock','money','quest-text','energy','energy-text','health','toast','taskline','near-label','journal','map','bag','act','joystick','thumb','hotbar','panel','panel-kicker','panel-title','panel-body','close','splash','start'].map(id=>[id,$(id)]));
 const ctx=ui.world.getContext('2d',{alpha:false});
@@ -30,17 +32,6 @@ const nf=new Intl.NumberFormat('es-ES');
 const tools=[
  ['auto','◇','Auto'],['hoe','⚒','Azada'],['plant','✿','Semillas'],['water','◒','Regar'],['harvest','✦','Recoger'],['pickaxe','⛏','Pico'],['sword','†','Espada'],['clear','','Hacha'],['rod','','Caña'],
 ];
-const pixelTool={
- clear:'<path stroke="#905635" stroke-width="2" d="M3 15L12 2"/><path fill="#48637a" d="M6 1h7v4H9v4H4V4h2z"/>',
- rod:'<path stroke="#925935" stroke-width="2" d="M2 14L11 2"/><path stroke="#458b9a" d="M11 2v10"/><path fill="#de5531" d="M9 10h5v4H9z"/>',
- auto:'<path fill="#799065" d="M7 1h2v3h3v3h3v2h-3v3H9v3H7v-3H4V9H1V7h3V4h3z"/><path fill="#f2d47f" d="M7 5h2v2h2v2H9v2H7V9H5V7h2z"/>',
- hoe:'<path stroke="#986650" stroke-width="2" d="m3 14 9-10"/><path fill="#788d94" d="M5 2h10v3h-5v2H8V5H5z"/><path fill="#b9c9b8" d="M6 2h8v1H6z"/>',
- plant:'<path fill="#557a51" d="M7 5h2v8H7zM3 4h3v2h2v4H6V8H4V6H3zM10 3h4v3h-2v2H9V6h1z"/><path fill="#9a6a4d" d="M5 12h6v3H5z"/><path fill="#8caf6c" d="M10 4h2v2h-2z"/>',
- water:'<path fill="#529794" d="M5 5h7v8H4V8h1zM10 2h4v5h-2V4h-2zM1 4h2v2h2v3H3V7H1z"/><path fill="#acd1bc" d="M6 6h4v2H6z"/><path fill="#77c2c3" d="M0 9h1v2H0zm2 3h1v2H2z"/>',
- harvest:'<path fill="#c38555" d="M3 8h10v5H3zM5 5h6v2h2v1h-2V7H5v1H3V7h2z"/><path fill="#f0c482" d="M4 8h8v2H4z"/><path fill="#80975c" d="M5 5h2v3H5zm4 1h2v2H9z"/>',
- pickaxe:'<path stroke="#986650" stroke-width="2" d="m3 14 9-10"/><path fill="#597d84" d="M4 2h8v1h2v3h1v3h-2V7h-1V5h-2V4H4z"/><path fill="#afc7c0" d="M6 2h6v1H6z"/>',
- sword:'<path fill="#7b999d" d="M12 1h3v3L7 12l-2-2z"/><path fill="#c6d9cd" d="M13 1h2v2L6 12l-1-1z"/><path fill="#ba925a" d="m3 8 5 5-1 1-5-5z"/><path stroke="#976253" stroke-width="2" d="m6 11-4 4"/>',
-};
 let tool='auto',seed='seed_turnip',decor=null;
 const dirs={ArrowUp:[0,-1,'up'],KeyW:[0,-1,'up'],ArrowDown:[0,1,'down'],KeyS:[0,1,'down'],ArrowLeft:[-1,0,'left'],KeyA:[-1,0,'left'],ArrowRight:[1,0,'right'],KeyD:[1,0,'right']};
 let face='down',vX=state.x,vY=state.y,camX=0,camY=0,lastStep=-1e6,moveLock=0,stroke=null,phase=0,stepRun=false,started=!!saved,last=performance.now(),lastHUD=0,lastSave=0,lastClock=0,lastMine=0,toastUntil=0;
@@ -193,7 +184,7 @@ function doAction(o=autoTarget()){
    startStroke(action,o.x,o.y,()=>E.mineAction(state,action,o.x,o.y));return
  }
  if(o.action==='talk'){
-   const r=E.talk(state,o.npc);if(!r.ok){react(r);return}context={...o,line:r.message};openPanel('talk',context);save();return;
+   const r=E.talk(state,o.npc);if(!r.ok){react(r);return}context={...o,line:r.scene?r.message:villageVoice(o.npc,state,r.message)};openPanel('talk',context);save();return;
  }
  if(o.action==='fish'){const spot=waterTarget(o);lookAt(spot.x,spot.y);openPanel('fish',o);return}
  if(o.action==='repair'){openPanel('repair',o);return}
@@ -266,6 +257,8 @@ function renderPanel(){
  const body=ui['panel-body'];body.replaceChildren();
  const set=(sub,title)=>{ui['panel-kicker'].textContent=sub;ui['panel-title'].textContent=title};
  body.dataset.mode=panel;ui.panel.dataset.mode=panel;
+ const crest=document.getElementById('panel-crest');
+ if(crest)crest.innerHTML='<svg viewBox="0 0 24 24" shape-rendering="crispEdges">'+(panelEmblems[panel]||panelEmblems.journal)+'</svg>';
  if(panel==='mill'){
    set('FINCA DEL ALISIO','Molino del Alisio')
    const c=card(state.mill?'Piedras en marcha':'Las aspas rotas',state.mill?'Un trigo produce una harina en 15 minutos. Combínala con huevo en el banco de trabajo.':'Vera vende trigo en primavera, verano y otoño. Aporta 12 de madera, 8 de piedra y 3 de trigo.')
@@ -354,6 +347,11 @@ function renderPanel(){
    set(npc?.role?.toUpperCase()||'VECINOS',npc?.name||'Vecino');
    const points=state.friendship[npc.id].points;
    const b=card('«'+context.line+'»','Amistad: '+Math.floor(points/40)+' corazones · '+points%40+' / 40 hacia el siguiente.');
+   b.classList.add('neighbor-voice');
+   const portrait=el('canvas',null,'neighbor-portrait');portrait.width=80;portrait.height=108;portrait.setAttribute('aria-hidden','true');
+   const portraitContext=portrait.getContext('2d');portraitContext.scale(2,2);portraitContext.imageSmoothingEnabled=false;
+   drawPerson(portraitContext,4,22,{dir:'down',style:npc.id,time:0});
+   b.prepend(portrait);
    const ids=Object.keys(state.inventory).filter(k=>E.ITEMS[k]?.kind!=='seed');
    if(ids.length){
      const select=el('select');select.setAttribute('aria-label','Elegir regalo');ids.forEach(id=>{const o=el('option',E.ITEMS[id].name);o.value=id;select.append(o)});b.append(select);
@@ -383,9 +381,9 @@ function renderPanel(){
      const bar=el('div',null,'fishbar');
      fishWindow=el('span',null,'fish-target');fishPointer=el('span',null,'fish-pointer');
      const width=2*(1-state.fishing.difficulty)/2.15;
-     const fish=el('canvas');fish.width=34;fish.height=32;fish.style.cssText='width:68px;image-rendering:pixelated';drawObject(fish.getContext('2d'),'fish',0,0,{seed:1});b.append(fish);
+     const fish=el('canvas');fish.width=34;fish.height=32;fish.style.cssText='width:68px;image-rendering:pixelated';drawObject(fish.getContext('2d'),'fish',0,0,{seed:1,type:state.fishing?.id});b.append(fish);
      fishWindow.style.left=100*(state.fishing.target-width/2)+'%';fishWindow.style.width=width*100+'%';bar.append(fishWindow,fishPointer);b.append(bar);
-     btn(b,'Recoger',()=>{const p=fishPhase(performance.now()),delta=Math.abs(p-state.fishing.target);const r=E.reel(state,Math.max(0,1-delta*2.15));retrieval={start:performance.now(),caught:r.ok};react(r,2300);renderPanel()});
+     btn(b,'Recoger',()=>{const p=fishPhase(performance.now()),delta=Math.abs(p-state.fishing.target);const r=E.reel(state,Math.max(0,1-delta*2.15));retrieval={start:performance.now(),caught:r.ok,type:r.id};react(r,2300);renderPanel()});
    }
  }else if(panel==='map'){
    set('ATLAS LOCAL','Mapa del valle');
@@ -410,7 +408,7 @@ function choose(id,clear=true){
 }
 for(const [i,[id,icon,label]] of tools.entries()){
  const b=el('button',null,'tool');b.type='button';b.classList.toggle('active',id===tool);b.dataset.tool=id;b.dataset.num=String(i+1);
- b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(id===tool));const pic=el('b');pic.setAttribute('aria-hidden','true');pic.innerHTML='<svg viewBox="0 0 16 16" shape-rendering="crispEdges">'+pixelTool[id]+'</svg>';b.append(pic,el('span',label));b.addEventListener('click',()=>choose(id));ui.hotbar.append(b);
+ b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(id===tool));const pic=el('b');pic.setAttribute('aria-hidden','true');pic.innerHTML='<svg viewBox="0 0 24 24" shape-rendering="crispEdges">'+toolEmblems[id]+'</svg>';b.append(pic,el('span',label));b.addEventListener('click',()=>choose(id));ui.hotbar.append(b);
 }
 function setText(node,val){if(node.textContent!==val)node.textContent=val}
 function updateHUD(){
@@ -624,7 +622,11 @@ function render(now,dt){
        action:state.fishing||retrieving?'fish':stroke?.action})
      ctx.restore();
    }
-   else if(o.kind==='npc'){drawPerson(ctx,x,y,{dir:distance(o,here())<3?(state.x<o.x?'left':'down'):'down',moving:false,time:reduced?0:now+o.x*137,style:o.npc});}
+   else if(o.kind==='npc'){
+     const dx=state.x-o.x,dy=state.y-o.y;
+     const dir=distance(o,here())<3?(Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')):'down';
+     drawPerson(ctx,x,y,{dir,moving:false,time:reduced?0:now+o.x*137,style:o.npc});
+   }
    else {
      const occludes=['tree','pine','mill','farmhouse','shop','barn'].includes(o.kind)&&Math.abs(vX-o.x)<1.25&&o.y>vY&&o.y-vY<2.8
      if(occludes)ctx.globalAlpha=.48
@@ -641,7 +643,7 @@ function render(now,dt){
   const fx=spot.x*T+16,fy=spot.y*T+16
   const x=fx+(px-fx)*t,y=fy+(py-22-fy)*t-34*Math.sin(t*Math.PI)
   fishingLine(ctx,playerKey,px,py,x,y,reduced?700:now-fishingStart)
-  if(retrieving&&retrieval.caught)drawObject(ctx,'fish',x-16,y-10,{time:now})
+  if(retrieving&&retrieval.caught)drawObject(ctx,'fish',x-16,y-10,{time:now,type:retrieval.type})
  }
  particles=particles.filter(p=>now-p.b<(p.leaf?720:390));
  for(const p of particles){if(now<p.b)continue;const f=(now-p.b)/1000;ctx.globalAlpha=clamp(1.2-f*(p.leaf?1.7:3),0,1);ctx.fillStyle=p.color;ctx.fillRect(Math.floor(p.x+p.dx*f+(p.leaf?Math.sin(f*16+p.x)*4:0)),Math.floor(p.y+p.dy*f+117*f*f),p.leaf?4:2,2);}

@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="alisio-version" content="0.16"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<html lang="es"><head><meta charset="utf-8"><meta name="alisio-version" content="0.17"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Valle del Alisio · Una vida junto al mar</title><meta name="description" content="Tu propia finca en un valle mediterráneo. Cultiva, pesca, explora una mina y devuelve la vida al pueblo.">
 <meta name="theme-color" content="#263a34"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.png"><link rel="stylesheet" href="./style.css"></head>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.png"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./ui-pixel.css?v=17"></head>
 <body><main id="game">
 <canvas id="world" aria-label="Mundo del Valle del Alisio en pixel art"></canvas>
 <header class="hud">
@@ -18,9 +18,9 @@
  <div id="hotbar" class="hotbar" aria-label="Herramientas"></div>
  <div class="controls"><div id="joystick" class="joystick" role="group" aria-label="Mando para mover al personaje"><i id="thumb"></i></div><div class="key-tip">WASD · Mover<br>E · Usar · Q · Mochila</div><div class="right-controls"><button id="bag">Mochila</button><button id="act" class="act">Usar</button></div></div>
 </div>
-<dialog id="panel" aria-labelledby="panel-title"><header><div><p class="eyebrow" id="panel-kicker">CUADERNO DEL VALLE</p><h2 id="panel-title"></h2></div><button id="close" aria-label="Cerrar">×</button></header><div id="panel-body"></div></dialog>
+<dialog id="panel" aria-labelledby="panel-title"><header><div class="panel-heading"><span id="panel-crest" aria-hidden="true"></span><div><p class="eyebrow" id="panel-kicker">CUADERNO DEL VALLE</p><h2 id="panel-title"></h2></div></div><button id="close" aria-label="Cerrar">×</button></header><div id="panel-body"></div></dialog>
 <section id="splash" class="splash" hidden>
  <div class="welcome"><p class="eyebrow">UNA VIDA JUNTO AL MAR</p><div class="cover-mark" aria-hidden="true">❦</div><h2>Valle del<br>Alisio</h2><p>Una finca por levantar, un pueblo al que conocer y todo el tiempo del mundo para echar raíces.</p><button id="start">Abrir la cancela</button><small>Juega a tu ritmo · Guarda en este dispositivo</small></div>
 </section>
-</main><script type="module" src="./game.mjs?v=16"></script>
+</main><script type="module" src="./game.mjs?v=17"></script>
 </body></html>

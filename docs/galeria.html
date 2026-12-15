@@ -10,8 +10,10 @@ section{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0}figcaption{font:13px
 <h1>Taller de sprites · Valle del Alisio</h1>
 <p><a href="finca.png">Finca ilustrada</a> · <a href="antes.png">Versión anterior</a> · <a href="../index.html">Juego</a></p>
 <h2>Personaje</h2>
-<nav><select id="pose" aria-label="Acción"></select><select id="dir" aria-label="Dirección"></select><button id="pause">Pausar</button><input id="frame" aria-label="Fotograma" type="range" min="0" max="15" value="0"><output id="name"></output></nav>
+<nav><select id="actor" aria-label="Personaje"></select><select id="pose" aria-label="Acción"></select><select id="dir" aria-label="Dirección"></select><button id="pause">Pausar</button><input id="frame" aria-label="Fotograma" type="range" min="0" max="15" value="0"><output id="name"></output></nav>
 <canvas id="preview" width="360" height="300"></canvas>
+<h2>Casas de la Villa de la Sal</h2>
+<section id="houses"></section>
 <h2>Escenario tal como se dibuja en el juego</h2>
 <nav><select id="season" aria-label="Estación"></select></nav><section id="world"></section>
 <h2>Cultivos ilustrados · de brote a cosecha</h2>
@@ -29,7 +31,13 @@ import {ITEMS} from '../engine.mjs'
 import {duration} from '../motion.mjs'
 const $=id=>document.getElementById(id)
 function options(id,items){for(const item of items)$(id).add(new Option(item,item))}
+for(const [id,nombre] of [['player','Protagonista'],['vera','Vera · Semillas'],['nil','Nil · Pescador'],['maia','Maia · Cantera'],['elio','Elio · Archivo']])$('actor').add(new Option(nombre,id))
 options('pose',['walk','run','idle',...Object.keys(duration)])
+$('actor').onchange=()=>{
+ const npc=$('actor').value!=='player';
+ if(npc)$('pose').value='idle';
+ $('pose').disabled=npc;
+}
 options('dir',['right','down','left','up'])
 options('season',['spring','summer','autumn','winter'])
 let paused=false
@@ -43,7 +51,7 @@ function preview(t){
  if(!paused)$('frame').value=Math.floor(t*n/ms)%n
  const f=+$('frame').value
  g.setTransform(3,0,0,3,0,0);g.imageSmoothingEnabled=false;g.clearRect(0,0,120,100)
- $('name').value=person(g,44,45,{dir:$('dir').value,style:'player',moving:['walk','run'].includes(pose),run:pose==='run',action:duration[pose]?pose:'',progress:f/n,phase:f/n,time:f*205})
+ $('name').value=person(g,44,45,{dir:$('dir').value,style:$('actor').value,moving:['walk','run'].includes(pose),run:pose==='run',action:duration[pose]?pose:'',progress:f/n,phase:f/n,time:f*205})
  requestAnimationFrame(preview)
 }
 requestAnimationFrame(preview)
@@ -54,7 +62,12 @@ function card(id,key,w,h){
 }
 function world(){
  $('world').replaceChildren()
- for(const k of ['farmhouse','shop','forge','mill','barn','tree','pine','bush','fence','rail','chest','shipping','barrel','bench','table','wood','rock','flower','weeds','bed','chicken','duck','turnip','berry','bean','wheat','pumpkin','melon','corn','radish','snowpea','wild','frost']){
+ $('houses').replaceChildren()
+ for(const label of ['Casa del limonero','Casa de Alba','Casa de la Loma','Casa del Mirador','Casa del Patio','La Alacena','Taller']){
+  const g=card('houses',label,276,258);g.scale(2,2);
+  sprite(g,label.startsWith('Casa')?'farmhouse':'shop',53,98,{seed:25,season:$('season').value,map:'town',label,time:0});
+ }
+ for(const k of ['farmhouse','shop','forge','mill','barn','tree','pine','bush','fence','rail','chest','shipping','barrel','bench','table','wood','rock','flower','weeds','bed','chicken','duck','bat','slime','spirit','trout','torch','stairs','turnip','berry','bean','wheat','pumpkin','melon','corn','radish','snowpea','wild','frost']){
   const crop=!frames[k]&&!!frames[k+'3']&&!['tree','pine','bush'].includes(k)
   const big=['farmhouse','shop','forge','mill','barn'].includes(k)
   const w=big?300:140,h=big?320:['tree','pine'].includes(k)?240:120
