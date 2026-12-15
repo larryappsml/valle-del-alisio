@@ -27,6 +27,8 @@ export const NPCS=[
  {id:'alba',name:'Alba',role:'Jardinera de la plaza',location:'town',likes:['flowerpot','bean','beet'],lines:['La plaza no necesita flores perfectas. Basta con que alguien se acuerde de regarlas.']},
  {id:'bruna',name:'Bruna',role:'Apicultora de la ribera',location:'river',likes:['berry','flowerpot','wild'],lines:['Si ves una abeja en una flor del camino, déjala terminar. Yo hago lo mismo.']},
  {id:'simon',name:'Simón',role:'Cuidador de la costa',location:'beach',likes:['smelt','inkfish','eggplant'],lines:['Si vas a pescar desde las rocas, te recomiendo el tramo seco. Es el único que no sabe nadar.']},
+ {id:'irene',name:'Irene',role:'Panadera del Limonero',location:'home-limonero',likes:['wheat','flour','egg'],lines:['Cuando huele a pan hecho, apago el horno. Cuando huele a pan quemado, también, pero con más prisa.']},
+ {id:'dario',name:'Darío',role:'Carpintero del Patio',location:'home-patio',likes:['wood','fence','lantern'],lines:['Si te vas a sentar en ese banco, empieza por el lado que no se mueve. Lo he arreglado hasta la mitad.']},
 ];
 const materials={flour:['Harina tostada',48],loaf:['Pan de campo',113],duckegg:['Huevo de pata',53],lantern:['Farol de cobre',36],egg:['Huevo de corral',31],grain:['Mezcla para gallinas',5,9],chick:['Gallina joven',0,120],fiber:['Fibra',3],wood:['Madera',5],stone:['Piedra',4],coal:['Carbón',8],copper:['Cobre bruto',18],quartz:['Cuarzo lechoso',29],amber:['Ámbar del Alisio',54],gem:['Calcita celeste',85],moss:['Musgo de cueva',12],trout:['Trucha de luna',38],carp:['Carpa de río',30],smelt:['Pejerrey de corriente',48],inkfish:['Pez tinta',72],minnow:['Alevín plateado',15],eel:['Anguila de niebla',56],snack:['Pan de romero',14,25],bait:['Cebo de lino',3,7],fence:['Valla de castaño',4,11],path:['Losa clara',3,8],flowerpot:['Maceta de brezo',11,25],fertilizer:['Compost suave',4,12],copper_bar:['Lingote de cobre',47]};
 export const ITEMS=Object.fromEntries(Object.entries(materials).map(([id,[name,sell,price]])=>[id,{id,name,sell,price:price||0,kind:['fence','path','flowerpot','lantern'].includes(id)?'decoration':'material'}]));
@@ -289,7 +291,9 @@ export function talk(s,npc){
    elio:['Elio despliega un plano del paseo. «Antes encendíamos un farol en cada curva. Pon este donde te haga falta.»','lantern'],
    alba:['Alba limpia una maceta con el delantal. «La vacié para trasplantar el brezo. Llévatela; no quiero verla criando polvo.»','flowerpot'],
    bruna:['Bruna rompe el nudo de un saquito. «Las hojas de debajo de las colmenas hacen buen compost. Prueba en un surco.»','fertilizer'],
-   simon:['Simón desenrolla una cuerda vieja. «La hebra buena va por dentro. Si quieres cebo, esta todavía tiene para un par de lances.»','bait']
+   simon:['Simón desenrolla una cuerda vieja. «La hebra buena va por dentro. Si quieres cebo, esta todavía tiene para un par de lances.»','bait'],
+   irene:['Irene envuelve un pan pequeño en un paño. «Este no lleva marca. Lo hago para que alguien se lo coma antes de llegar al puente.»','loaf'],
+   dario:['Darío levanta un listón y sopla la viruta. «Este castaño ya está curado. Si lo necesitas en la finca, mejor eso a que me lo lleve a otro montón.»','wood']
   }[npc]
   add(s,item,1);return success(line+'  +1 '+ITEMS[item].name,{npc:n,scene:true})
  }

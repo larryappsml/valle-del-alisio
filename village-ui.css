@@ -1,0 +1,53 @@
+/* Painted conversation ribbon. It never replaces the view of the valley. */
+.conversation {
+ --ink:#492f2a;--rim:#7c513e;--gold:#dda464;--paper:#f9e9bd;--glaze:#467466;
+ position:absolute;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom) + clamp(32px,8.5vh,104px));transform:translateX(-50%);
+ width:min(820px,calc(100% - 32px));display:grid;grid-template-columns:106px 1fr auto;align-items:start;gap:15px;
+ padding:13px 15px 14px;color:var(--ink);background:repeating-linear-gradient(175deg,transparent 0 15px,#8f6a480a 15px 16px),var(--paper);
+ border:4px solid var(--rim);border-radius:4px;
+ box-shadow:0 0 0 2px #382e2c,0 6px #382e2c,inset 0 0 0 2px #e1b979,inset 0 0 0 4px #fff3cc,0 16px 27px #1c2f2c56;
+}
+.voice-frame{padding:4px;background:var(--glaze);border:2px solid #55423b;border-radius:4px;box-shadow:inset 0 0 0 2px #7f9b72,0 2px #b4885e;}
+#voice-face{display:block;width:100%;height:auto;image-rendering:pixelated;background:#c9d6ac}
+.voice-copy{min-width:0;padding:2px 0}
+.voice-copy header{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;border-bottom:1px solid #bd9265;padding:0 1px 5px}
+#voice-name{font:800 clamp(22px,3vw,34px)/1 Georgia,serif;color:#315b50;}
+#voice-role{font-size:11px;letter-spacing:.11em;text-transform:uppercase;font-weight:850;color:#694c3b}
+#voice-text{font-size:clamp(14px,1.35vw,18px);font-weight:620;line-height:1.43;margin:9px 0;color:#3e332b;text-wrap:pretty;}
+.voice-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap;font-size:12px}
+.voice-actions button,.voice-options summary,.conversation #voice-close{color:#3c342a;background:#efd198;border:1px solid #9a6b55;box-shadow:inset 0 1px #fff0bc,0 2px #a07356;padding:6px 9px;border-radius:3px}
+.voice-actions button:hover,.voice-options summary:hover,.conversation #voice-close:hover{background:#ffdf9a}
+#voice-close{font-weight:850;min-height:35px}
+.voice-options summary{cursor:pointer;list-style-position:inside}
+.voice-options[open]{background:#f9efcb;border:1px solid #c09f72}
+.voice-options select{max-width:min(208px,65vw);border:1px solid #b78a5d;background:#fff2cf;color:#473a2b;margin:5px 6px 6px 3px;padding:4px;font-size:12px}
+.voice-options p{margin:5px 8px}
+.voice-hearts{font-size:11px;color:#684739;letter-spacing:.04em}
+#game[data-talking] .deck,#game[data-talking] .taskline{visibility:hidden}
+#game[data-talking] .hud{opacity:.79}
+#game[data-talking] #world{cursor:default}
+@media(max-width:650px){
+ .conversation{grid-template-columns:71px 1fr;gap:9px;width:calc(100% - 21px);bottom:calc(env(safe-area-inset-bottom) + 17px);padding:10px 10px 12px;}
+ .conversation #voice-close{grid-column:2;justify-self:end;padding-inline:16px;margin-top:1px}
+ #voice-role{font-size:9px}#voice-name{font-size:22px}
+ #voice-text{margin-top:7px} .voice-options summary{min-height:27px}
+}
+@media(max-height:460px){
+ .conversation{bottom:calc(env(safe-area-inset-bottom) + 12px);max-height:73vh;overflow-y:auto}
+}
+#panel[data-mode="smith"],#panel[data-mode="upgrade"]{--folio-rim:#67506a;--folio-accent:#654f64;--folio-trim:#d6a17b}
+#panel[data-mode="shop"],#panel[data-mode="grocer"]{--folio-accent:#805c3c;--folio-trim:#e1b070}
+#panel[data-mode="map"] #panel-body{grid-template-columns:1fr}
+#panel[data-mode="map"] .landmark-file{grid-template-columns:repeat(2,minmax(0,1fr))}
+.real-atlas{position:relative;padding:9px;background:#d3b37b;border:2px solid #795844;border-radius:4px;box-shadow:inset 0 0 0 2px #f4d99e,0 2px #ad8054}
+.real-atlas canvas{display:block;width:100%;height:auto;max-height:58vh;object-fit:contain;image-rendering:pixelated;background:#6c815b;border:1px solid #674f42}
+.atlas-legend{display:flex;justify-content:space-between;margin:5px 2px 0;color:#533c2a;font-weight:850;font-size:12px}
+/* Each service panel has a painted enamel sign, not an OS dialog frame. */
+#panel[data-mode] > header{min-height:62px;padding-left:13px;border:2px solid #fff0bf66;box-shadow:0 2px var(--folio-rim),inset 0 0 0 2px var(--folio-accent),inset 0 0 0 3px #f4cd8a42}
+#panel[data-mode] > header::after{content:"";position:absolute;inset:auto 0 1px;height:7px;pointer-events:none;opacity:.73;
+ background:repeating-linear-gradient(90deg,transparent 0px,transparent 6px,#ffdda2 6px,#ffdda2 8px,transparent 8px,transparent 14px);
+ mask-image:repeating-linear-gradient(135deg,#000 0 2px,#0000 2px 6px)}
+#panel[data-mode="smith"] > header,#panel[data-mode="upgrade"] > header{background-color:#5a485e}
+#panel[data-mode="shop"] > header,#panel[data-mode="grocer"] > header{background-color:#7f563b}
+#panel .trade-guide{background:#e5e9c9;border-color:#96a178;border-left:5px solid #608574;}
+#panel .trade-guide h3{color:#31594e}

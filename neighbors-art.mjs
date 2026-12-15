@@ -174,6 +174,8 @@ function elio(a,dir,d,rest,blink){
 const newNeighbors={
  alba:{skin:['#91664e','#cca174','#eac18a'],hair:['#6d6b69','#a59a89','#d9c6a9'],top:['#805963','#a66e72','#c08580'],legs:['#3e665c','#568575','#8fa88b'],shoe:['#484649','#816758']},
  bruna:{skin:['#885c50','#c59373','#edb78a'],hair:['#544749','#75594b','#a77856'],top:['#8f774a','#c8a562','#e7c584'],legs:['#4c6356','#69816d','#929b77'],shoe:['#6a5441','#9d7752']},
+ irene:{skin:['#976654','#d39c76','#f2c08d'],hair:['#6d4c51','#92625b','#b9826c'],top:['#977168','#bc8c75','#dfad89'],legs:['#475b70','#667889','#a1a39c'],shoe:['#675653','#947459']},
+ dario:{skin:['#805954','#b9856c','#e4ab7f'],hair:['#4b4352','#695260','#92807d'],top:['#586758','#74826b','#9c9b70'],legs:['#594e59','#816c64','#ac8c75'],shoe:['#615049','#8d6a53']},
  simon:{skin:['#865a50','#bd845f','#e3a578'],hair:['#494d5c','#6a6e76','#9b9686'],top:['#415d72','#557f87','#7aa09d'],legs:['#425262','#5a6b75','#879291'],shoe:['#574949','#85705e']}
 };
 function dailyNeighbor(a,id,dir,d,rest,blink){
@@ -216,6 +218,19 @@ function dailyNeighbor(a,id,dir,d,rest,blink){
    if(front){for(const x of [-7,-4,-1,2,5,8])ln('#bcaf86',x+faceX,head+4,x+faceX,head+10);}
    b('#a98159',-7,shirt+2,14,2);b('#e3ce9c',-6,shirt+5,9,2);
    b('#5d6850',3,-17,9,7);b('#82765b',4,-17,7,6);b('#b19a65',4,-16,7,2);ln('#7d7651',4,-18,6,-21);ln('#bcaa76',6,-21,10,-18);
+ } else if(id==='irene'){
+   q(head-7,[7,11,15,18,18,19,18], '#aa9283',faceX);
+   q(head-7,[6,10,14,16,17,17], '#ead7ac',faceX-1);b('#f8e6bf',-5+faceX,head-6,9,2);
+   b('#a47670',-8+faceX,head+1,19,2);b('#906057',-7,head+6,3,7);
+   q(shirt+6,[7,9,11,12,12,13,13,14,14,14,13,12], '#e0cfac',side?2:0);
+   b('#bc9c88',-6,shirt+14,11,2);b('#eadbb6',-4,shirt+11,7,2);
+   b('#ad7855',6,-16,8,5);b('#d5a46f',7,-17,5,3);b('#edc487',8,-18,4,2);
+ } else if(id==='dario'){
+   q(head-4,[5,9,14,16,17,17,17], c.hair[0],faceX);q(head-3,[5,9,13,14,15,15],c.hair[1],faceX-1);
+   b(c.hair[2],-5+faceX,head-1,8,2);
+   if(front){b(c.hair[1],side?2:-5,head+11,side?6:11,3);b(c.hair[2],side?3:-4,head+12,3,1);}
+   b('#926f58',-6,shirt+4,2,11);b('#a98863',5,shirt+4,2,10);b('#7f6858',-7,shirt+8,15,8);b('#ac8663',-5,shirt+8,12,5);
+   b('#d5b38a',-3,shirt+11,7,2);b('#776a6d',8,-18,5,4);b('#acaaa0',8,-19,6,2);b('#673f49',-2,shirt+2,3,2);
  } else {
    q(head-5,[4,10,14,16,17,18,18], '#835752',faceX);q(head-5,[3,8,13,14,15], '#b57258',faceX-1);
    b('#e19865',-4+faceX,head-4,8,2);b('#764f5b',-8+faceX,head+1,18,2);
@@ -227,6 +242,8 @@ function dailyNeighbor(a,id,dir,d,rest,blink){
 const draw={vera,nil,maia,elio,
  alba:(a,dir,d,rest,blink)=>dailyNeighbor(a,'alba',dir,d,rest,blink),
  bruna:(a,dir,d,rest,blink)=>dailyNeighbor(a,'bruna',dir,d,rest,blink),
+ irene:(a,dir,d,rest,blink)=>dailyNeighbor(a,'irene',dir,d,rest,blink),
+ dario:(a,dir,d,rest,blink)=>dailyNeighbor(a,'dario',dir,d,rest,blink),
  simon:(a,dir,d,rest,blink)=>dailyNeighbor(a,'simon',dir,d,rest,blink)
 };
 

@@ -128,9 +128,23 @@ const voices={
   friend:['Mi hermana decía que desde el faro se veía nuestra casa. Yo no. Lo que veía era mi madre tendiendo; la casa era lo de menos.','Durante un tiempo me fui a vivir tierra adentro. El primer invierno dormí fatal: me faltaba un ruido que ni siquiera sabía que escuchaba.','Tengo un saco de cosas que el mar ha devuelto sin nombre. Alguna vez alguien ha venido buscando justo eso. Me gusta cuando acierta.'],
   rain:['Después de llover miro el paseo entero. Hay baldosas que parecen nuevas y otras que están esperando a que alguien se confíe.'],
   season:{spring:'Hoy he enderezado el cartel de la playa. Ya estaba torcido cuando empecé, así que a lo mejor el que no sabe verlo recto soy yo.',summer:'En agosto aparezco temprano por el muelle. Cuando llega la gente, lo mejor que puedo hacer es quitarme de en medio.',autumn:'El primer temporal siempre me pilla con algo fuera. Este año ha sido una escoba y, para variar, no era la mía.',winter:'En invierno paseo envuelto hasta las orejas. La única forma de saber que estoy sonriendo es si no paro de hablar.'}
+ },
+ irene:{
+  intro:'Soy Irene. Deja la puerta entornada, ¿quieres? Así se entera todo el paseo de que ya he sacado el pan.',
+  work:['Si la masa se pega a los dedos, ayúdate con la rasqueta. Añadir harina a ojo es una forma estupenda de acabar horneando un ladrillo.','La primera hogaza del día es para ver cómo va el horno. Eso les digo a quienes me ven comiéndomela.','Vera venía a buscar pan antes de abrir la Alacena. Ahora viene después. No sé a quién intenta engañar con el cambio.','El trigo del valle tiene la miga algo dorada. Se nota más si esperas a que enfríe. Casi nadie espera.'],
+  friend:['Mi abuela dibujaba una raya en cada hogaza para que supiéramos de quién era. La del pan que nos íbamos a comer juntas llevaba dos.','A veces llevo un pan al paseo y lo parto con la mano. Que quede todo desparejo es lo más parecido a librar que se me ocurre.'],
+  rain:['He dejado un paño seco junto a la puerta. No es para ti: es para el pan. Bueno, vale, primero úsalo tú.'],
+  season:{spring:'He probado ralladura de limón en un pan pequeño. El experimento solo ha sobrevivido hasta media mañana.',summer:'En verano empiezo muy pronto. La única que se levanta antes es la masa.',autumn:'Amasar con tiempo fresco es un gusto. Eso y poder abrir una ventana sin que entre gente pidiendo que no la cierre.',winter:'El horno me calienta las manos incluso antes de encenderlo. Lo difícil es acordarse de calentarlas igual cuando salgo a la calle.'}
+ },
+ dario:{
+  intro:'Darío. Si has venido a por un banco, queda sitio para sentarte mientras acabo el que ya tengo encargado.',
+  work:['Antes de hundir un clavo, mira la veta. Si esa franja se abre, te lleva la esquina entera.','Me gustan los muebles que admiten un tornillo nuevo cuando pierden el primero. Para tirar ya tenemos todo lo demás.','A una mesa que cojea siempre le echo la culpa al suelo. El suelo no protesta y a la mesa le sube la moral.','El serrín se mete en todos los bolsillos. Ayer pagué con dos monedas y una astilla. La astilla me la devolvieron.'],
+  friend:['Aprendí a afilar un formón intentando arreglar una puerta de casa. La puerta nunca quedó bien, pero aún uso el formón.','Guardo un tablón de la primera verja de la ribera. Tiene las marcas de cuando nos subíamos a ver pasar las crecidas.'],
+  rain:['Hoy la madera se toma su tiempo. He puesto la radio baja y no parece que tenga intención de competir con ella.'],
+  season:{spring:'Alba quiere dos bancos nuevos al sol. Cuando haga calor me pedirá que los mueva. Le he puesto asas sin decírselo.',summer:'Trabajo con la puerta abierta, pero el gato se empeña en tumbarse en el único sitio donde corre aire.',autumn:'He guardado los recortes grandes para el frío. Los pequeños acabarán en una cuña; siempre aparece algo que calzar.',winter:'Al final del día el banco de trabajo está helado. Dejo el mazo encima para acordarme de que mañana no se empieza con las manos desnudas.'}
  }
 };
-const offsets={vera:0,nil:3,maia:7,elio:11,alba:2,bruna:6,simon:9};
+const offsets={vera:0,nil:3,maia:7,elio:11,alba:2,bruna:6,simon:9,irene:4,dario:8};
 const cycle=(lines,i)=>lines[((i%lines.length)+lines.length)%lines.length];
 
 /** Stable within a day with unchanged story state. Does not read or write the save itself. */

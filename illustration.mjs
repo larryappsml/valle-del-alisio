@@ -281,7 +281,7 @@ export const isWild=k=>['grass','darkGrass','path','sand'].includes(k)
 const soil=['#cf8d51','#e7a958','#f4bd68','#f9ca7a','#ffda8b','#ffe6a3']
 // Sample the whole district in world coordinates, so the contours continue
 // across map tiles. Keep hard edges only where paving or water begins.
-export function meadow(g,land,s){
+export function meadow(g,land,s,offset={x:0,y:0}){
  const surface=document.createElement('canvas')
  surface.width=1280;surface.height=960
  const p=surface.getContext('2d'),img=p.createImageData(1280,960)
@@ -291,16 +291,17 @@ export function meadow(g,land,s){
   return 0xff000000|((n&255)<<16)|(n&65280)|(n>>16)
  }))
  const ids=Array.from({length:30},(_,y)=>Array.from({length:40},(_,x)=>land(x,y)))
- function sample(x,y){return ids[Math.max(0,Math.min(29,y>>5))][Math.max(0,Math.min(39,x>>5))]}
+ function sample(x,y){return (x<0||x>=1280||y<0||y>=960)&&offset.across?offset.across(x>>5,y>>5):ids[Math.max(0,Math.min(29,y>>5))][Math.max(0,Math.min(39,x>>5))]}
  for(let y=0;y<960;y++)for(let x=0;x<1280;x++){
   const raw=ids[y>>5][x>>5]
   if(!isWild(raw))continue
-  const a=hash(x,y),warp=(noise(x,y,13)-.5)*17
-  const u=x+warp+(a-.5)*5,v=y+(noise(x+369,y,12)-.5)*18+(hash(x+311,y)-.5)*5
+  const wx=x+offset.x,wy=y+offset.y;
+  const a=hash(wx,wy),warp=(noise(wx,wy,13)-.5)*17
+  const u=x+warp+(a-.5)*5,v=y+(noise(wx+369,wy,12)-.5)*18+(hash(wx+311,wy)-.5)*5
   const id=sample(u,v)
   const k=isWild(id)?id:raw
   const dirt=k==='path'||k==='sand'
-  const value=noise(x,y,45)*.42+noise(x,y,12)*.33+noise(x,y,4)*.16+a*.09
+  const value=noise(wx,wy,45)*.42+noise(wx,wy,12)*.33+noise(wx,wy,4)*.16+a*.09
   let tone=Math.max(0,Math.min(4,Math.floor(value*5.1)+(k==='sand'?1:k==='darkGrass'?-1:0)))
   if(dirt&&sample(u,v-3).endsWith('rass'))tone=0
   pixels[y*1280+x]=tones[Number(dirt)][tone]
@@ -311,7 +312,7 @@ export function meadow(g,land,s){
   const x=3+r(1274),y=4+r(952),k=sample(x,y)
   if(!isWild(k))continue
   if(k.endsWith('rass')){
-   if(r(10)>noise(x,y,54)*10)continue
+   if(r(10)>noise(x+offset.x,y+offset.y,54)*10)continue
    const c=green[s]
    for(let j=0;j<3;j++){
     const u=x+2*j,h=1+r(4)
@@ -325,3 +326,30 @@ export function meadow(g,land,s){
  g.drawImage(surface,0,0)
 }
 
+
+/** World-space continuation of the meadow palette on the walkable links. */
+const linkTiles=new Map();
+export function trailTile(g,land,tx,ty,season){
+ const id=tx+','+ty+'/'+season;let c=linkTiles.get(id);
+ if(!c){
+  c=document.createElement('canvas');c.width=c.height=32;
+  const p=c.getContext('2d'),img=p.createImageData(32,32),px=new Uint32Array(img.data.buffer);
+  const s=season<0||season>3?0:season;
+  const bg=land(tx,ty);
+  const tones=[green[s],soil].map(row=>row.map(v=>{const n=parseInt(v.slice(1),16);return 0xff000000|((n&255)<<16)|(n&65280)|(n>>16)}));
+  const neighbors=new Map();
+  const sample=(x,y)=>{const a=x>>5,b=y>>5,k=a+','+b;if(!neighbors.has(k))neighbors.set(k,land(a,b));return neighbors.get(k)};
+  for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+   const wx=tx*32+x,wy=ty*32+y,a=hash(wx,wy),u=wx+(noise(wx,wy,13)-.5)*17+(a-.5)*5,v=wy+(noise(wx+369,wy,12)-.5)*18+(hash(wx+311,wy)-.5)*5;
+   const near=sample(u,v),k=isWild(near)?near:bg,dirt=k==='path'||k==='sand';
+   const n=noise(wx,wy,45)*.42+noise(wx,wy,12)*.33+noise(wx,wy,4)*.16+a*.09;
+   let t=Math.max(0,Math.min(4,Math.floor(n*5.1)+(k==='sand'?1:k==='darkGrass'?-1:0)));
+   if(dirt&&sample(u,v-3).endsWith('rass'))t=0;
+   px[y*32+x]=tones[Number(dirt)][t];
+  }
+  p.putImageData(img,0,0);
+  linkTiles.set(id,c);
+  if(linkTiles.size>800)linkTiles.delete(linkTiles.keys().next().value);
+ }
+ g.drawImage(c,tx*32,ty*32);
+}

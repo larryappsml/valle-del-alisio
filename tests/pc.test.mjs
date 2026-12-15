@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as E from '../engine.mjs'
 import {MAPS,canWalk,schedule} from '../map.mjs'
+import {VILLAGE_INTERIORS,scheduleVillageInteriors,villagerIndoors} from '../village-interiors.mjs'
 
 test('El cofre divide, conserva y devuelve las pilas sin duplicarlas',()=>{
  const s=E.newGame()
@@ -52,17 +53,17 @@ test('El trigo restaura el molino y alimenta la receta de pan',()=>{
 })
 
 test('Los vecinos tienen destinos transitables y Maia solo aparece en un distrito',()=>{
- for(const t of [480,930]){
-  schedule(t)
+ for(const t of [360,480,750,930,1150,1230]){
+  schedule(t);scheduleVillageInteriors(t)
   const seen=new Set()
-  for(const m of Object.values(MAPS))for(const o of m.objects.filter(o=>o.npc&&!o.away)){
+  for(const m of [...Object.values(MAPS),...Object.values(VILLAGE_INTERIORS)])for(const o of m.objects.filter(o=>o.npc&&!o.away&&(m.indoors||!villagerIndoors(o.npc,t)))){
    assert(!seen.has(o.npc))
    assert(canWalk(m,o.x,o.y,{}),o.npc)
    seen.add(o.npc)
   }
   assert.deepEqual(seen,new Set(E.NPCS.map(n=>n.id)))
  }
- schedule(360)
+ schedule(360);scheduleVillageInteriors(360)
 })
 
 test('La escena del primer corazón se guarda y las patas consumen su ración',()=>{

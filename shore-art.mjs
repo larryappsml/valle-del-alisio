@@ -1,148 +1,255 @@
-/* Pixel-art shores for Valle del Alisio: opaque water, animated only at its surface. */
-const T=32;
-const DIRECTIONS=[[0,-1],[1,0],[0,1],[-1,0]];
-const COLORS={
- spring:{deep:[30,97,128],water:[50,146,153],light:[95,180,167],shallow:'#89c5a5',edge:'#ba9a6a',wet:'#c3a472',sand:'#e2bc82',foam:'#eaf4d3',glint:'#b6e0c3',stem:'#3b7955',reed:'#78a760',reedLight:'#a7c373',rush:'#88644c',shadow:'#397f75'},
- summer:{deep:[26,103,143],water:[48,153,164],light:[103,191,171],shallow:'#8dc9ac',edge:'#c29966',wet:'#cba876',sand:'#ebca8a',foam:'#f7f5d6',glint:'#bde4cc',stem:'#457b51',reed:'#7da55b',reedLight:'#b1c16d',rush:'#937047',shadow:'#3f827a'},
- autumn:{deep:[45,99,124],water:[68,141,147],light:[108,177,156],shallow:'#9dbf97',edge:'#af895e',wet:'#bea06e',sand:'#d5b17d',foam:'#f1e8ca',glint:'#c6d9bb',stem:'#657d53',reed:'#9fa369',reedLight:'#c3b676',rush:'#976d52',shadow:'#577e68'},
- winter:{deep:[47,91,117],water:[77,134,148],light:[121,169,170],shallow:'#a7bdb5',edge:'#999a91',wet:'#b0ada3',sand:'#c5c6b7',foam:'#e7ece0',glint:'#c1d9d3',stem:'#667a68',reed:'#98a388',reedLight:'#c4c6a9',rush:'#8b7865',shadow:'#588281'}
+/* One hand-painted water surface per map; never one sprite per square.
+   The softened shoreline is visual only: land() still governs movement/fishing. */
+const TILE=32,W=1280,H=960,S=2,U=W/S,V=H/S;
+const PALETTES={
+ spring:{deep:[30,96,124],middle:[43,125,137],shelf:[71,158,150],thin:[121,180,150],sand:[239,181,107],glint:[179,221,186],grass:[103,153,90]},
+ summer:{deep:[26,98,133],middle:[40,129,145],shelf:[62,157,154],thin:[126,180,149],sand:[242,186,109],glint:[201,227,190],grass:[117,156,82]},
+ autumn:{deep:[44,96,119],middle:[57,126,133],shelf:[84,149,137],thin:[146,171,137],sand:[224,167,111],glint:[185,213,167],grass:[150,149,84]},
+ winter:{deep:[50,91,112],middle:[63,112,129],shelf:[86,140,146],thin:[141,167,159],sand:[189,177,150],glint:[194,220,210],grass:[126,157,143]},
 };
-const SEASONS={primavera:'spring',verano:'summer',otoño:'autumn',invierno:'winter'};
-const isWater=k=>k==='water'||k==='deepWater'||k==='bridge';
-const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
-const smooth=(a,b,x)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u)};
-const hash=(x,y,n=0)=>{let h=Math.imul(x+8191,1597334677)^Math.imul(y+4081,3812015801)^Math.imul(n+29,1284865837);h=Math.imul(h^(h>>>16),73244475);return ((h^(h>>>16))>>>0)/4294967296};
-const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
-const rgb=a=>'#'+a.map(v=>clamp(v,0,255).toString(16).padStart(2,'0')).join('');
-const columns={};
-for(const [season,p] of Object.entries(COLORS)){
- columns[season]=[false,true].map(sea=>Array.from({length:36},(_,i)=>{
-  const t=i/35;
-  return rgb(t<.54?mix(p.deep,p.water,t/.54):mix(p.water,p.light,(t-.54)/.46));
- }));
-}
-const stamps=new Map(), coastDepth=new WeakMap(), STAMPS_MAX=300;
-const sideKinds=(x,y,land)=>DIRECTIONS.map(([dx,dy])=>land(x+dx,y+dy)||'grass');
-const frame=(g,x,y,color,u,v,w,h)=>{if(w<=0||h<=0)return;g.fillStyle=color;g.fillRect(x+u,y+v,w,h)};
-function edge(g,x,y,side,color,u,v,w,h){
- if(!color||w<=0||h<=0||v>=T)return;
- u=Math.max(0,u);w=Math.min(T-u,w);v=Math.max(0,v);h=Math.min(T-v,h);
- if(side===0)frame(g,x,y,color,u,v,w,h);
- if(side===1)frame(g,x,y,color,T-v-h,u,h,w);
- if(side===2)frame(g,x,y,color,u,T-v-h,w,h);
- if(side===3)frame(g,x,y,color,v,u,h,w);
-}
-function profile(global,sea,side){
- // Horizontal and vertical profiles are in world units: adjacent tiles join at their edges.
- return Math.round((sea?4:2)+Math.sin(global*.125+side*.9)*1.5+Math.sin(global*.290+3)*.65+Math.sin(global*.041+.8)*1.75);
-}
-function distanceToDry(x,y,land,sea){
- if(!sea)return 2;
- let d=10;
- // Coastal depth only; sampling across tile boundaries keeps horizon bands from embossing the grid.
- for(let v=-4;v<=4;v++)for(let u=-7;u<=7;u++){
-  const n=Math.hypot(u,v);
-  if(n<d&&!isWater(land(x+u,y+v))&&x+u>=0&&x+u<40&&y+v>=0&&y+v<30)d=n;
- }
- return d;
-}
-function bankReeds(g,x,y,tx,ty,side,k,p){
- if(side!==1&&side!==3||hash(tx,ty,18+side)>.53)return;
- const along=8+Math.floor(hash(tx,ty,53+side)*15),base=side===1?T-4:4;
- for(let i=0;i<5;i++){
-  const v=clamp(along+i*2-4,9,28),lean=i%3-1,h=Math.min(v-2,6+Math.floor(hash(tx,ty,31+i)*12)),u=base+(side===1?-1:1)*(i%3);
-  frame(g,x,y,p.shadow,u-2,v,5,1);
-  frame(g,x,y,p.stem,u,v-h+3,1,h-2);
-  frame(g,x,y,p.reed,u+lean,v-h,1,6);
-  frame(g,x,y,p.reedLight,u+lean,v-h,1,2);
-  if(i===1||i===3){frame(g,x,y,p.rush,u+lean,v-h+1,2,4);frame(g,x,y,p.sand,u+lean,v-h+1,1,1);}
-  else if(i%2===0){frame(g,x,y,p.reed,u-1,v-h+6,3,1);frame(g,x,y,p.reed,u+1,v-h+5,2,1);}
- }
-}
-function staticWater(g,x,y,tx,ty,near,d,sea,season,p){
- const ramp=columns[season][sea?1:0],wx=tx*T,wy=ty*T,mask=near.map(k=>!isWater(k)),stride=4;
- frame(g,x,y,ramp[sea?Math.round(clamp(22-d[0]*2.35,5,21)):20],0,0,T,T);
- for(let v=0;v<T;v+=stride)for(let u=0;u<T;u+=stride){
-  const px=wx+u,py=wy+v;
-  const broad=(Math.sin(px*.041+py*.056)+Math.sin(px*.088-py*.031+1))*.022;
-  const shoreDist=Math.min(mask[0]?v:35,mask[1]?31-u:35,mask[2]?31-v:35,mask[3]?u:35);
-  const shore=(1-smooth(5,32,shoreDist))*(sea?.24:.20);
-  const depth=sea?((1-u/T)*d[0]+u/T*d[1])*(1-v/T)+((1-u/T)*d[2]+u/T*d[3])*(v/T):0;
-  const t=sea?clamp(.68-depth*.060,.23,.68):.58;
-  const j=Math.round(clamp(t+shore+broad,0,1)*35);
-  frame(g,x,y,ramp[j],u,v,stride,stride);
- }
- for(let side=0;side<4;side++){
-  if(!mask[side])continue;
-  const k=near[side],start=side%2?wy:wx;
-  for(let u=0;u<T;u+=2){
-    const coast=profile(start+u,sea,side),sand=Math.max(1,coast),wet=sand+(sea?3:2);
-    edge(g,x,y,side,p.shallow,u,0,2,wet+(sea?7:4));
-    edge(g,x,y,side,p.wet,u,0,2,wet);
-    edge(g,x,y,side,k==='stone'&&hash(tx,ty,side*27+u)<.32?p.edge:p.sand,u,0,2,sand);
-    if((start+u)%7<4)edge(g,x,y,side,p.edge,u,Math.max(0,sand-1),2,1);
-    if((start+u)%17<3)edge(g,x,y,side,p.light?rgb(p.light):p.shallow,u,wet+(sea?7:4),1,1);
-  }
-  if(!sea)bankReeds(g,x,y,tx,ty,side,k,p);
- }
- if(!sea&&!mask.some(Boolean)&&hash(tx,ty,91)>.975){
-   const u=7+Math.floor(hash(tx,ty,92)*16),v=9+Math.floor(hash(tx,ty,93)*12);
-   frame(g,x,y,p.shadow,u-1,v+2,10,3);frame(g,x,y,p.stem,u,v,8,4);
-   frame(g,x,y,p.reed,u+1,v,6,2);frame(g,x,y,p.reedLight,u+1,v,3,1);
-   if(hash(tx,ty,94)>.45){frame(g,x,y,'#e3b1a3',u+4,v-2,3,2);frame(g,x,y,'#f2d594',u+5,v-2,1,1);}
- }
-}
-function foamAndReflections(g,tx,ty,near,p,now,sea){
- const x=tx*T,y=ty*T,t=Math.floor((Number.isFinite(now)?now:0)/180);
- for(let side=0;side<4;side++){
-  if(isWater(near[side]))continue;
-  const start=side%2?y:x;
-  for(let u=0;u<32;u+=2){
-   const v=start+u,group=((v+(sea?1:-1)*t)%29+29)%29, swell=(Math.floor(t/2)+Math.floor(v/20))%6;
-   if(group>=0&&group<(sea?15:9)){
-    const wet=Math.max(1,profile(v,sea,side))+(sea?3:2),off=sea?2+Math.min(swell,5-swell):1+(swell%2);
-    edge(g,x,y,side,p.foam,u,wet+off,2,1);
-    if(sea&&group>4&&group<10)edge(g,x,y,side,p.shallow,u,wet+off+1,2,1);
+const es={primavera:'spring',verano:'summer',otoño:'autumn',invierno:'winter'};
+const colors=s=>PALETTES[s]||PALETTES[es[s]]||PALETTES.spring;
+const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+const s=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const rgba=(rgb,a=1)=>'rgba('+rgb.join(',')+','+a+')';
+const isWet=id=>id==='water'||id==='deepWater'||id==='bridge';
+const store=new Map(), FMAX=7;
+const seeds=(x,y,n=0)=>{let z=Math.imul(x+123,1597334677)^Math.imul(y+71,3812015801)^Math.imul(n+9,122949829);z=Math.imul(z^(z>>>16),73244475);return ((z^(z>>>16))>>>0)/4294967296};
+
+function blur(source,out,r,vertical){
+ const a=vertical?V:U,b=vertical?U:V,inc=vertical?U:1,jump=vertical?1:U,den=2*r+1;
+ for(let j=0;j<b;j++){
+   const k=j*jump;
+   let run=source[k]*(r+1);
+   for(let i=1;i<=r;i++)run+=source[k+i*inc];
+   for(let i=0;i<a;i++){
+    out[k+i*inc]=run/den;
+    run+=source[k+Math.min(i+r+1,a-1)*inc]-source[k+Math.max(i-r,0)*inc];
    }
-  }
- }
- // Sparse, smooth horizontal streaks; offsets sample absolute coordinates instead of a stamped pattern.
- for(let k=0;k<2;k++){
-  if(hash(tx,ty,k+8)<(sea?.27:.65))continue;
-  const drift=((t+Math.floor(hash(tx,ty,k+38)*11))%11)-5,phase=1+Math.min(drift+5,5-drift)*.16;
-  const u=clamp(4+Math.floor(hash(tx,ty,k+41)*18)+Math.round(drift*.57),2,22);
-  const v=5+Math.floor(hash(tx,ty,k+58)*20),span=Math.round((sea?7:5)*phase);
-  frame(g,x,y,p.shallow,u,v,Math.min(T-u,span),1);
-  if(drift>=-2&&drift<=2)frame(g,x,y,p.glint,u+2,v,Math.min(T-u-2,span-3),1);
  }
 }
-/** Complete paint of one water tile. x/y are tile indices, not canvas pixels. */
-export function waterCurrent(g,x,y,land,season,now,sea=false){
- const name=COLORS[season]?season:SEASONS[season]||'spring',p=COLORS[name],near=sideKinds(x,y,land);
- // Interpolate depth at shared tile vertices so open sea does not reveal the grid.
- let approx=[0,0,0,0];
- if(sea){
-  let depth=coastDepth.get(land);
-  if(!depth){depth=new Map();coastDepth.set(land,depth);}
-  const d=(u,v)=>{
-   const pos=u*64+v;
-   if(!depth.has(pos))depth.set(pos,distanceToDry(u,v,land,true));
-   return depth.get(pos);
-  };
-  const vertex=(u,v)=>(d(u-1,v-1)+d(u,v-1)+d(u-1,v)+d(u,v))*.25;
-  approx=[vertex(x,y),vertex(x+1,y),vertex(x,y+1),vertex(x+1,y+1)];
- }
- const key=[x,y,name,sea?1:0,...approx.map(v=>v.toFixed(2)),...near].join(':');
- let tile=stamps.get(key);
- if(!tile){
-  let s=null;
-  if(typeof OffscreenCanvas==='function')s=new OffscreenCanvas(T,T);
-  else if(typeof document!=='undefined'&&typeof document.createElement==='function'){
-   s=document.createElement('canvas');s.width=T;s.height=T;
+function raster(land,map){
+ const ids=Array.from({length:30},(_,y)=>Array.from({length:40},(_,x)=>land(x,y)));
+ const key=map+':'+ids.map(r=>r.map(k=>k==='bridge'?'b':isWet(k)?'w':k==='sand'?'s':k==='path'||k==='stone'?'p':'g').join('')).join('');
+ if(store.has(key)){const f=store.get(key);store.delete(key);store.set(key,f);return f;}
+ if(!ids.some(row=>row.some(k=>k==='water'||k==='deepWater')))return null;
+ let f0=new Float32Array(U*V),f1=new Float32Array(U*V);
+ for(let y=0;y<V;y++)for(let x=0;x<U;x++)f0[y*U+x]=isWet(ids[y>>4][x>>4])?1:0;
+ // Three passes of box filtering round entire contour segments, including
+ // the ends of staircase-like shores from the tile-based movement layer.
+ for(const r of [6,7,5]){blur(f0,f1,r,false);blur(f1,f0,r,true);}
+ const mask=new Uint8Array(U*V);
+ for(let y=0;y<V;y++)for(let x=0;x<U;x++){
+  const px=x*S,py=y*S;
+  const warp=.031*Math.sin(px*.057+py*.025)+.016*Math.sin(px*.161-py*.131)+.013*Math.sin(py*.073-px*.029);
+  let water=f0[y*U+x]+warp>.495;
+  if(map==='farm'){
+   const dx=(px-1072)/130,dz=(py-688)/101,a=Math.atan2(dz,dx);
+   const wobble=.054*Math.sin(a*3+1.6)+.041*Math.sin(a*5-.7)+.018*Math.cos(a*8);
+   water=dx*dx+dz*dz<(1+wobble)*(1+wobble);
+  }else if(map==='beach'){
+   const shoreline=(23+Math.cos((py/TILE-.5)*.19)*4)*TILE+.55*Math.sin(py*.053)+2.4*Math.cos(py*.027);
+   water=px>shoreline;
   }
-  const pen=s?.getContext('2d',{alpha:false});
-  if(pen){staticWater(pen,0,0,x,y,near,approx,sea,name,p);tile=s;stamps.set(key,tile);if(stamps.size>STAMPS_MAX)stamps.delete(stamps.keys().next().value);}
+  mask[y*U+x]=water?1:0;
  }
- if(tile)g.drawImage(tile,x*T,y*T);else staticWater(g,x*T,y*T,x,y,near,approx,sea,name,p);
- foamAndReflections(g,x,y,near,p,now,sea);
+ const dep=new Float32Array(U*V);
+ dep.fill(96);
+ for(let y=0;y<V;y++)for(let x=0;x<U;x++){
+   const k=y*U+x,a=mask[k];
+   if(x>0&&mask[k-1]!==a||x<U-1&&mask[k+1]!==a||y>0&&mask[k-U]!==a||y<V-1&&mask[k+U]!==a)dep[k]=.45;
+   const d=dep[k];
+   if(x>0&&dep[k-1]+1<d)dep[k]=dep[k-1]+1;
+   if(y>0){
+    dep[k]=Math.min(dep[k],dep[k-U]+1);
+    if(x>0)dep[k]=Math.min(dep[k],dep[k-U-1]+1.414);
+    if(x<U-1)dep[k]=Math.min(dep[k],dep[k-U+1]+1.414);
+   }
+ }
+ for(let y=V-1;y>=0;y--)for(let x=U-1;x>=0;x--){
+   const k=y*U+x;
+   if(x<U-1)dep[k]=Math.min(dep[k],dep[k+1]+1);
+   if(y<V-1){
+    dep[k]=Math.min(dep[k],dep[k+U]+1);
+    if(x>0)dep[k]=Math.min(dep[k],dep[k+U-1]+1.414);
+    if(x<U-1)dep[k]=Math.min(dep[k],dep[k+U+1]+1.414);
+   }
+ }
+ for(let i=0;i<dep.length;i++)dep[i]*=mask[i]?S:-S;
+ const mapField={dep,ids,map,canvases:new Map(),coasts:[],reflections:[]};
+ const dryAt=(x,y)=>!isWet(ids[y>>5][x>>5]);
+ const banks=[];
+ for(let y=0;y<H;y+=5)for(let x=0;x<W;x+=5){
+   const d=dep[(y>>1)*U+(x>>1)];
+   if(d<5||d>10||ids[y>>5][x>>5]==='bridge')continue;
+   if(seeds(x,y,3)>.66)continue;
+   const nx=sample(mapField,x+3,y)-sample(mapField,x-3,y);
+   const ny=sample(mapField,x,y+3)-sample(mapField,x,y-3);
+   const normal=Math.hypot(nx,ny)||1;
+   if(x<4||y<4||x>W-5||y>H-5)continue;
+   banks.push({x,y,vx:nx/normal,vy:ny/normal,group:Math.floor(seeds(Math.floor(x/62),Math.floor(y/49),33)*4)});
+ }
+ for(let y=14;y<H;y+=22)for(let x=15;x<W;x+=21){
+   const ax=x+Math.round((seeds(x,y,32)-.5)*32),ay=y+Math.round((seeds(x,y,25)-.5)*32);
+   if(ax<3||ay<3||ax>W-6||ay>H-6||dryAt(ax,ay)||ids[ay>>5][ax>>5]==='bridge'||sample(mapField,ax,ay)<14||seeds(x,y,6)>.46)continue;
+   mapField.reflections.push({x:ax,y:ay,id:seeds(x,y,26)*1700,len:10+Math.round(seeds(x,y,48)*33)});
+ }
+ mapField.coasts=banks;
+ store.set(key,mapField);
+ if(store.size>FMAX)store.delete(store.keys().next().value);
+ return mapField;
+}
+function sample(f,x,y){
+ x=clamp(x/S,0,U-1);y=clamp(y/S,0,V-1);
+ const ax=x|0,ay=y|0,nx=Math.min(ax+1,U-1),ny=Math.min(ay+1,V-1),fx=x-ax,fy=y-ay,d=f.dep;
+ const a=d[ay*U+ax]+(d[ay*U+nx]-d[ay*U+ax])*fx,b=d[ny*U+ax]+(d[ny*U+nx]-d[ny*U+ax])*fx;
+ return a+(b-a)*fy;
+}
+const isDeck=(f,x,y)=>f.ids[clamp(y>>5,0,29)][clamp(x>>5,0,39)]==='bridge';
+const ramps=p=>Array.from({length:121},(_,i)=>{
+ const t=i/120,v=t<.42?blend(p.deep,p.middle,t/.42):t<.78?blend(p.middle,p.shelf,(t-.42)/.36):blend(p.shelf,p.thin,(t-.78)/.22);
+ return v.map(Math.round);
+});
+const canvasFor=g=>{
+ if(typeof OffscreenCanvas==='function')return new OffscreenCanvas(W,H);
+ if(typeof document!=='undefined')return Object.assign(document.createElement('canvas'),{width:W,height:H});
+ if(g?.canvas?.constructor){try{return new g.canvas.constructor(W,H)}catch{}}
+ return null;
+};
+function painter(f,p,g){
+ const scene=canvasFor(g),c=scene?.getContext('2d');
+ if(!c)return null;
+ const img=c.createImageData(W,H),pix=img.data,toned=ramps(p);
+ const sea=f.map==='beach',river=f.map==='river';
+ for(let y=0;y<H;y++){
+  const row=f.ids[y>>5];
+  for(let x=0;x<W;x++){
+   const id=row[x>>5];
+   if(id==='bridge')continue;
+   const i=(y*W+x)*4,d=sample(f,x+.5,y+.5),n=seeds(x,y,41);
+   if(d<0)continue;
+   // Depth + aligned bending bands. Very low-strength specks, no repeated
+   // stamp or square. More space between bands out in the open sea.
+   const bank=(1-s(7,sea?151:river?44:57,d));
+   const along=river?y:x,across=river?x:y;
+   const cur=across*(river?.11:sea?.09:.18)+Math.sin(along*(river?.013:.015)+across*.018)*.61+Math.sin(along*.032)*.27;
+   const bands=Math.sin(cur)+(river?.40:.72)*Math.sin(across*.036+along*.020)+.40*Math.sin(across*.084-along*.016+1.6);
+   const shimmer=s(.74,1.75,bands)*.070+s(.45,.93,Math.cos(cur*.53+along*.026))*.020;
+   const depth=sea?.30:river?.38:.44;
+   const bl=.009*(n-.5)+.013*Math.sin(x*.035+y*.027)+shimmer;
+   const t=depth+bank*(1-depth)*(.85+.07*Math.sin(cur*.56))+bl;
+   const [r,gr,b]=toned[Math.round(clamp(t,0,1)*120)];
+   const landBank=id==='grass'||id==='darkGrass'?p.grass:p.sand;
+   const bankTint=.86+.04*Math.sin(x*.14-y*.065)+.026*n;
+   const mixWater=.085+.915*s(-.3,4.7,d);
+   // Two broken surf curls along the coast, not along tile axes. The
+   // tiny foam fragments are static enough to remain readable at 1×.
+   const breakUp=Math.sin(y*.106+x*.037)+.36*Math.cos(y*.18-x*.083)+.16*(n-.5);
+   const surf=sea?(.48*(1-s(.14,1.3,Math.abs(d-(8.5+Math.sin(y*.038)*1.6))))*s(-.45,.52,breakUp)
+           +.23*(1-s(.1,1.55,Math.abs(d-(24+Math.cos(y*.027)*2.7))))*s(.08,.99,-breakUp)):0;
+   pix[i]=(r*mixWater+(1-mixWater)*landBank[0]*bankTint)*(1-surf)+p.glint[0]*surf;
+   pix[i+1]=(gr*mixWater+(1-mixWater)*landBank[1]*bankTint)*(1-surf)+p.glint[1]*surf;
+   pix[i+2]=(b*mixWater+(1-mixWater)*landBank[2]*(bankTint+.05))*(1-surf)+p.glint[2]*surf;
+   pix[i+3]=255;
+  }
+ }
+ c.putImageData(img,0,0);
+ if(!sea&&!river)pondDetails(c,f,p);
+ return scene;
+}
+function pondDetails(g,f,p){
+ const greens=[rgba(p.grass,.88),rgba(blend(p.grass,p.deep,.38).map(Math.round),.8)];
+ // Still island reeds and floating leaves break up the same body of water.
+ for(const [x,y] of [[980,622],[985,623],[983,625],[1150,651],[1155,650],[1090,770],[1093,771],[1096,770]]){
+  const n=seeds(x,y,48);
+  if(sample(f,x,y)<10)continue;
+  const h=7+Math.round(n*5);
+  g.fillStyle=greens[1];g.fillRect(x-2,y,7,2);
+  g.fillRect(x,y-h+2,1,h-1);g.fillStyle=greens[0];g.fillRect(x+1,y-h,1,h-2);
+  g.fillRect(x+1,y-h,2,2);
+ }
+ for(const [x,y,w] of [[1013,645,12],[1031,649,7],[1145,716,10],[1150,722,8],[1000,723,8]]){
+  if(sample(f,x,y)<15)continue;
+  g.fillStyle=greens[1];g.fillRect(x-2,y+2,w,3);
+  g.fillStyle=greens[0];g.fillRect(x,y+1,w-2,2);g.fillRect(x+2,y,w-6,1);
+ }
+}
+/** The old land generator deliberately skips water. Draw sand under the
+    visual water contour so receding edges reveal real, continuous ground. */
+export function waterUnderlay(land,mapId){
+ if(!['farm','river','beach'].includes(mapId))return land;
+ return (x,y)=>{const k=land(x,y);return k==='water'||k==='deepWater'?'sand':k;};
+}
+const surfaces=new Map();
+function surface(land,map){
+ if(!['farm','river','beach','pond'].includes(map))return null;
+ const old=surfaces.get(map);
+ if(old?.land===land)return old.f;
+ const f=raster(land,map);
+ surfaces.set(map,{land,f});return f;
+}
+/** Paint the whole contour on the already-decorated ground, keeping the bridge empty. */
+export function paintWater(g,land,season,mapId){
+ // A map gets a new land function only when its walkable shoreline changes.
+ const f=surface(land,mapId);
+ if(!f)return;
+ const p=colors(season),key=String(season);
+ let layer=f.canvases.get(key);
+ if(!layer){
+  layer=painter(f,p,g);
+  if(!layer)return;
+  f.canvases.set(key,layer);
+  while(f.canvases.size>2)f.canvases.delete(f.canvases.keys().next().value);
+ }
+ g.drawImage(layer,0,0);
+}
+/** Animate whole-world strokes; tile bounds are used only for cheap frustum culling. */
+export function animateWater(g,land,season,mapId,now,bounds={},weather={}){
+ if(!now)return;
+ const f=surface(land,mapId);
+ if(!f)return;
+ const p=colors(season),sea=mapId==='beach',river=mapId==='river',rain=weather.rain===true;
+ const l=(bounds.left??0)*TILE,r=((bounds.right??39)+1)*TILE,top=(bounds.top??0)*TILE,b=((bounds.bottom??29)+1)*TILE;
+ const t=Math.floor(now/140);
+ const visible=(x,y)=>x>=l-8&&x<r+8&&y>=top-8&&y<b+8;
+ g.fillStyle=rgba(p.glint,rain?.16:sea?.31:.23);
+ for(const d of f.reflections){
+   if(!visible(d.x,d.y))continue;
+   const a=(t*.075+d.id)%3.6,k=s(.05,.70,a)*(1-s(2.1,3.55,a));
+   const len=d.len*k;
+   if(len<5)continue;
+   const slide=Math.round((a-1.6)*(river?8:4));
+   if(rain){if(a>.62||a<.19)continue;
+    if(sample(f,d.x-3,d.y)>10&&sample(f,d.x+4,d.y)>10){g.fillRect(d.x-3,d.y,2,1);g.fillRect(d.x+2,d.y,2,1);g.fillRect(d.x-1,d.y-1,4,1);}
+    continue;
+   }
+   if(river){
+    const cy=d.y+slide,x=d.x+Math.round(Math.sin(cy*.032+d.id)*2),y=cy-Math.round(len*.38),h=Math.round(len*.76);
+    if(sample(f,x,y)>12&&sample(f,x,y+h)>12&&!isDeck(f,x,y)&&!isDeck(f,x,y+h)&&!isDeck(f,x,cy)) {
+     const bend=Math.round(Math.sin(cy*.040)*2);
+     g.fillRect(x,y,1,Math.floor(h*.55));g.fillRect(x+bend,y+Math.floor(h*.48),1,Math.ceil(h*.52));
+    }
+   }else{
+    const x=d.x-Math.round(len*.50)+slide,y=d.y,w=Math.round(len);
+    if(sample(f,x,y)>13&&sample(f,x+w,y)>13&&!isDeck(f,x,y)&&!isDeck(f,x+w,y)&&!isDeck(f,d.x,y)){g.fillRect(x,y,w,1);if(w>18)g.fillRect(x+Math.floor(w*.40),y+1,Math.floor(w*.37),1);}
+   }
+ }
+ if(!sea&&!river)return;
+ g.fillStyle=rgba(p.glint,rain?.19:sea?.57:.34);
+ for(const d of f.coasts){
+   if(!visible(d.x,d.y))continue;
+   const crest=(t*(sea?.12:.082)+d.group*1.14+d.y*(sea?.018:.025)+d.x*.021)%5.2;
+   if(crest<1.10||crest>(sea?2.45:2.08)||Math.sin(d.y*.080+d.x*.034+.39)<(sea?-.81:-.31))continue;
+   const inset=Math.round((crest-1.35)*(sea?4:2));
+   const x=d.x+Math.round(d.vx*inset),y=d.y+Math.round(d.vy*inset);
+   if(sample(f,x,y)<4||isDeck(f,x,y))continue;
+   if(Math.abs(d.vx)>.70)g.fillRect(x,y,1,4);
+   else g.fillRect(x,y,4,1);
+ }
+}
+/** Deprecated per-tile hook, retained for consumers drawing individual tiles. */
+export function waterCurrent(g,x,y,land,season,now,sea=false){
+ g.save();g.beginPath();g.rect(x*TILE,y*TILE,TILE,TILE);g.clip();
+ paintWater(g,land,season,sea?'beach':'pond');g.restore();
 }

@@ -49,11 +49,12 @@ function waist(q,dir,x,y){
  p(P.jacket,[[x-5,y+1],[x+6,y+1],[x+7,y+6],[x+5,y+15],[x-7,y+13],[x-7,y+5]]);
  b(P.linen,x-5,y+2,7,2);b(P.light,x-5,y+2,3);
  b(P.jacketShade,x-7,y+14,14,2);
+ b(P.linen,x-5,y+5,3);b(P.linen,x-7,y+6,3,2);b('#529e87',x+5,y+10,2,3);b(P.jacketShade,x-7,y+12,3,2);
  if(dir==='up'||side){
   const z=dir==='left'?6:dir==='right'?-6:0;
   p(P.strap,[[x+z-6,y+1],[x+z+6,y+1],[x+z+8,y+6],[x+z+7,y+13],[x+z-7,y+13],[x+z-8,y+5]]);
   b(P.canvas,x+z-6,y+4,12,7);b('#d3a776',x+z-5,y+3,10,3);b('#e1ba86',x+z-4,y+3,5);
-  b(P.strap,x+z-3,y+8,1,5);b(P.strap,x+z+3,y+8,1,5);b(P.brass,x+z+2,y+8,2,2);
+  b('#ab7757',x+z-5,y+9,10);b('#c99366',x+z-4,y+11,7);b('#f1c891',x+z-5,y+6,3);b('#94654f',x+z+4,y+5,2,5);b(P.strap,x+z-3,y+8,1,5);b(P.strap,x+z+3,y+8,1,5);b(P.brass,x+z+2,y+8,2,2);
   if(dir==='up'){l(P.jacketShade,x-7,y+1,x-5,y+12,2);l(P.jacketShade,x+6,y+2,x+7,y+11,1);}
  }else{
   b(P.jacketShade,x,y+3,1,10);b(P.brass,x,y+5);b(P.brass,x,y+10);
@@ -69,13 +70,13 @@ function waist(q,dir,x,y){
 function head(q,dir,x,y,blink){
  const {b,p}=q,up=dir==='up',front=dir==='down',f=dir==='left'?-1:1;
  p(P.hairDark,[[x-8,y],[x-6,y-5],[x+6,y-5],[x+8,y],[x+8,y+8],[x+5,y+12],[x-5,y+12],[x-8,y+8]]);
- b(P.hair,x-7,y+2,14,7);b(P.hairLight,x-6,y+2,5,2);
+ b(P.hair,x-7,y+2,14,7);b(P.hairLight,x-6,y+2,5,2);b('#9b5441',x-6,y+5,3,2);b(P.hairDark,x+2,y+8,4,2);
  b(P.hair,x-8,y+6,3,4);b(P.hair,x+5,y+6,3,4);
  if(!up){
   const z=front?0:f*2;
   p(P.faceShade,[[x+z-6,y+2],[x+z+5,y+2],[x+z+6,y+7],[x+z+4,y+11],[x+z-4,y+11],[x+z-6,y+8]]);
   p(P.skin,[[x+z-5,y+2],[x+z+5,y+2],[x+z+5,y+7],[x+z+3,y+10],[x+z-4,y+10],[x+z-5,y+7]]);
-  b(P.skinLight,x+z-4,y+4,6,2);b(P.skin,x+z-6,y+6,2,2);
+  b(P.skinLight,x+z-4,y+4,6,2);b('#efb190',x+z-4,y+6,2,2);b('#bf786c',x+z+4,y+7,2,2);b(P.skin,x+z-6,y+6,2,2);
   if(front){
    for(const d of [-1,1]){b(P.shade,x+d*3,y+5,1,blink?1:2);b(P.blush,x+d*5,y+8,2,1);}
    b(P.faceShade,x-1,y+9,3);b(P.skinLight,x+1,y+7);
@@ -95,17 +96,48 @@ function head(q,dir,x,y,blink){
  b(P.hat,x+z-5,y-8,10,4);b(P.hatLight,x+z-4,y-8,5,1);
  b(P.hatLight,x+z-9,y-1,12);b(P.straw,x+z+3,y+1,6);
  b(P.red,x+z-6,y-4,12,2);b(P.scarf,x+z-5,y-4,8,1);
- for(const u of [-5,-1,3])b(P.straw,x+z+u,y-6);
+ for(const u of [-5,-1,3])b(P.straw,x+z+u,y-6);b('#efc58a',x+z-3,y-7,4);b(P.hatLight,x+z-8,y,4);b('#956556',x+z+4,y+1,4);
 }
 function boot(q,x,y,d){
  const {b}=q;
  b(P.boot,x-2+(d<0?-1:0),y-3,6,3);b(P.leather,x-2,y-3,4,1);
  b(P.navy,x-2+(d<0?-1:0),y-1,6);b('#ba8460',x+(d<0?-3:2),y-2,2);
 }
-function arm(q,sx,sy,hx,hy){
- const {b,l}=q,ex=Math.round((sx+hx)/2),ey=Math.round((sy+hy)/2+1);
- l(P.jacketShade,sx,sy,ex,ey,4);l(P.linen,sx,sy,ex,ey,2);l(P.skin,ex+1,ey+1,hx,hy,3);
- b(P.faceShade,hx-1,hy+1,4,2);b(P.skinLight,hx,hy,3,2);
+/* Keep both elbows independently readable. The profile's far arm is painted
+ * partly behind the torso and partly over it, with a darker vent/sleeve.
+ * Shoulder and wrist are continuous even on a long watering/planting stroke. */
+const arms={
+ near:{edge:'#305f5c',sleeve:'#4e9780',lit:'#83b698',hot:'#adcaa4',skin:'#e3a281',hi:'#fad0a1',dark:'#a66561',cuff:'#416b62'},
+ far:{edge:'#374e63',sleeve:'#427a71',lit:'#609583',hot:'#85ac93',skin:'#c48675',hi:'#e7ae89',dark:'#8c605d',cuff:'#415f62'},
+};
+function section(q,c,x,y,u,v,r){
+ const {p}=q,dx=u-x,dy=v-y,len=Math.max(1,Math.hypot(dx,dy)),nx=-dy/len*r,ny=dx/len*r;
+ p(c,[[x+nx,y+ny],[u+nx,v+ny],[u-nx,v-ny],[x-nx,y-ny]]);
+}
+function arm(q,a,floor='all'){
+ const {b,l,p}=q,{sx,sy,ex,ey,hx,hy,far}=a,c=arms[far?'far':'near'];
+ const w=far?1.95:2.55, width=far?1.35:1.75;
+ if(floor==='all'||floor==='shoulder'){
+  section(q,c.edge,sx,sy,ex,ey,w);
+  section(q,c.sleeve,sx-.25,sy-.45,ex-.3,ey-.5,w-.7);
+  l(c.lit,sx-.6,sy-1.6,ex-.6,ey-1.2);
+  if(!far)b(c.hot,sx-1,sy-1,2);
+ }
+ if(floor==='all'||floor==='wrist'){
+  // Cuff and skin separated by a one-pixel fabric edge and an elbow seam.
+  l(c.edge,ex-1,ey,ex+1,ey,2);
+  section(q,c.dark,ex,ey,hx,hy,width);
+  section(q,c.skin,ex-.3,ey,hx-.2,hy,width-.65);
+  l(c.hi,ex-.4,ey-.3,hx-.3,hy-.4);
+  b(c.cuff,ex-1,ey-1,3,2);b(c.lit,ex-1,ey-1,2,1);
+ }
+}
+function palm(q,a,grip=false){
+ const {b}=q,{hx:x,hy:y,far}=a,c=arms[far?'far':'near'];
+ b(c.dark,x-1,y,4,3);
+ b(c.skin,x-1,y+1,3,2);b(c.hi,x,y,2,2);
+ if(grip)b(c.skin,x-2,y+1,1,2);
+ else {b(c.skin,x+2,y,1,2);if(!far)b(c.dark,x+1,y+2,1);}
 }
 function implement(q,a,hx,hy,tip,n,dir){
  const {b,p,l}=q,[ax,ay]=tip,tx=Math.round(ax),ty=Math.round(ay),d=dir==='left'?-1:1;
@@ -146,7 +178,7 @@ function implement(q,a,hx,hy,tip,n,dir){
   l(P.steel,U,V,U-vx*5,V-vy*5,2);
  }
 }
-function paint(g,{dir,action,n,anchor}){
+export function paintHero(g,{dir,action,n,anchor}){
  const q=brush(g),walk=action==='walk'||action==='run',running=action==='run',side=dir==='left'||dir==='right';
  const f=dir==='left'?-1:1,up=dir==='up',idling=action==='idle',work=!walk&&!idling;
  const wind=smooth(n/5)*(1-smooth((n-5)/4));
@@ -163,33 +195,71 @@ function paint(g,{dir,action,n,anchor}){
   const x=Math.round(side?d*2+f*stride:d*4+dx*.5),y=Math.round((side?0:stride*(up?-.33:.33))-lift);
   q.l(P.navy,d*(side?2:4)+dx,-14+bob,x-2,y-4,5);
   q.l(P.denim,d*(side?2:4)+dx,-13+bob,x-1,y-5,3);
-  q.b(P.denimLight,x-1,y-7,2,2);boot(q,x,y,side?f:1);
+  q.b(P.denimLight,x-1,y-7,2,2);q.b('#73908f',x-1,y-6,1);boot(q,x,y,side?f:1);
  }
  const tx=anchor?.[0]??0,ty=anchor?.[1]??0;
- let hx=dx+(side?f*7:7),hy=torso+12;
+ let hx=dx+(side?f*9:10),hy=torso+13;
  if(anchor){
   if(action==='plant'||action==='harvest'){hx=tx;hy=ty;}
   else if(action==='water'){hx=clamp(tx+(side?-f*9:-6),-17,17);hy=clamp(ty+2,torso-4,torso+17);}
   else if(heavy){hx=tx*.38;hy=torso+6-wind*7+drive*3;}
   else{hx=clamp(tx*.45,-16,16);hy=torso+8-wind*6;}
  }else if(walk){hx+=side?f*Math.cos(n*Math.PI/8)*4:0;hy+=Math.round(Math.cos(n*Math.PI/8)*2);}
- const backX=dx-(side?f*6:7),backY=torso+10+(walk?Math.round(Math.sin(n*Math.PI/8)*2):0);
- arm(q,dx-(side?f*4:6),torso+3,backX,backY);
- if(work&&anchor&&up)implement(q,action,hx,hy,anchor,n,dir);
- waist(q,dir,dx,torso);
- head(q,dir,dx+(side?f:0),torso-7,idling&&n===6);
- if(!up){
-  if(heavy)arm(q,dx-4,torso+3,hx-4,hy+1);
-  arm(q,dx+(side?-f*3:5),torso+3,hx,hy);
-  if(work&&anchor)implement(q,action,hx,hy,anchor,n,dir);
+
+ // Far wrist peeks beyond the bag or waist when seen side-on. The light edge
+ // draws attention to that hand without making it compete with the tool arm.
+ const near=side?f:1,far=-near;
+ let fhx=dx+far*(side?12:11),fhy=torso+(side?12:11)+(walk?Math.round(Math.sin(n*Math.PI/8)*2):0);
+ if(walk&&side){
+  fhx-=f*Math.round(Math.cos(n*Math.PI/8)*3);
+  hx+=f*Math.round(Math.cos(n*Math.PI/8)*1.6);
  }
+ if(work){
+  const carry=action==='water'||action==='fish'||action==='plant'||action==='harvest';
+  if(side){
+   fhy=torso+9+Math.round(drive*5);
+   if(heavy&&wind>.46)fhy-=4;
+   if(carry)fhy=torso+Math.round(reach*4)+9;
+  }else if(up){
+   fhx=dx-10-Math.round(drive);
+   fhy=torso+9+Math.round(drive*3);
+  }else if(carry){
+   fhx=dx-10;fhy=torso+10+Math.round(reach*4);
+  }else{
+   fhy=torso+10-Math.round(wind*4)+Math.round(drive*3);
+  }
+  // Facing north: the original rig had no forward arm at all. Retain the
+  // tool tip, but floor the elbow outside the backpack seam before gripping.
+  if(up&&!anchor&&Math.abs(hx-dx)<7)hx=dx+8;
+ }
+ const fa={sx:dx+far*(side?6:8),sy:torso+3,
+  ex:dx+far*(side?12:10),ey:Math.round(torso+(side?9:8)+(fhy-torso-11)*.4),hx:fhx,hy:fhy,far:true};
+ let nx=dx+near*(side?5:7),ny=torso+3;
+ const na={sx:nx,sy:ny,ex:side?dx+near*(8+(heavy&&wind>.45?1:0)):dx+near*10,
+  ey:Math.round(ny*.4+hy*.6+2),hx,hy,far:false};
+ if(work&&anchor&&up)implement(q,action,hx,hy,anchor,n,dir);
+ arm(q,fa,'shoulder');
+ waist(q,dir,dx,torso);
+ // Paint each sleeve from its own shoulder. The forearm remains in front of
+ // the silhouette, while the initial far shoulder stays tucked behind it.
+ if(side){
+  section(q,'#305957',dx+far*8,torso+5,fa.ex,fa.ey,1.3);
+  q.l('#528a78',dx+far*9,torso+5,fa.ex,fa.ey-1);
+ }
+ arm(q,fa,'wrist');
+ palm(q,fa);
+ arm(q,na);
+ if(work&&anchor&&!up)implement(q,action,hx,hy,anchor,n,dir);
+ palm(q,na,work&&Boolean(anchor));
+ head(q,dir,dx+(side?f:0),torso-7,idling&&n===6);
+
 }
 export function drawHero(g,x,y,key){
  const pose=heroPose(key);if(!pose)return false;
  let c=poses.get(key);
  if(!c){
   c=typeof OffscreenCanvas==='function'?new OffscreenCanvas(W,H):Object.assign(document.createElement('canvas'),{width:W,height:H});
-  const p=c.getContext('2d');p.translate(OX,OY);paint(p,pose);
+  const p=c.getContext('2d');p.translate(OX,OY);paintHero(p,pose);
   poses.set(key,c);
  }
  g.drawImage(c,Math.round(x+16)-OX,Math.round(y+29)-OY);

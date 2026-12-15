@@ -307,3 +307,52 @@ garden(town,'pot',[[16,17],[18,17]]);garden(town,'flower',[[16,18],[17,18]]);
 garden(river,'weeds',[[19,12],[19,14]]);garden(river,'barrel',[[18,13]]);
 garden(ridge,'wood',[[20,9],[22,9]]);garden(ridge,'rock',[[20,8],[22,8]]);
 garden(beach,'barrel',[[16,14],[18,14]]);garden(beach,'weeds',[[18,13],[17,13]]);
+
+// Short stone approaches meet the centres of front doors. Decorations and hitboxes keep their identifiers.
+export const DOOR_PATHS=Object.freeze([
+ {map:'town',id:'limonero',points:[[7,12],[7,10]]},
+ {map:'town',id:'alacena',points:[[14,11],[14,9]]},
+ {map:'town',id:'herrería',points:[[23,11],[23,9]]},
+ {map:'town',id:'archivo',points:[[27,12],[27,8]]},
+ {map:'town',id:'alba',points:[[29,13],[29,12]]},
+ {map:'town',id:'loma',points:[[33,14],[33,13]]},
+ {map:'town',id:'mirador',points:[[19,23],[16,23],[13,22],[10,22],[10,21]]},
+ {map:'town',id:'patio',points:[[20,22],[26,22]]},
+ {map:'beach',id:'faro',points:[[14,16],[15,15],[16,14],[16,13],[17,13]]},
+].map(o=>Object.freeze(o)));
+for(const road of DOOR_PATHS){
+ const m=MAPS[road.map],walk=[];
+ for(let i=1;i<road.points.length;i++){
+  const [ax,ay]=road.points[i-1],[bx,by]=road.points[i],steps=Math.max(Math.abs(ax-bx),Math.abs(ay-by),1);
+  let prev=null;
+  for(let j=0;j<=steps;j++){
+   const x=Math.round(ax+(bx-ax)*j/steps),y=Math.round(ay+(by-ay)*j/steps);
+   if(prev&&prev[0]!==x&&prev[1]!==y)walk.push([x,prev[1]]);
+   walk.push([x,y]);prev=[x,y];
+  }
+ }
+ const [frontX,frontY]=road.points.at(-1);
+ for(const [x,y] of walk){
+  if(!canWalk(m,x,y))continue;
+  m.tiles[y][x]=road.map==='town'?'stone':'path';
+ }
+ for(const x of [frontX-1,frontX+1]){
+  if(canWalk(m,x,frontY)&&groundAt(m,x,frontY)!=='water')m.tiles[frontY][x]=road.map==='town'?'stone':'path';
+ }
+ // A flower away from a threshold is handsome; a flower hiding an entry is not.
+ const low=new Set(['bush','flower','weeds']);
+ m.objects=m.objects.filter(o=>!(o.x===frontX&&o.y===frontY&&!o.solid&&!o.action&&low.has(o.kind)));
+}
+
+// Keep props and fishing signs on the dry side of the newly rounded shores.
+for(const o of farm.objects){
+ if(o.kind==='bench'&&o.x===30&&o.y===19){o.x=28;o.y=20;}
+ else if(o.kind==='bench'&&o.x===30&&o.y===20)o.x=29;
+ else if(o.action==='fish'&&o.spot==='lake'){o.x=29;o.y=18;}
+ else if(o.kind==='flower'&&o.x===31&&o.y===22)o.x=30;
+}
+for(const o of beach.objects){
+ if(o.kind==='barrel'&&o.y===17&&(o.x===20||o.x===21)){o.y+=o.x===21?1:0;o.x=12;}
+ else if(o.action==='fish'&&o.x===27&&o.y===17)o.x=28;
+}
+for(let x=19;x<=21;x++)if(beach.tiles[17][x]==='path')beach.tiles[17][x]='bridge';
