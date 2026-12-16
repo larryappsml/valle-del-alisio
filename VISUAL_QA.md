@@ -33,3 +33,6 @@ Capturas en Chromium real con el mismo encuadre (centro en la fuente): día a zo
 - Hugo aparece en su taller a las 8:28. Inés no está en una partida nueva porque aún no ha vuelto al valle (misma regla que en el resto del juego).
 - La villa ya no termina en bosque: la calle sigue hacia el arrabal y de allí a los humedales sin pasarela.
 - No coincide todavía: la mitad sur del arrabal tiene poco detalle; el borde oeste del lago sigue siendo recto donde toca su distrito.
+
+## Rama `claude/alisio-relieve`
+Comparativas a tres columnas (referencia, 0.37 y rama) de la sierra, la villa, el río y la costa, sacadas con `tools/atlas-panorama/capture.mjs` en Chromium a las 12:00 en primavera. Pendiente: las casas de la villa siguen siendo más pequeñas que en la referencia.

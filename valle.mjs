@@ -226,6 +226,8 @@ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
  if(c.ground==='grass'){
   if((x>155&&y>108||y<14||x<11||x>190&&y<10||y>44&&y<54||x>105&&x<124||x>185&&x<202)&&n%3===0)plant(x,y,[145,148,146,153,557,198][n%6]);
   else if(n%8===1)place([154,155,156,157,158,159,160,551,552,553,554,559][n%13%12],x,y);
+  // Prados en flor: manchas de 4 × 4 casillas cuajadas de flores de un mismo par de colores.
+  else if(seed(x>>2,(y>>2)+999)%10<3&&n%3===0){const m=seed(x>>2,y>>2);place([[154,551],[155,552],[158,553],[159,554],[160,559]][m%5][n%2],x,y);}
  }else if(c.ground==='water'){
   if(n%11===1)place(333,x,y,'wave');
   const shore=[get(x+1,y),get(x-1,y),get(x,y+1),get(x,y-1)].some(t=>t&&t.ground!=='water'&&t.ground!=='bridge');

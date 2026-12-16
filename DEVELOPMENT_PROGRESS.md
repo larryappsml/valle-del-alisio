@@ -25,3 +25,11 @@ Distritos recolocados según el plano, caminos retrazados, relleno con mar, lago
 
 ## 0.34 de desarrollo · Arrabal de las Salinas
 Barrio nuevo junto a la villa con salinas, plazuela, montones de sal dibujados a mano y dos casas con interior: Inés atiende su mostrador de suministros (10:00–12:00 y 13:30–14:30, cuando ya ha vuelto al valle) y Hugo trabaja en su taller (8:00–12:00, con el banco de encargos). `node --test`: 107/107.
+
+## Rama `claude/alisio-relieve` (sobre 0.37) · versión de Claude
+Hecha en paralelo a la de Codex, para acercar el mundo a la imagen de referencia (`assets/alisio-valle.png`). `node --test`: 114/114.
+- **Relieve:** la peña se pinta como acantilado visto de frente: labio de hierba, columnas de piedra con luz a la izquierda, grietas, pie oscuro y sombra arrojada. Las masas altas se escalonan en repisas, como la sierra del plano (`cliffPx` en `plano-suelo.mjs`). Las escaleras de piedra sustituyen a las losas grises.
+- **Villa:** casas sin puerta forman manzanas en los huecos de adoquín. Cada una se prueba antes de fijarla: no tapa piezas ni corta el paso a puertas, escaleras o umbrales. El adoquín lejano se convierte en césped con borde interpolado.
+- **Lago y río:** corona de cantos alrededor del lago, marisma con islotes y juncos bajo él, y hoz de peña hacia la cascada.
+- **Costa:** escollos (material `reef`, no pisable) de cantos con espuma en agua turquesa y cinturón de peña en el cabo del faro.
+- **Prados:** manchas de flores en los claros.
