@@ -10,7 +10,7 @@ const t0=performance.now();g.putImageData(paintGround(g.createImageData(w*16,h*1
 if(!solo){
  const items=[];
  for(const b of PLANO_EDIFICIOS)items.push({y:b.y+b.h,draw:()=>g.drawImage(spriteEdificio(b,s),Math.round((b.x-x0)*16),Math.round((b.y-y0)*16))});
- PLANO_ARBOLES.forEach(([x,y,r,k],i)=>{const kind=r<1.1&&k!=='pine'?'bush':k;const sp=spriteArbol(kind,r,i,s);items.push({y:y+r*.8,draw:()=>g.drawImage(sp,Math.round((x-x0)*16-sp.width/2),Math.round((y-y0)*16-sp.height/2))});});
+ PLANO_ARBOLES.forEach(([x,y,r,k],i)=>{const kind=k;const sp=spriteArbol(kind,r,i,s);items.push({y:y+r*.8,draw:()=>g.drawImage(sp,Math.round((x-x0)*16-sp.width/2),Math.round((y-y0)*16-sp.height/2))});});
  items.sort((a,b)=>a.y-b.y);for(const it of items)it.draw();
 }
 window.done=performance.now()-t0;

@@ -131,23 +131,38 @@ function puente(g,b,W,H,R,stone=false){
 }
 function arbol(g,kind,rad,R,season){
  const P=pen(g),{r,ell}=P,S=Math.round(rad*PX),cx=S+2,cy=S+2;
- const pals={leafy:['#1f5a2a','#2f7a2e','#4f9a32','#7cbf3c','#a8d84e'],pine:['#163f2c','#1f5a3a','#2f7a48','#4f9a5a','#7cbf6a'],cherry:['#a04a78','#d06a9a','#f08cb8','#f8b0d0','#ffe0ee'],bush:['#2a5a24','#3f7a2a','#5f9a34','#86bf40','#b0d860']};
+ const pals={leafy:['#173d1a','#2a6a24','#3f8f2a','#6cb432','#b8e450'],pine:['#0f2e24','#17463a','#1f5f48','#2f7a58','#5fa874'],cherry:['#8a3a68','#c85a92','#ec86b6','#f8b4d4','#fff0f6'],bush:['#1f4a1c','#336f26','#4f9a2e','#7cc03a','#c0e860']};
  let c=pals[kind]||pals.leafy;
- if(season==='autumn'&&kind!=='pine')c=['#6a3a1a','#a0521e','#d07a28','#f0a040','#f8d070'];
- if(season==='winter'&&kind!=='pine')c=['#5a4a40','#6f5f52','#8a7a6a','#cfd8e0','#ffffff'];
- r('#00000040',cx-S*.7,cy+S*.85,S*1.4,3);
+ if(season==='autumn'&&kind!=='pine')c=['#5a2a12','#8f4418','#c86a22','#eea03a','#f8d878'];
+ if(season==='winter'&&kind!=='pine')c=['#4a3a32','#6a5a4e','#8a7a6a','#cfd8e0','#ffffff'];
+ ell('#00000038',cx+2,cy+S*.92,S*.75,S*.14);
  if(kind==='pine'){
-  r('#5a3a26',cx-2,cy+S*.5,4,S*.5);
-  for(let k=0;k<4;k++){const y=cy-S+k*S*.42,w=S*(.35+k*.22);P.tri(OUT,cx-w-1,cx+w+1,y-1,y+S*.5+1);P.tri(c[1+(k&1)],cx-w,cx+w,y,y+S*.5);P.tri(c[3],cx-w*.6,cx,y+2,y+S*.4);}
+  r(OUT,cx-3,cy+S*.45,6,S*.55);r('#5a3a26',cx-2,cy+S*.45,4,S*.52);
+  const tiers=4;
+  for(let k=0;k<tiers;k++){
+   const top=cy-S*.98+k*S*.4,bot=top+S*.62,w=S*(.32+k*.2);
+   for(let j=0;j<=bot-top;j++){const t=j/(bot-top),half=Math.round(w*t+(j%3===2?1:0));
+    r(OUT,cx-half-1,top+j,half*2+3,1);}
+   for(let j=1;j<=bot-top-1;j++){const t=j/(bot-top),half=Math.round(w*t+(j%3===2?1:0))-1;
+    r(c[1],cx-half,top+j,half*2+1,1);r(c[3],cx-half,top+j,Math.max(1,half*.6),1);r(c[2],cx-half*.4,top+j,half*.5,1);r(c[0],cx+half*.5,top+j,half*.5+1,1);}
+   r(c[4],cx-w*.5,bot-3,2,1);
+  }
   return;
  }
- r('#5a3a26',cx-2,cy+S*.3,5,S*.6);r('#7a5236',cx-2,cy+S*.3,2,S*.6);
- const blobs=6+((S/6)|0);
- ell(OUT,cx,cy-1,S*.92,S*.82);
- for(let k=0;k<blobs;k++){const a=R()*6.28,d=R()*S*.5;ell(c[1],cx+Math.cos(a)*d,cy+Math.sin(a)*d*.8,S*.38,S*.33);}
- for(let k=0;k<blobs;k++){const a=R()*6.28,d=R()*S*.45;ell(c[2],cx+Math.cos(a)*d-S*.1,cy+Math.sin(a)*d*.7-S*.12,S*.28,S*.24);}
- for(let k=0;k<blobs;k++){const a=R()*6.28,d=R()*S*.3;ell(c[3],cx+Math.cos(a)*d-S*.22,cy+Math.sin(a)*d*.6-S*.28,S*.15,S*.12);}
- for(let k=0;k<blobs*2;k++)r(c[4],cx-S*.6+R()*S,cy-S*.6+R()*S*.6,2,1);
+ r(OUT,cx-4,cy+S*.2,8,S*.78);r('#5a3a26',cx-3,cy+S*.2,6,S*.76);r('#7a5236',cx-3,cy+S*.2,2,S*.76);r('#3a2618',cx+1,cy+S*.2,2,S*.76);
+ r('#5a3a26',cx-6,cy+S*.94,12,2);
+ const n=6+((S/6)|0),cl=[];
+ for(let k=0;k<n;k++){const a=k/n*6.28+R()*.5,d=S*(.36+R()*.2);cl.push([cx+Math.cos(a)*d,cy-S*.2+Math.sin(a)*d*.72,S*(.34+R()*.1)]);}
+ cl.push([cx-S*.1,cy-S*.3,S*.46]);cl.push([cx+S*.12,cy-S*.12,S*.42]);
+ cl.sort((p,q)=>p[1]-q[1]);
+ for(const [x,y,q] of cl){
+  ell(OUT,x,y,q+1,q*.86+1);ell(c[1],x,y,q,q*.86);ell(c[2],x-q*.12,y-q*.16,q*.8,q*.64);
+  // Hojas: motas de 2 px claras arriba a la izquierda y oscuras abajo, como en el plano.
+  for(let k=0;k<q*q*.5;k++){const u=(R()*2-1),v=(R()*2-1);if(u*u+v*v>1)continue;const lit=-u-v;
+   r(lit>.6?c[4]:lit>0?c[3]:c[0],x+u*q*.9,y+v*q*.78,2,lit>.6?1:2);}
+  r(c[0],x-q*.2,y+q*.62,q*.9,1);
+  if(kind==='cherry')for(let k=0;k<4;k++)r(c[4],x-q*.6+R()*q*1.2,y-q*.5+R()*q,1,1);
+ }
 }
 // Dibujos por tipo. Todo lo que no tiene un pintor propio usa el de casa con sus colores.
 const PAINT={
@@ -182,7 +197,7 @@ export function spriteEdificio(b,season='spring'){
 export const TIPOS_CON_DIBUJO=Object.keys(PAINT);
 /** Lienzo nativo de un árbol (radio en casillas). */
 export function spriteArbol(kind,rad,seed,season='spring'){
- const r=Math.max(.6,Math.min(3,rad)),key=kind+'/'+r.toFixed(1)+'/'+(seed%7)+'/'+season;
+ const r=Math.max(.6,Math.min(3.8,rad*1.12)),key=kind+'/'+r.toFixed(1)+'/'+(seed%7)+'/'+season;
  let c=cache.get(key);if(c)return c;
  const S=Math.round(r*PX)*2+5;
  c=typeof OffscreenCanvas==='function'?new OffscreenCanvas(S,S+4):Object.assign(document.createElement('canvas'),{width:S,height:S+4});
