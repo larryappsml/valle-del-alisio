@@ -2,8 +2,16 @@
 <canvas id="c"></canvas>
 <script type="module">
 import {paintGround,PLANO_W,PLANO_H} from '../../plano-suelo.mjs';
-const p=new URLSearchParams(location.search),x=+p.get('x')||0,y=+p.get('y')||0,w=+p.get('w')||PLANO_W,h=+p.get('h')||PLANO_H,s=p.get('s')||'spring';
-const c=document.getElementById('c');c.width=w*16;c.height=h*16;const g=c.getContext('2d');
-const t0=performance.now();g.putImageData(paintGround(g.createImageData(w*16,h*16),x,y,w,h,s),0,0);
+import {PLANO_EDIFICIOS,PLANO_ARBOLES} from '../../plano-datos.mjs';
+import {spriteEdificio,spriteArbol} from '../../plano-arte.mjs';
+const p=new URLSearchParams(location.search),x0=+p.get('x')||0,y0=+p.get('y')||0,w=+p.get('w')||PLANO_W,h=+p.get('h')||PLANO_H,s=p.get('s')||'spring',solo=p.get('suelo');
+const c=document.getElementById('c');c.width=w*16;c.height=h*16;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+const t0=performance.now();g.putImageData(paintGround(g.createImageData(w*16,h*16),x0,y0,w,h,s),0,0);
+if(!solo){
+ const items=[];
+ for(const b of PLANO_EDIFICIOS)items.push({y:b.y+b.h,draw:()=>g.drawImage(spriteEdificio(b,s),Math.round((b.x-x0)*16),Math.round((b.y-y0)*16))});
+ PLANO_ARBOLES.forEach(([x,y,r,k],i)=>{const kind=r<1.1&&k!=='pine'?'bush':k;const sp=spriteArbol(kind,r,i,s);items.push({y:y+r*.8,draw:()=>g.drawImage(sp,Math.round((x-x0)*16-sp.width/2),Math.round((y-y0)*16-sp.height/2))});});
+ items.sort((a,b)=>a.y-b.y);for(const it of items)it.draw();
+}
 window.done=performance.now()-t0;
 </script>
