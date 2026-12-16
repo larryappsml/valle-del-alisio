@@ -11,3 +11,9 @@
 
 ### Prioridad para el relevo
 Las cuatro fachadas ya se redibujaron. Falta componer el bloque completo con la escala, terrazas, accesos y densidad de la ilustración, colocar la botánica de forma deliberada y comparar a dos zooms. El lago y el puerto se mejoraron dentro de su geometría de distritos previa; no son la geografía definitiva. Prioriza transformar secciones conectadas y probar compatibilidad de guardados, en vez de recolocar las 15 regiones de golpe.
+
+## Tras 0.33 (plaza)
+- [x] Componer la plaza con fachadas, terrazas, escaleras, jardines y puertas reales; migrar posiciones guardadas.
+- [ ] Rellenar los flancos de adoquín vacíos y revisar escala de estatua y tobogán.
+- [ ] Bloque 2: recolocar las 15 regiones en coordenadas del plano (mundo de 240 × 160 casillas) con migración de posiciones de corredor.
+- [ ] Bloques 3 y 4: arquitectura y vida por región; agua, luz, clima, panorámicas día/noche y medición de tirones.

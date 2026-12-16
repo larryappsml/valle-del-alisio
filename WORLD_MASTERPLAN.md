@@ -16,3 +16,7 @@ Desde la raíz, `python3 -m http.server 8000` y abrir `http://localhost:8000/too
 ## Orden
 
 Trazar primero los recorridos y cotas de villa, lago y enlace estación–finca; registrar entradas, estribos y pasos laterales y comprobar rutas alternativas. Cerrar la plaza de muestra antes de congelar el tamaño de casilla lógico o de propagar fachadas. Usar agrupaciones de terreno y caché acotada para regiones visibles; medir en recorridos fríos y calientes. No confundir la herramienta cartográfica con un mapa jugable terminado.
+
+## Tamaño del mundo (decisión de 0.33)
+Se descarta 768 × 512. Medidas del plano: una casa mide unos 55 px de referencia y las fachadas del juego ocupan 5 casillas, lo que da unos 0,1 casillas por píxel de referencia; a 768 × 512 una casa tendría unas 27 casillas de ancho. Además, el jugador anda a 6,25 casillas/s y corre a 9,8: cruzar 768 casillas costaría unos 2 minutos andando, y los 15 distritos de 40 × 30 cubrirían menos del 5 % del área, el resto sería relleno vacío.
+Se adopta **240 × 160 casillas** (3:2, 0,156 casillas por píxel de referencia): de punta a punta unos 38 s andando y 24 s corriendo, y los distritos cubren cerca de la mitad del área. Son 3.840 × 2.560 píxeles nativos, dentro de lo que ya dibuja la panorámica actual (3.360 × 2.432).

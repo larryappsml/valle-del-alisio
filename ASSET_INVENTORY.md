@@ -12,3 +12,14 @@
 Las cantidades indicadas en el encargo son objetivos de producción, no elementos ya entregados. No contabilizar variantes de clima o de color como edificios distintos.
 
 En 0.32.2 de desarrollo: cuatro fachadas jugables redibujadas en `village-houses.mjs`, plantas de cuatro estaciones en `botany-art.mjs`, tren y reloj en `atlas-transport.mjs`. Realizados sobre la distribución existente. No equivalen al catálogo completo solicitado.
+
+## 0.33 de desarrollo
+| Recurso | Estado | Archivo |
+|---|---|---|
+| Composición de la plaza (11 edificios, fuente, 5 puestos, terrazas, escaleras, 13 faroles) | Jugable | `villa-plaza.mjs` |
+| Fachadas Ayuntamiento, Taberna El Candil, Consultorio | Nuevas, nativas | `village-houses.mjs` |
+| Interiores Ayuntamiento (Adrián), Taberna (Bruno), Consultorio (Gabriel) | Nuevos, con horario de presencia | `village-interiors.mjs`, `interiors-detail.mjs` |
+| Puestos de flores y de pan | Nuevos | `plaza-art.mjs` |
+| Adoquín irregular y anillo de la fuente | Nuevo | `ground-edges.mjs` |
+| Muros y escaleras de sillería de la plaza | Nuevos | `villa-art.mjs` |
+| Jardinera, seto, parterre, trepadora, estatua, tobogán, sombrilla, cajas, abrevadero | Nuevos, inspeccionables | `villa-plaza.mjs` |

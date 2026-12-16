@@ -12,3 +12,10 @@
 - Estación: tren dibujado en azul y crema, con llegadas, paradas y salidas visuales; reloj ligado a la hora del juego. No se modificó la lógica de billetes.
 - 44 residentes existentes, con destinos por oficio, horarios, lluvia, visitas y fiestas. Los destinos se eligen sobre el mapa actual.
 - Captura panorámica nativa automatizada, 15 recortes de distrito y comparativa del panorama sin deformarlo. Todavía no se corresponde geográficamente con el plano de referencia.
+
+## 0.33 de desarrollo · Villa de la Sal (bloque 1)
+Rama `claude/villa-de-la-sal`, creada desde `codex/atlas-cartografia` @6ae5601.
+- Plaza recompuesta según el plano maestro: 11 edificios con puerta real, 12 puertas en la villa (incluida la estación) y 12 interiores. Tres interiores nuevos (Ayuntamiento, Taberna, Consultorio) con su vecino dentro según la hora.
+- Migración: las partidas guardadas en la villa con `plazaVersion` menor que 33 se recolocan en la casilla libre más cercana a su antigua puerta (tabla `LEGACY_TOWN_DOORS`). Probado en Chromium con una partida colocada en la antigua puerta de la Herrería: aparece en la nueva y puede entrar. La clave de guardado sigue siendo `valle-del-alisio-v1`.
+- Rutas de vecinos, paradas de plaza y mercado y faroles salen de la misma tabla de la plaza, así que no quedan destinos dentro de muros.
+- `node --test`: 104/104.

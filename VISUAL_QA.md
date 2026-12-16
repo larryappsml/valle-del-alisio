@@ -10,3 +10,8 @@ La panorámica real de todo el mundo, las comparativas registradas por región y
 
 ## Relevo 0.32.2
 `tools/atlas-panorama/` exporta el mapa del renderizador real (3360 × 2432 nativos), los 15 recortes y una variante de aspecto 3:2 con márgenes transparentes. La comparación del atlas demuestra que el juego todavía conserva distritos relativamente rectangulares y corredores separadores. Una vez cambie la distribución se necesitarán pares georreferenciados de puntos de control para comparar trazado y posiciones. Los 16 píxeles por casilla deben conservarse tanto en el render nativo como en las referencias a escala de juego.
+
+## 0.33 de desarrollo · Plaza
+Capturas en Chromium real con el mismo encuadre (centro en la fuente): día a zoom 1, día a zoom 2 y noche. Comparativa con 0.32.2 en el mismo encuadre.
+**Mejora comprobada:** la plaza tiene ahora masa edilicia continua al norte, dos terrazas legibles con muros y escaleras, fuente y mercado en el centro y jardines al sur. Los faroles iluminan la plaza de noche.
+**Todavía no resuelto:** quedan zonas de adoquín vacías en los flancos; la estatua y el tobogán se leen pequeños; a zoom 1 el HUD tapa parte de la fila norte. No se asigna porcentaje de fidelidad.
