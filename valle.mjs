@@ -228,7 +228,11 @@ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   else if(n%8===1)place([154,155,156,157,158,159,160,551,552,553,554,559][n%13%12],x,y);
  }else if(c.ground==='water'){
   if(n%11===1)place(333,x,y,'wave');
-  if(n%8===0&&y<148&&[get(x+1,y),get(x-1,y),get(x,y+1),get(x,y-1)].some(t=>t&&t.ground!=='water'&&t.ground!=='bridge'))place([325,331,332][n%3],x,y);
+  const shore=[get(x+1,y),get(x-1,y),get(x,y+1),get(x,y-1)].some(t=>t&&t.ground!=='water'&&t.ground!=='bridge');
+  // Corona de cantos alrededor del lago, como en el plano.
+  if(shore&&x>110&&x<195&&y>50&&y<122&&n%3!==0)place([324,325,324,168][n%4],x,y);
+  else if(n%8===0&&y<148&&shore)place([325,331,332][n%3],x,y);
+  else if(shore&&y>=122&&y<150&&x>110&&x<160&&n%2===0)place(161,x,y);
   else if(y>170&&x<110&&n%117===4)place(236,x,y);
   else if(x>116&&y>53&&y<146&&n%37===1)place(332,x,y);
  }

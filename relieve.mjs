@@ -72,7 +72,18 @@ export function terrainAt(x,y){
   const u=128+10*Math.sin((Math.min(y,151)-124)*.072)-Math.max(0,y-151)*.065+1.6*Math.sin((y-151)*.23);
   const width=4+6*Math.max(0,Math.min(1,(154-y)/10));
   const d=Math.min(width-Math.abs(x-u),y-109);
-  if(d>0)return area('water',y<122?Math.max(d,lake(x,y)):d);
+  if(d>0){
+   // Marisma: islotes de juncos entre brazos estrechos, como bajo el lago del plano.
+   if(y>124&&y<149){
+    const m=Math.sin(x*.9+y*.35)*.5+Math.sin(y*.62-x*.4)*.35+Math.sin((x+y)*1.7)*.15;
+    const e=Math.min(d-1.2,(m-.32)*3,y-124,149-y);
+    if(e>0)return area('grass',e);
+    if(e>-3)return area('water',Math.min(d,-e));
+   }
+   return area('water',y<122?Math.max(d,lake(x,y)):d);
+  }
+  // Hoz del río: al bajar hacia la cascada, las orillas son peña.
+  if(y>160&&d>-4.5&&d<=0)return area('rock',Math.min(4.5+d,y-160));
   if(y>121&&x>=119)return trail(x,y);
  }
  if(x<119&&y>=119){
