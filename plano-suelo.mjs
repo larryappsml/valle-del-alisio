@@ -49,6 +49,7 @@ const SAND=ramp(['#d29a66','#ebc183','#f6d596','#fde4a6','#fef1d1']);
 const SNOW=ramp(['#9fb3c8','#c4d3e2','#dfe9f2','#f2f7fb','#ffffff']);
 const SOIL=ramp(['#5a3d24','#6f4c2c','#875e35','#a17242','#b88850']);
 const WATER=ramp(['#004f7f','#0067a4','#0174b3','#0489c1','#3dbbde','#9fe0f0']);
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 function grassPx(x,y,s,d){
  // Hierba limpia, estilo de granja en 16 px: grandes manchas suaves y matas sueltas, sin ruido.
@@ -133,22 +134,66 @@ function waterPx(x,y,d){
  }
  return p[k];
 }
+// Acantilados: la peña se pinta como pared vertical vista de frente, con labio de hierba
+// arriba, columnas de piedra iluminadas a la izquierda, grietas y sombra al pie. Las masas
+// altas se escalonan en repisas de hierba, como la sierra del plano.
+const CLIFF=ramp(['#2e2230','#4a3842','#66525a','#856f72','#a58d8a','#c8b0a4','#e6d4c4']);
+const FACE=30,LEDGE=12,MARG=64;
+function cliffPx(x,y,up,down,season){
+ const g=(PAL[season]||PAL.spring).grass;
+ // Repisas: la altura sobre el pie decide si es pared o rellano.
+ const wob=Math.round(2*Math.sin(x*.11)+Math.sin(x*.37+1.3));
+ const per=FACE+LEDGE,h=down-1+wob,tier=Math.floor(h/per),s=h-tier*per;
+ const lip=up+Math.round(1.5*Math.sin(x*.5)+hash(x>>1,y,61)*1.4);
+ if(lip<4||(down>FACE+2&&s>=FACE)){
+  // Hierba del borde: el canto inferior cae en flecos oscuros.
+  const r=lip<4?lip:s-FACE;
+  if(lip>=4&&s<FACE+1)return CLIFF[0];
+  const B=BAYER[(y&3)*4+(x&3)];
+  return r===0&&lip<4?g[1]:g[vnoise(x,y,12,62)+B*.2<.5?2:3];
+ }
+ if(lip<6)return CLIFF[0];                         // sombra bajo el labio
+ const t=down>FACE+2?s:Math.min(h,FACE);           // altura dentro de la pared
+ const sh=Math.floor(hash(Math.floor(y/9),tier,63)*7);
+ const cw=5+Math.floor(hash(Math.floor((x+sh)/9),tier,64)*7),col=Math.floor((x+sh)/cw),u=(x+sh)-col*cw;
+ const n=hash(col,tier,65);
+ let k=u===0?1:u===1?5:u<3?4:u>cw-2?2:3;
+ if(n>.7&&k>2)k++;
+ // Grietas horizontales y pie oscuro.
+ if(((y+col*3)%11===0)&&u>1&&u<cw-1)k=2;
+ if(t<4)k=Math.max(1,k-2);else if(t<8)k=Math.max(1,k-1);
+ if(down<=2)k=0;
+ if(hash(x,y,66)>.97)k=Math.max(0,k-1);
+ return CLIFF[k];
+}
 /** Pinta el suelo de una zona de casillas en un ImageData (16 px por casilla). */
 export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=null){
- const px=img.data,W=tw*PX;
- for(let j=0;j<th*PX;j++)for(let i=0;i<W;i++){
-  const wx=tx0*PX+i,wy=ty0*PX+j,u=(wx+.5)/PX,v=(wy+.5)/PX,{k,d}=override?.(u,v)??material(u/scale,v/scale);
+ const px=img.data,W=tw*PX,Hp=th*PX,HH=Hp+2*MARG;
+ // Materiales de la zona más un margen arriba y abajo para medir la altura de cada pared.
+ const K=new Array(W*HH),D=new Float32Array(W*HH),R=new Uint8Array(W*HH);
+ for(let j=0;j<HH;j++)for(let i=0;i<W;i++){
+  const wx=tx0*PX+i,wy=ty0*PX+j-MARG,u=(wx+.5)/PX,v=(wy+.5)/PX;
+  const m=override?.(u,v)??material(u/scale,v/scale);
+  const o=j*W+i;K[o]=m.k;D[o]=m.d;R[o]=m.k==='rock'?1:0;
+ }
+ const UP=new Uint8Array(W*HH),DN=new Uint8Array(W*HH);
+ for(let i=0;i<W;i++){
+  let r=MARG;for(let j=0;j<HH;j++){const o=j*W+i;r=R[o]?Math.min(255,r+1):0;UP[o]=r;}
+  r=MARG;for(let j=HH-1;j>=0;j--){const o=j*W+i;r=R[o]?Math.min(255,r+1):0;DN[o]=r;}
+ }
+ for(let j=0;j<Hp;j++)for(let i=0;i<W;i++){
+  const wx=tx0*PX+i,wy=ty0*PX+j,o=(j+MARG)*W+i,k=K[o],d=D[o];
   let c;
   switch(k){
    case 'quay':{
-    const j=Math.floor(d*16),col=(wx+(j<6?0:8))%16;
-    c=j===0||j===6||col===0?ROCK[0]:j<3?ROCK[1]:j===5||j===12?PAVE[4]:j<6?ROCK[2]:PAVE[2];
+    const jj=Math.floor(d*16),col=(wx+(jj<6?0:8))%16;
+    c=jj===0||jj===6||col===0?ROCK[0]:jj<3?ROCK[1]:jj===5||jj===12?PAVE[4]:jj<6?ROCK[2]:PAVE[2];
     break;
    }
    case 'water':c=waterPx(wx,wy,d);break;
    case 'path':c=pathPx(wx,wy,d);break;
    case 'pave':c=pavePx(wx,wy,d);break;
-   case 'rock':c=rockPx(wx,wy,d);break;
+   case 'rock':c=cliffPx(wx,wy,UP[o],DN[o],season);break;
    case 'sand':c=sandPx(wx,wy,d);break;
    case 'snow':c=snowPx(wx,wy,d);break;
    case 'field':c=fieldPx(wx,wy,d);break;
@@ -156,7 +201,12 @@ export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=n
   }
   // Sombra de contacto: la hierba se oscurece junto a peñas y agua.
   if(k==='grass'&&d<.18)c=PAL[season]?.grass[d<.07?0:1]||c;
-  const o=(j*W+i)*4;px[o]=c[0];px[o+1]=c[1];px[o+2]=c[2];px[o+3]=255;
+  // Sombra arrojada al pie de un acantilado.
+  if(k!=='rock'&&k!=='water'){
+   let above=0;for(let q=1;q<=5;q++)if(R[o-q*W]){above=q;break;}
+   if(above&&above+((wx*7)%3)<5)c=mix(c,[30,24,40],above<3?.45:.25);
+  }
+  const p=(j*W+i)*4;px[p]=c[0];px[p+1]=c[1];px[p+2]=c[2];px[p+3]=255;
  }
  return img;
 }

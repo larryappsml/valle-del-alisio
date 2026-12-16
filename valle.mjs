@@ -311,6 +311,16 @@ function chunk(cx,cy,season){
  courtyard(g,cx,cy,season);
  for(let v=0;v<16;v++)for(let u=0;u<16;u++){
   const c=get(cx*16+u,cy*16+v);
+  if(c?.paint==='stair'){
+   // Escalera de piedra: huellas claras, tabica oscura y zancas a los lados.
+   const bar=(i,j,w,h,color)=>{g.fillStyle=color;g.fillRect(u*16+i,v*16+j,w,h)};
+   const L=get(c.wx-1,c.wy)?.paint!=='stair',Rt=get(c.wx+1,c.wy)?.paint!=='stair';
+   for(let j=0;j<16;j+=4){bar(0,j,16,1,'#efe2cf');bar(0,j+1,16,2,'#cdbba6');bar(0,j+3,16,1,'#7d6a62');
+    const n=seed(c.wx,c.wy*4+j);bar((n%11)+2,j+1,3,1,'#b8a590');}
+   if(L){bar(0,0,3,16,'#8f7c7f');bar(0,0,1,16,'#4e3e46');bar(1,0,1,16,'#ad9b9b');}
+   if(Rt){bar(13,0,3,16,'#6f5d63');bar(15,0,1,16,'#4e3e46');}
+   continue;
+  }
   if(c?.paint==='rock'){
    const bar=(i,j,w,h,color)=>{g.fillStyle=color;g.fillRect(u*16+i,v*16+j,w,h)};
    bar(0,0,16,16,'#614957');
