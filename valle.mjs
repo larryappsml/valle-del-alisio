@@ -240,7 +240,7 @@ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
 export function worldCell(x,y,s){
  const c=get(x,y);if(!c)return null;
  const locked=!s.bridge&&['beach','port'].includes(c.map)||!s.umbriaOpen&&c.map==='umbria';
- return {...c,walkable:!locked&&!c.solid&&!['water','rock'].includes(c.ground)};
+ return {...c,walkable:!locked&&!c.solid&&!['water','rock','reef'].includes(c.ground)};
 }
 export function nearest(x,y,s,valid=()=>true){
  for(let r=0;r<95;r++)for(let i=-r;i<=r;i++)for(const j of [r-Math.abs(i),Math.abs(i)-r]){

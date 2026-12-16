@@ -139,6 +139,20 @@ function waterPx(x,y,d){
 // altas se escalonan en repisas de hierba, como la sierra del plano.
 const CLIFF=ramp(['#2e2230','#4a3842','#66525a','#856f72','#a58d8a','#c8b0a4','#e6d4c4']);
 const FACE=30,LEDGE=12,MARG=64;
+function reefPx(x,y,d){
+ // Escollo: cantos redondeados (celdas de Voronoi de ~10 px), luz arriba a la izquierda,
+ // juntas oscuras entre canto y canto y espuma en la orilla.
+ if(d<.04)return [235,250,250];
+ const S=17,cx=Math.floor(x/S),cy=Math.floor(y/S);let b1=1e9,b2=1e9,sx=0,sy=0,r=0;
+ for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const gx=cx+i,gy=cy+j,px=(gx+.2+hash(gx,gy,72)*.6)*S,py=(gy+.2+hash(gx,gy,73)*.6)*S,q=(x-px)**2+((y-py)*1.2)**2;
+  if(q<b1){b2=b1;b1=q;sx=px;sy=py;r=hash(gx,gy,74);}else if(q<b2)b2=q;}
+ const edge=Math.sqrt(b2)-Math.sqrt(b1);
+ if(edge<1.1||d<.1)return CLIFF[0];
+ const rr=Math.sqrt(b1)/(S*.55),lit=(-(x-sx)-(y-sy)*1.3)/(S*.5)*.8-rr*rr*.7+.35+(r-.5)*.3+(hash(x>>1,y>>1,75)-.5)*.12;
+ let t=lit>.75?6:lit>.4?5:lit>.05?4:lit>-.35?3:2;
+ if(edge<2.2&&t>2)t--;
+ return CLIFF[t];
+}
 function cliffPx(x,y,up,down,season){
  const g=(PAL[season]||PAL.spring).grass;
  // Repisas: la altura sobre el pie decide si es pared o rellano.
@@ -194,6 +208,8 @@ export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=n
    case 'path':c=pathPx(wx,wy,d);break;
    case 'pave':c=pavePx(wx,wy,d);break;
    case 'rock':c=cliffPx(wx,wy,UP[o],DN[o],season);break;
+   case 'reef':c=reefPx(wx,wy,d);break;
+
    case 'sand':c=sandPx(wx,wy,d);break;
    case 'snow':c=snowPx(wx,wy,d);break;
    case 'field':c=fieldPx(wx,wy,d);break;

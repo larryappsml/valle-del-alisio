@@ -1,6 +1,9 @@
 // The colour trace includes shadows, boats and roofs. Close these false holes
 // with contours in play coordinates, preserving sub-tile sand and grass edges.
 import {material} from './plano-suelo.mjs';
+const hsh=(x,y,n)=>{let r=Math.imul(x+374761,668265263)^Math.imul(y+9157,2246822519)^Math.imul(n+71,3266489917);r=Math.imul(r^(r>>>15),2246822519);return ((r^(r>>>13))>>>0)/4294967296;};
+function vnoise(x,y,s,n){const gx=x/s,gy=y/s,ax=Math.floor(gx),ay=Math.floor(gy),f=v=>v*v*(3-2*v),u=f(gx-ax),v=f(gy-ay);
+ const a=hsh(ax,ay,n),b=hsh(ax+1,ay,n),c=hsh(ax,ay+1,n),d=hsh(ax+1,ay+1,n);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
 function polygon(points){
  return (x,y)=>{
   let inside=false,best=1e6;
@@ -88,9 +91,20 @@ export function terrainAt(x,y){
  }
  if(x<119&&y>=119){
   const d=Math.min(bay(x,y),-cape(x,y));
-  if(d>0)return area('water',d);
+  if(d>0){
+   // Escollos: peñas sueltas en el agua clara de la cala y alrededor del faro, fuera del puerto.
+   const open=y>166||x>74&&y>158||x<14&&y>140;
+   if(open&&d>1){
+    const m=vnoise(x,y,3.2,3)*.7+vnoise(x,y,1.4,4)*.3,cl=vnoise(x,y,14,5);
+    const e=Math.min(d-1,(m-.66+(cl-.5)*.4)*7);
+    if(e>0)return area('reef',e);
+    if(e>-2)return area('water',Math.min(d,-e*1.4));
+   }
+   return area('water',d);
+  }
   if(y<152&&x>16&&x<73&&y>143&&d>-.8)return area('quay',-d);
-  if(d>-1.2&&(x<12||y>153&&x<50))return area('rock',-d);
+  if(d>-2.4&&(x<12||y>153&&x<50))return area('rock',-d);
+  if(cape(x,y)>0&&cape(x,y)<2.2)return area('rock',cape(x,y));
   const a=town(x,y);if(a>0)return area('pave',Math.min(a,-d));
   if(x>=73&&y>147&&d>-6)return area('sand',-d);
   return trail(x,y);
