@@ -7,3 +7,6 @@
 **Comprobado:** día, noche y dos zooms en Chromium; editor con selección de ficha, creación, descarga JSON, importación y superposición con opacidad; carga offline del juego con servicio de caché y saldo de la partida de prueba intacto. Los tests del proyecto incluyen la conectividad de distritos, los 44 residentes y una migración de relaciones de un guardado antiguo. Los dos tests nuevos verifican geometría y coordenadas. No se ha comprobado el nuevo editor en Safari ni en un PC físico.
 
 La panorámica real de todo el mundo, las comparativas registradas por región y los porcentajes de fidelidad están pendientes. No asignar porcentajes sin un método reproducible.
+
+## Relevo 0.32.2
+`tools/atlas-panorama/` exporta el mapa del renderizador real (3360 × 2432 nativos), los 15 recortes y una variante de aspecto 3:2 con márgenes transparentes. La comparación del atlas demuestra que el juego todavía conserva distritos relativamente rectangulares y corredores separadores. Una vez cambie la distribución se necesitarán pares georreferenciados de puntos de control para comparar trazado y posiciones. Los 16 píxeles por casilla deben conservarse tanto en el render nativo como en las referencias a escala de juego.

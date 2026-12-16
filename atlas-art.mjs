@@ -1,7 +1,9 @@
+import {drawAtlasTrain,drawAtlasClock} from './atlas-transport.mjs';
 // One unit of this brush is one native pixel.
 const reuse={forestGate:'umbriaGate',inn:'farmhouse',shopfront:'shop',mill:'mill',barn:'barn',bench:'bench',boat:'harbor-lateen',skiff:'harbor-skiff',barrel:'barrel',lamp:'village-lamp',fountain:'fountain',board:'sign',reedbed:'reed',vine:'bush',statue:'villa-bell',bell:'villa-bell',scarecrow:'scarecrow',well:'well',climb:'rock',fossil:'rock'};
 export function drawSite(g,x,y,o,draw){
  const {type:k,state:s,time,id}=o;
+ if(k==='clock'){drawAtlasClock(g,x,y,s.minute);return;}
  const motion=time?Math.round(Math.sin(time/300)):0;
  const ink='#443746',wood='#99583c',gold='#efab48',red='#b54041',cream='#fff0c2',green='#327664',blue='#4985a4';
  const flag=s.life.switches[id];
@@ -89,6 +91,17 @@ export function drawSite(g,x,y,o,draw){
   post(-9,20);post(8,20);r(wood,-10,-21,22,3);
   for(const a of [-4,5])r(ink,a,-18,1,14);
   r(red,-5,-5+(active?motion:0),12,2);break;
+ case 'plaque':
+  r('#34454b',-10,-2,22,3);r('#aa9d8b',-9,-3,20,2);
+  box('#c9b29a',-8,-10,18,8);r('#ddc5a6',-7,-11,16,2);
+  r('#59716c',-5,-8,12,4);r('#f2cc89',-3,-7,8);r('#eed1a3',-2,-5,6);
+  break;
+ case 'bollard':
+  r('#42343c',-8,-2,17,3);r('#b7a294',-7,-3,15,2);
+  r('#695250',-3,-12,7,9);r('#c19b6f',-4,-13,9,3);r('#ebbf82',-3,-13,6);
+  r('#c39258',-5,-6,11,2);r('#e0b471',-4,-7,9,1);
+  r('#6c5148',4,-5,5,2);r('#b68453',6,-4,6,1);
+  break;
  case 'scope':
   post(-1,9);for(let i=-5;i<6;i++)r(i===5?gold:ink,i,-11-Math.floor(i/2),2,4);break;
  case 'lamp':post(-1,19);box(flag?gold:blue,-4,-23,9,8);roof(5,5,-27,ink);break;
@@ -113,15 +126,7 @@ export function drawSite(g,x,y,o,draw){
  g.restore();
 }
 export function ambience(g,s,map,x,y,time,draw){
- if(map==='station'){
-  for(const arrival of [480,780,1080]){
-   const diff=s.minute-arrival;
-   if(Math.abs(diff)<=55){
-    const shift=Math.sign(diff)*Math.max(0,Math.abs(diff)-15)*20;
-    draw(g,'estuary-locomotive',x+660+shift,y+640,{time,minute:s.minute});
-   }
-  }
- }
+ if(map==='station')drawAtlasTrain(g,x,y,s.minute,time);
  if(!time)return;
  const t=Math.floor(time/150);
  if(s.rain)for(let i=0;i<16;i++){

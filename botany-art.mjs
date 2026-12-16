@@ -176,17 +176,144 @@ function stump(g,s){
  elliptical(g,d,0,-11,8,4);elliptical(g,c,0,-11,5,3);elliptical(g,d,0,-12,3,2);R(g,BARK[4],-5,-13,4,1);R(g,a,0,-11,2,1);
  if(s!==3)R(g,'#7f8e50',-10,2,4,1);
 }
+// Village specimens. These plates are drawn in integer native pixels, independently
+// from the map's 32-unit coordinate space. A seed selects a stable authored silhouette.
+const CHERRY=[
+ ['#4e2247','#75305e','#a64481','#d15b9f','#ed83bc','#ffb5d9','#ffe4ec'],
+ ['#264333','#366343','#4a834b','#659747','#8ab155','#bdcd72','#e0dfa2'],
+ ['#4d3441','#74424b','#a3554d','#c46b48','#e58b50','#f6af65','#ffdb95'],
+ ['#4a3e48','#6a5055','#887077','#a493a0','#b6bac1','#d1d2d3','#e8e4da'],
+];
+const CYPRESS=[
+ ['#203b39','#224843','#2d6150','#387857','#4b8c5a','#6ba064','#97b66f'],
+ ['#263e3a','#2e4e41','#38664b','#497953','#5b8c59','#789b5c','#b2b874'],
+ ['#313d3c','#384c46','#47614d','#5b7256','#6d875a','#8e925d','#b2a46f'],
+ ['#263942','#35515a','#496c70','#60847f','#86a093','#abc2b1','#dce2cd'],
+];
+const CROWN=[
+ [[-18,-20],[-20,-25],[-19,-31],[-16,-35],[-13,-36],[-11,-41],[-6,-43],[-4,-47],[1,-48],[7,-46],[9,-42],[14,-41],[17,-38],[17,-34],[20,-32],[22,-26],[20,-20],[17,-18],[15,-14],[9,-13],[5,-15],[0,-13],[-6,-14],[-9,-16],[-13,-15],[-16,-18]],
+ [[-20,-24],[-19,-29],[-16,-33],[-14,-37],[-8,-39],[-5,-38],[-3,-43],[1,-45],[7,-44],[12,-42],[15,-37],[20,-36],[22,-31],[21,-27],[23,-23],[21,-17],[16,-15],[8,-13],[4,-15],[-1,-13],[-7,-15],[-12,-14],[-17,-18],[-18,-20]],
+ [[-18,-20],[-21,-24],[-21,-29],[-17,-33],[-16,-37],[-12,-38],[-10,-42],[-6,-43],[-2,-45],[4,-43],[7,-40],[12,-39],[18,-36],[20,-30],[20,-27],[22,-23],[19,-17],[13,-14],[9,-16],[6,-13],[-2,-14],[-7,-14],[-11,-17],[-16,-15]],
+];
+const CYPRESS_OUTLINE=[
+ [[-8,-10],[-10,-16],[-9,-22],[-10,-29],[-8,-33],[-8,-38],[-5,-43],[-4,-48],[-2,-50],[-1,-54],[1,-52],[3,-47],[6,-43],[6,-38],[8,-33],[7,-28],[9,-23],[9,-17],[7,-11],[5,-7],[1,-5],[-4,-6]],
+ [[-7,-11],[-8,-17],[-6,-23],[-7,-29],[-5,-37],[-5,-43],[-3,-47],[-2,-54],[0,-55],[2,-51],[3,-46],[5,-42],[5,-34],[7,-29],[6,-22],[8,-16],[6,-9],[2,-6],[-3,-6]],
+ [[-10,-9],[-12,-15],[-10,-20],[-11,-25],[-10,-31],[-8,-36],[-7,-40],[-4,-44],[-1,-49],[1,-46],[4,-45],[6,-41],[8,-35],[9,-29],[10,-24],[10,-15],[8,-10],[3,-7],[-2,-6],[-7,-7]],
+];
+const BOUQUET=[[-5,-1],[-5,-3],[-3,-4],[-3,-6],[0,-7],[3,-6],[4,-4],[6,-3],[7,0],[5,2],[4,4],[1,3],[-1,5],[-4,3],[-5,2]];
+const PETALS=[[-15,-30],[-12,-34],[-9,-25],[-11,-19],[-5,-34],[-4,-39],[0,-25],[2,-36],[3,-43],[6,-30],[13,-34],[16,-25],[15,-20],[8,-19],[0,-16],[-2,-20],[-6,-29],[10,-27]];
+const CY_SPRIG=[[-3,1],[-3,-1],[-1,-2],[-1,-4],[1,-5],[2,-3],[3,-2],[2,0],[2,2],[0,2],[-1,3]];
+function cherryTwig(g,x,y,u,v,s=1){
+ line(g,BARK[0],x,y,u,v,s+1);line(g,BARK[2],x,y,u,v,s);
+}
+function cherry(g,s,n){
+ const p=CHERRY[s],offset=n===1?2:n===2?-2:0,bare=s===3;
+ elliptical(g,'#283c3a59',2,2,13,3);
+ shape(g,BARK[0],[[-9,2],[-5,0],[-3,-5],[-4,-16],[-2,-24],[-4,-34],[-1,-37],[1,-30],[3,-25],[3,-17],[2,-8],[4,-4],[8,1],[9,3],[4,3],[0,1],[-4,3]]);
+ shape(g,BARK[2],[[-6,1],[-3,-2],[-2,-8],[-3,-17],[-1,-25],[0,-28],[1,-23],[1,-11],[0,-7],[2,-3],[5,0],[2,1],[-1,-1],[-3,2]]);
+ line(g,BARK[4],-3,0,-1,-12);R(g,BARK[4],0,-18,1,3);R(g,BARK[1],1,-8,1,4);
+ for(const [a,b,c,d,e,f] of [
+  [-2,-12,-8,-21,-14,-25],[-8,-21,-13,-30,-16,-31],[-3,-19,-7,-29,-8,-36],
+  [1,-17,9,-26,13,-29],[9,-26,14,-33,17,-34],[1,-25,4,-35,7,-42],
+  [-2,-28,-3,-35,-6,-41],[2,-20,11,-22,17,-25],[-6,-25,-12,-25,-18,-27]
+ ]){cherryTwig(g,a,b,c+offset,d);line(g,BARK[0],c+offset,d,e+offset,f);R(g,BARK[4],c+offset,d,1,1);}
+ if(bare){
+  for(const [x,y] of [[-16,-31],[-8,-36],[-6,-41],[7,-42],[17,-34],[17,-25],[-18,-27]]){R(g,p[0],x+offset,y,2,1);R(g,p[6],x+offset,y-1);}
+  R(g,p[6],-4,2,4,1);R(g,p[5],4,2,3,1);return;
+ }
+ const outline=CROWN[n];
+ shape(g,p[0],outline);shape(g,p[1],outline.map(([x,y])=>[x*.94,y*.96-2]));
+ const lumps=[[-13,-24,0],[-12,-32,1],[-7,-37,1],[-1,-41,2],[5,-38,2],[12,-35,1],[16,-29,0],[16,-23,0],[10,-20,1],[4,-23,1],[-2,-22,0],[-8,-21,0],[-5,-30,1],[2,-33,2],[8,-28,1],[0,-17,0]];
+ for(let i=0;i<lumps.length;i++){
+  const [u,v,h]=lumps[i];
+  const x=u+Math.round(offset*(i<9?.5:1)),y=v+(n===1&&i<6?2:n===2&&i%3===0?1:0);
+  at(g,p[h+1],BOUQUET,x,y);
+  at(g,p[h+2],BOUQUET.map(([a,b])=>[a*.78,b*.84]),x-1,y-1);
+  shape(g,p[h+3],[[x-5,y-3],[x-3,y-5],[x-1,y-4],[x+1,y-6],[x+3,y-4],[x+3,y-3],[x,y-2],[x-2,y-2],[x-4,y]]);
+  R(g,p[h+2],x+3,y,2,1);R(g,p[h+1],x+1,y+2,2,1);
+ }
+ for(let i=0;i<PETALS.length;i++){
+  const [u,v]=PETALS[i],x=u+(n===1?1:n===2?-1:0),y=v+(n===1?2:0),h=i%3===0?6:5;
+  R(g,p[h-1],x-1,y,3,2);R(g,p[h],x,y-1,2,1);R(g,p[h],x-2,y,1,1);R(g,p[3],x,y+1,1,1);
+ }
+ for(const [x,y] of [[-11,-13],[-15,-6],[11,-8],[14,0],[-9,2],[6,4],[18,-3]])R(g,p[s===0?4:3],x,y,1,1);
+ if(s===1)for(const [x,y] of [[-11,-29],[7,-22],[13,-23],[4,-33],[-4,-18]]){
+  R(g,'#ad4452',x,y,2,2);R(g,'#f08976',x,y,1,1);
+ }
+}
+function cypress(g,s,n){
+ const p=CYPRESS[s],outline=CYPRESS_OUTLINE[n];
+ elliptical(g,'#293c3d74',1,1,9,3);
+ shape(g,BARK[0],[[-5,2],[-3,0],[-2,-5],[-2,-18],[0,-26],[2,-19],[2,-7],[3,-2],[6,1],[5,3],[2,2],[0,3],[-2,2]]);
+ line(g,BARK[3],-2,0,-1,-18,1);R(g,BARK[4],-1,-1,1,3);
+ shape(g,p[0],outline);shape(g,p[1],outline.map(([x,y])=>[x*.8-.6,y*.98]));
+ const mul=[1,.72,1.15][n],top=n===2?-43:-48;
+ for(let row=0;row<8;row++){
+  const y=top+row*5,x=Math.round((-1-row/4)*mul);
+  at(g,p[row<3?3:2],CY_SPRIG,x,y);
+  if(row>1)at(g,p[2],CY_SPRIG,Math.round((3+row/5)*mul),y+1);
+  if(row>3)at(g,p[2],CY_SPRIG,Math.round((-5-row*.18)*mul),y+2);
+  if(row%2===0)at(g,p[3],CY_SPRIG,Math.round(-3*mul),y-1);
+  R(g,p[4],x-1,y-2,1,2);R(g,p[4],x,y-4);R(g,p[5],x,y-5);
+  if(row>2){R(g,p[4],x+2,y,1,2);R(g,p[0],x+5,y+1,1,2);}
+  if(row>4)R(g,p[3],x-4,y+1,1,2);
+ }
+ if(s===3){
+  for(const [x,y,w] of [[-2,-44,2],[-4,-34,3],[-6,-24,2],[2,-20,2],[-7,-15,2],[4,-11,2]]){R(g,p[5],Math.round(x*mul),y,w,1);R(g,p[6],Math.round(x*mul),y-1,1,1);}
+ }
+ for(const [x,y] of [[-7,1],[-4,2],[6,2],[8,0]])R(g,p[2],x,y,2,1);
+}
+function blossom(g,s,n){
+ const p=s===3?OLIVE[3]:OLIVE[s],spread=n===1?2:n===2?-2:0;
+ elliptical(g,'#35454250',2,1,11,3);
+ for(const [x,y] of [[-8,-4],[-5,-8],[0,-9],[5,-7],[8,-4],[0,-4]]){
+  const u=x+spread;
+  at(g,p[0],BOUQUET.map(([a,b])=>[a*.8,b*.7]),u,y);
+  at(g,p[2],BOUQUET.map(([a,b])=>[a*.72,b*.6]),u-1,y-1);
+  R(g,p[4],u-1,y-4,2,1);
+ }
+ if(s<3){
+  const petals=s===2?['#a34f64','#d87979','#efb485']:['#ad3f78','#ed79b0','#ffd6df'];
+  for(const [x,y] of [[-9,-6],[-7,-11],[-3,-8],[0,-13],[3,-11],[6,-8],[9,-6],[2,-5]]){
+   const u=x+spread;R(g,petals[0],u-1,y,3,2);R(g,petals[1],u-1,y-1,3,1);R(g,petals[2],u,y-1);
+  }
+ }
+}
+function lavender(g,s,n,sway){
+ const p=OLIVE[s],petals=['#5f4376','#9371ab','#c39cca','#e4c8dd'];
+ const specs=[[-6,0,-2,-7],[-3,0,-1,-12],[0,1,0,-14],[2,0,1,-10],[4,0,3,-8]];
+ for(let i=0;i<specs.length;i++){
+  const [x,y,u,v]=specs[i],v2=v+(n===1&&i%2===0?2:0),u2=u+sway;
+  line(g,p[0],x,y,u2,v2+1);line(g,p[3],x,y,u2,v2+2);R(g,p[4],x-1,y-3,2,1);
+  R(g,p[2],x+1,y-5,2,1);R(g,p[3],x-2,y-2,2,1);
+  if(s<3){
+   R(g,petals[0],u2-1,v2-2,3,5);R(g,petals[1],u2-1,v2-3,2,4);R(g,petals[2],u2-1,v2-2,2,1);
+   R(g,petals[3],u2,v2-4);R(g,petals[1],u2+1,v2);
+  }else R(g,p[6],u2-1,v2+2);
+ }
+}
+const specimens=Object.freeze({
+ tree:'cherry',pine:'cypress',bush:'blossom-shrub',flower:'lavender',
+});
+const specialized={
+ cherry:[treePlate,cherry],
+ cypress:[[48,66,48,112],cypress],
+ 'blossom-shrub':[plates.bush,blossom],
+ lavender:[plates.flower,lavender],
+};
 const kinds=new Set(['tree','olive','pine','bush','flower','weeds','rock','stump']);
 export function drawBotany(g,k,x,y,o={}){
- if(!kinds.has(k))return false;
+ const species=Object.hasOwn(specialized,k)?k:specimens[k]===o.species&&o.species?o.species:null;
+ if(!species&&!kinds.has(k))return false;
  const s=typeof o.season==='number'?Math.max(0,Math.min(3,o.season|0)):SEASONS[o.season]??0;
  const seed=Math.abs(o.seed|0),n=k==='flower'?seed%4:seed%3;
- const sway=k==='flower'&&o.time?Math.floor((o.time+seed*3)/190)%3-1:0;
- const key=[k,n,s,sway].join('/'),[w,h,ax,ay]=plates[k];let c=cache.get(key);
+ const sway=(k==='flower'||species==='lavender')&&o.time?Math.floor((o.time+seed*3)/190)%3-1:0;
+ const key=[species||k,n,s,sway].join('/'),[w,h,ax,ay]=species?specialized[species][0]:plates[k];let c=cache.get(key);
  if(!c){
    c=nativePlate(w,h,p=>{
    p.translate(ax,ay);
-   if(k==='tree'){if(n===1)olive(p,s);else oak(p,s);}
+   if(species){p.scale(U,U);specialized[species][1](p,s,n%3,sway);}
+   else if(k==='tree'){if(n===1)olive(p,s);else oak(p,s);}
    else if(k==='olive')olive(p,s);
    else if(k==='pine')pine(p,s,n===1);
    else if(k==='bush')shrub(p,s,n);

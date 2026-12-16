@@ -181,24 +181,96 @@ function planter(g,x,y,w,s,tone){
   if(i%6===0&&s!==3)box(g,tone,u+1,v-1,2,2);
  }
 }
+// Deliberate individual details follow the palette and proportions of the atlas.
+// Coordinates are anchored at the door and sampled by bakeNativeStructure.
+function quoins(g,x,y,h,c='#f6d4ab'){
+ for(let j=0;j<h;j+=8){
+  box(g,'#ae826d',x,y+j,10-j%3,6);box(g,c,x,y+j,8-j%3,4);
+  box(g,'#ffe9c1',x+1,y+j,4,2);
+ }
+}
+function wrought(g,x,y,w){
+ box(g,'#5e544d',x-3,y-2,w+6,3);box(g,'#e8c495',x-3,y+12,w+6,3);
+ box(g,'#9b715d',x-4,y+15,w+8,4);
+ for(let q=x;q<x+w;q+=6){
+  box(g,'#544956',q,y,2,13);
+  line(g,'#a97c76',q,y+4,q+2,y+7,2);
+  line(g,'#66576b',q+2,y+7,q,y+10,2);
+ }
+}
+function storefront(g,x,y,w,colors){
+ box(g,'#604442',x-3,y-1,w+6,18);box(g,'#593e3f',x,y+16,w,4);
+ for(let u=0;u<w;u+=6){
+  const c=colors[u%12===0?0:1];
+  box(g,c[1],x+u,y,6,13);box(g,c[2],x+u,y,6,2);
+  box(g,c[0],x+u,y+10,6,3);box(g,c[1],x+u+1,y+13,5,3);
+ }
+}
+function portico(g,x,y,w,h,inside='#613d45'){
+ for(let j=0;j<h;j+=2){
+  const inset=j<12?Math.ceil(13*Math.pow(1-j/12,1.8)):0;
+  box(g,'#6a4c55',x+inset-3,y+j,w-2*inset+6,2);
+  box(g,'#e1b382',x+inset,y+j,w-2*inset,2);
+  if(j>2)box(g,j>8?inside:'#815246',x+inset+4,y+j,w-2*inset-8,2);
+ }
+ for(let v=14;v<h-2;v+=6){
+  box(g,'#ab7c63',x-2,y+v,6,2);box(g,'#ad7d65',x+w-5,y+v,7,2);
+ }
+ box(g,'#ffe2ac',x+w/2-3,y+2,6,6);
+}
+function ceramic(g,x,y,s,blue=true){
+ const p=blue?['#37536b','#729ab1','#d2ddbf','#c09871']:['#7c483f','#cf7953','#f9b679','#8a624c'];
+ box(g,p[0],x-3,y-5,8,2);box(g,p[1],x-4,y-3,10,5);box(g,p[2],x-2,y-2,3,2);
+ box(g,p[0],x-3,y+2,8,2);box(g,p[3],x-1,y+3,4);
+ if(s!==3)box(g,'#ecdd9d',x+1,y-2,2);
+}
+function clump(g,x,y,s,tone){
+ const p=LEAVES[s];
+ const spots=[[0,0],[4,-2],[6,-8],[11,-6],[13,-13],[19,-10],[21,-16],[22,-7],[27,-5]];
+ for(const [u,v] of spots){
+  box(g,p[0],x+u-2,y+v,10,7);box(g,p[1],x+u,y+v-2,8,7);
+  box(g,p[3],x+u,y+v-2,4,2);
+  if(s!==3){
+   box(g,'#aa5062',x+u+4,y+v,5,4);box(g,tone,x+u+2,y+v-1,5,3);
+   box(g,'#ffecbc',x+u+4,y+v-1,2,1);
+  }
+ }
+}
 function facade(g,id,s){
  // Hand-pixelled shadow touching only the building's footprint.
- const widths={lemon:53,alba:47,slope:48,lookout:52,courtyard:55,store:53,smith:49,farmstead:54,coop:39};
+ const widths={lemon:63,alba:55,slope:48,lookout:52,courtyard:55,store:66,smith:66,farmstead:54,coop:39};
  const w=widths[id]??50;
  for(let i=0;i<6;i++)box(g,i<3?'#3e5b5148':'#53675937',-w+i,-i,w*2+5-i*2);
  if(id==='lemon'){
-  wall(g,-48,-46,96,46,'lime',1);wall(g,-50,-25,27,24,'sand',2);pipe(g,-33,-84,13,21);
-  roof(g,-51,49,-73,-45,'sienna','hip',s);roof(g,-53,-22,-48,-27,'clay','lean',s);
-  glass(g,-23,-34,11,12,'green');wideSlit(g,22,-35,19,14);
-  planter(g,20,-21,23,s,'#efca7f');woodDoor(g,17,26,'green');pot(g,-39,0,s,'lemon');pot(g,43,-1,s,'lemon');
+  // West house: chunky ochre porch beneath a two-storey cream farmhouse.
+  wall(g,-48,-65,98,65,'lime',1);
+  poly(g,'#a78070',[[49,-66],[60,-75],[60,-9],[49,0]]);box(g,'#b99175',52,-64,6,55);
+  pipe(g,26,-100,13,22);
+  roof(g,-54,58,-92,-64,'clay','hip',s);
+  glass(g,-25,-57,16,16,'green',true);glass(g,14,-56,16,16,'teal',true);
+  planter(g,11,-39,23,s,'#f3bc61');
+  quoins(g,-47,-63,59);quoins(g,40,-62,56);
+  wall(g,-55,-28,28,28,'sand',2);
+  roof(g,-60,-25,-48,-27,'sienna','lean',s);
+  portico(g,-54,-23,24,22);
+  box(g,'#b88c69',-51,-5,18,3);ceramic(g,-39,-9,s,false);
+  wideSlit(g,21,-24,15,12);woodDoor(g,18,27,'green');
+  clump(g,29,-5,s,'#e6ad55');pot(g,-24,0,s,'lemon');apron(g,11,2);
  }else if(id==='alba'){
-  wall(g,-45,-52,90,52,'lime',3);wall(g,12,-82,32,70,'lime',4);
-  roof(g,-49,14,-67,-48,'rose','lean',s);
-  for(let x=11;x<46;x+=7)box(g,'#e9d8bd',x,-89,5,8);
-  box(g,'#a19397',11,-82,36,3);box(g,'#f3e5ce',10,-83,37,2);
-  glass(g,23,-70,11,15,'blue',true);wideSlit(g,-34,-35,16,15);
-  mosaic(g,23,-27,14,9,'blue');archFrame(g,-10,-33,20,32,stone[3]);woodDoor(g,16,27,'blue');
-  apron(g,13,2);pot(g,-40,-1,s);pot(g,39,-1,s);
+  // Eastern dwelling: narrow blue-gated tower with a Juliet balcony and tiled loggia.
+  wall(g,-47,-50,37,50,'blush',3);
+  roof(g,-52,-12,-67,-49,'rose','lean',s);
+  wall(g,-14,-81,55,81,'lime',4);
+  poly(g,'#a8867d',[[40,-82],[53,-91],[53,-8],[40,0]]);
+  box(g,'#8e6e62',49,-74,3,52);box(g,'#d0b093',44,-72,5,56);
+  roof(g,-19,52,-110,-80,'clay','gable',s);
+  box(g,'#8c4e46',-2,-85,41,3);quoins(g,-13,-78,75);quoins(g,31,-78,74);
+  wideSlit(g,4,-72,20,20);wrought(g,3,-61,24);
+  glass(g,3,-42,20,13,'blue',true);
+  mosaic(g,-41,-21,15,10,'blue');wideSlit(g,-40,-38,15,12);
+  for(const [x,y] of [[-45,-3],[40,-4]])ceramic(g,x,y,s);
+  archFrame(g,-11,-30,23,29,stone[3]);woodDoor(g,16,25,'blue');
+  apron(g,12,2);clump(g,-49,-7,s,'#f6a0ad');pot(g,32,-1,s);
  }else if(id==='slope'){
   wall(g,-48,-44,98,44,'blush',5);wall(g,-46,-15,94,15,'sand',6);pipe(g,29,-84,12,22);
   roof(g,-54,54,-69,-42,'clay','hip',s);
@@ -223,28 +295,46 @@ function facade(g,id,s){
   glass(g,-42,-34,13,14,'green',true);glass(g,31,-31,12,14,'green',true);
   archFrame(g,-12,-30,24,29,stone[3]);woodDoor(g,18,25,'green');pot(g,-25,0,s);pot(g,24,0,s);pot(g,47,-2,s);
  }else if(id==='store'){
-  wall(g,-50,-45,100,45,'lime',12);wall(g,-23,-55,46,19,'sand',13);pipe(g,30,-82,12,19);
-  roof(g,-55,55,-66,-44,'clay','hip',s);
-  box(g,WOOD[0],-16,-45,33,8);box(g,'#dee3bb',-15,-44,31,6);
-  for(const u of [-12,-6,0,6,12])box(g,'#688778',u,-42,3,1);
-  for(let j=0;j<12;j++){
-   const x=-54+j*9,p=j%2?['#c2af8c','#eddec0','#f8eaca']:['#4d746b','#789b84','#a7b49a'];
-   box(g,p[1],x,-35,9,7);box(g,p[2],x,-35,8,2);box(g,p[0],x+1,-28,7,2);box(g,p[1],x+2,-26,5,2);
+  // North of the market: a broad merchant's townhouse and its striped shop front.
+  wall(g,-56,-69,112,69,'lime',12);wall(g,-44,-16,88,16,'sand',13);
+  poly(g,'#9b766d',[[55,-67],[65,-76],[65,-9],[55,0]]);
+  roof(g,-62,62,-100,-69,'clay','hip',s);pipe(g,-44,-103,10,17);
+  for(const x of [-35,-8,20])glass(g,x,-60,14,15,x===-8?'teal':'blue',x===-8);
+  wrought(g,-19,-48,42);
+  planter(g,-49,-45,24,s,'#e98d9e');planter(g,27,-43,24,s,'#edc167');
+  quoins(g,-57,-68,63);quoins(g,48,-68,61);
+  portico(g,-43,-25,27,24);portico(g,16,-25,27,24);
+  storefront(g,-49,-39,96,[['#9b3b40','#d05a55','#f98f72'],['#c4a674','#f4e3b6','#fff0d0']]);
+  box(g,'#593d45',-12,-41,25,9);box(g,'#57816f',-10,-39,21,5);
+  for(const [x,w] of [[-7,4],[-1,2],[4,4]])box(g,'#f1deb1',x,-38,w,2);
+  woodDoor(g,20,25,'green');
+  for(const [x,y] of [[-46,-5],[-31,-8],[19,-5],[36,-7]]){
+   beam(g,x,y,12,5);
+   for(let j=0;j<4;j++)box(g,['#ddae63','#789877','#d78f73'][j%3],x+1+j*2,y-2-(j%2),3,3);
   }
-  wideSlit(g,-42,-21,24,12);wideSlit(g,18,-21,24,12);
-  woodDoor(g,18,26,'green');
-  for(const x of [-47,34]){beam(g,x,-7,14,7);for(let j=0;j<5;j++)box(g,['#ddae63','#789877','#d78f73'][j%3],x+1+j*2,-9-(j%2),3,3);}
+  clump(g,40,-5,s,'#eaa4bf');
  }else if(id==='smith'){
-  wall(g,-47,-46,96,46,'sand',14);wall(g,-48,-26,20,26,'sand',15);
-  pipe(g,24,-95,17,36,'iron');pipe(g,41,-67,10,35,'iron');
-  roof(g,-51,53,-68,-42,'cool','lean',s);
-  for(let x=-49;x<54;x+=11)beam(g,x,-41,5,5);
-  for(let x=-47;x<50;x+=10)box(g,stone[1+hash(x,9)%3],x,-35,8,3);
-  vent(g,-34,-29,13);wideSlit(g,22,-34,17,14);
-  archFrame(g,-12,-30,24,29);woodDoor(g,18,26,'wood');
-  box(g,'#696674',23,-15,21,3);line(g,'#5b6268',29,-15,29,-3,2);line(g,'#5b6268',34,-15,34,-8,2);
-  box(g,'#929d98',28,-12,2,4);box(g,'#b3b8a2',38,-12,3,2);
-  beam(g,-45,-8,15,7);box(g,'#707a79',-42,-11,7,3);apron(g,11,1);
+  // Eastern arcades: one true door under an arch; warm refractory glass in flanking bays.
+  wall(g,-54,-51,108,51,'sand',14);wall(g,-56,-23,112,23,'sand',15);
+  poly(g,'#8d645d',[[53,-49],[65,-60],[65,-9],[53,0]]);
+  pipe(g,25,-105,19,40);pipe(g,-51,-79,10,29);
+  roof(g,-60,62,-75,-48,'sienna','lean',s);
+  for(let x=-54;x<58;x+=11)beam(g,x,-48,5,5);
+  for(let x=-49;x<54;x+=10)box(g,stone[1+hash(x,9)%3],x,-41,8,3);
+  quoins(g,-56,-42,41,'#e8b795');quoins(g,47,-42,41,'#e0ad88');
+  for(const x of [-47,16]){
+   portico(g,x,-33,32,31,'#633649');
+   box(g,'#443347',x+5,-20,22,17);box(g,'#94433e',x+7,-18,18,14);
+   box(g,'#d66e4a',x+8,-13,15,9);box(g,'#f4af61',x+9,-11,11,5);
+   box(g,'#ffdfa1',x+13,-9,4,3);
+   for(const u of [9,16,23])box(g,'#614353',x+u,-21,2,18);
+   box(g,'#664c51',x+4,-13,24,2);
+   box(g,'#ab7d68',x+3,-2,25,2);
+  }
+  archFrame(g,-12,-32,24,31,'#d4a681');woodDoor(g,18,26,'wood');
+  box(g,'#65525a',-10,-43,22,6);box(g,'#c4ada0',-8,-42,16,2);
+  box(g,'#a7a4aa',-4,-35,7,2);box(g,'#72656d',-1,-40,2,5);
+  beam(g,-54,-6,9,5);box(g,'#777079',-53,-8,6,3);apron(g,11,1);
  }else if(id==='farmstead'){
   wall(g,-67,-61,126,61,'lime',17);wall(g,-67,-16,126,16,'sand',18);
   wall(g,43,-42,45,41,'sand',19);wall(g,-83,-36,28,36,'blush',13);

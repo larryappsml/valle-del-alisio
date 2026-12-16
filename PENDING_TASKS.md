@@ -8,3 +8,6 @@
 - [ ] Diseñar migración del atlas conservando partidas y 44 residentes. Verificar todas las puertas y reentradas.
 - [ ] Añadir interacciones por región, animaciones, transiciones naturales y revisión de iluminación de día y noche.
 - [ ] Validar a pie, con ratón, después de recargar partida y a 2×/4×. Comparar cada región ensamblada con el original antes de publicar.
+
+### Prioridad para el relevo
+Las cuatro fachadas ya se redibujaron. Falta componer el bloque completo con la escala, terrazas, accesos y densidad de la ilustración, colocar la botánica de forma deliberada y comparar a dos zooms. El lago y el puerto se mejoraron dentro de su geometría de distritos previa; no son la geografía definitiva. Prioriza transformar secciones conectadas y probar compatibilidad de guardados, en vez de recolocar las 15 regiones de golpe.

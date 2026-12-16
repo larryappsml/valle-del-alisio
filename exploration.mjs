@@ -146,6 +146,14 @@ export function explore(s,o){
    return 'Una línea de luz alcanza la siguiente piedra.';
   });break;
  }
+ case 'plaque':
+  say(s.rain?'El agua oscurece los nombres grabados.':'La placa recuerda a quienes cuidaban las compuertas del Mirto.');
+  offer('Leer la inscripción',()=>{flags.mirtoKeepers=true;return '«Primero bebe el valle; después, el mar». Debajo hay grabado un sol, una ola y una luna.'});
+  break;
+ case 'bollard':
+  say(night?'La cuerda mojada brilla bajo el farol.':'Las marcas de sal alcanzan la segunda vuelta de cuerda.');
+  offer('Asomarse a la lonja',()=>coastTide(s.minute).label);
+  break;
  case 'scope':case 'tower':
   say(night?'Una hilera de estrellas sigue el cauce seco.':'A pleno sol se distingue el campanario.');
   if(night)daily('Cartografiar estrellas',()=>{flags.stars=true;return 'Anotas la posición de la Estrella del Sur.'});

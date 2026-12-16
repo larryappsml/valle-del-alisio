@@ -10,3 +10,5 @@
 | Vecinos | 44 existentes del atlas; no se cambiaron retratos, rutinas ni guardado | `valley-life.mjs`, `valley-residents.mjs` |
 
 Las cantidades indicadas en el encargo son objetivos de producción, no elementos ya entregados. No contabilizar variantes de clima o de color como edificios distintos.
+
+En 0.32.2 de desarrollo: cuatro fachadas jugables redibujadas en `village-houses.mjs`, plantas de cuatro estaciones en `botany-art.mjs`, tren y reloj en `atlas-transport.mjs`. Realizados sobre la distribución existente. No equivalen al catálogo completo solicitado.

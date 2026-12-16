@@ -1,3 +1,4 @@
+import {carveCandil,carveMirto} from './atlas-water-layout.mjs';
 // All locations use local coordinates, including saved games.
 export const sites = {
  station: ['Estación y termas', [
@@ -56,14 +57,17 @@ function create(id,[name,places]){
  oval(6,7,9,10,'darkGrass');oval(34,24,12,8,'darkGrass');
  plot(0,14,40,3,'path');plot(19,0,3,30,'path');
  if(id==='lake'){
-  oval(20,15,18,12,'sand');oval(20,15,16,10,'water');oval(20,15,5,4,'grass');
-  plot(24,15,12,2,'bridge');plot(11,23,2,4,'bridge');
-  plot(4,4,32,1,'path');plot(4,26,32,1,'path');
-  plot(4,4,1,23,'path');plot(35,4,1,23,'path');
-  for(let i=0;i<28;i++)prop('reed',5+i,i%2?25:5);
-  for(const [x,y] of [[17,14],[22,13],[22,17],[19,12],[18,17],[23,16],[21,12]])prop('flower',x,y);
-  for(const [x,y] of [[18,14],[22,14],[20,12]])prop('tree',x,y);
-  for(const [x,y] of [[18,18],[21,18],[23,17],[17,16],[17,13]])prop('rock',x,y);
+  carveMirto(tiles);
+  for(const [x,y] of [[5,13],[5,18],[6,20],[9,9],[11,7],[14,6],[17,5],[26,6],[29,7],[32,9],[35,12],[36,18],[35,20],[31,23],[27,25],[22,26],[18,26],[15,25],[13,23],[10,23],[8,22]])prop('reed',x,y);
+  for(const [x,y] of [[16,13],[21,11],[22,13],[22,17],[19,12],[18,17],[23,16],[21,12],[8,8],[11,6],[32,7],[35,24],[29,26]])
+   prop('flower',x,y,{species:'lavender'});
+  for(const [x,y,species] of [[16,14,'cherry'],[23,12,'cherry'],[20,11,'cypress'],[7,10,'cherry'],[29,4,'cypress'],[35,8,'cherry'],[6,22,'cypress'],[34,24,'cherry']])
+   prop(species==='cypress'?'pine':'tree',x,y,{species,fruit:false});
+  for(const [x,y] of [[17,18],[21,18],[23,17],[17,16],[17,13],[9,21],[30,22],[24,7],[8,12]])prop('rock',x,y);
+  objects.push(districtObject('lake','plaque',23,17,'Placa de la isla'));
+  objects.push({id:'mirto-northbank',kind:'fishBank',x:10,y:8,opts:{variant:'bare'}});
+  objects.push({id:'mirto-landing',kind:'fishDock',x:12,y:23,opts:{facing:'left'}});
+
  }
  if(id==='station'){
   plot(4,12,32,7,'stone');plot(9,8,2,6,'path');
@@ -80,11 +84,13 @@ function create(id,[name,places]){
   plot(8,10,23,1,'path');plot(28,10,2,10,'path');
  }
  if(id==='port'){
-  plot(0,10,40,8,'stone');plot(0,18,40,12,'water');
-  for(const x of [4,12,23,32])plot(x,18,3,x===12?10:6,'bridge');
-  plot(0,16,40,2,'stone');plot(19,9,2,8,'path');
-  for(const x of [7,10,17,26,29,35])prop('harbor-cargo',x,17);
-  for(const x of [6,14,26,35])prop('valley-site',x,21,{type:'skiff'});
+  carveCandil(tiles);plot(19,9,2,6,'path');
+  for(const [x,y] of [[7,16],[10,17],[17,16],[26,16],[29,17],[35,16]])prop('harbor-cargo',x,y);
+  for(const [x,y] of [[6,22],[14,22],[26,21],[35,21]])prop('valley-site',x,y,{type:'skiff'});
+  for(const [x,y] of [[5,21],[14,24],[24,22],[33,21]])prop('fishDock',x,y);
+  for(const [x,y] of [[6,12],[15,12],[23,11],[34,12]])prop('village-lamp',x,y);
+  objects.push(districtObject('port','bollard',12,20,'Noray de la lonja'));
+
  }
  if(id==='ruins'){
   oval(20,14,11,7,'stone');oval(20,14,6,4,'grass');
