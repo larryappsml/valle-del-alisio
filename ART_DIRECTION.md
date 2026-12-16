@@ -16,3 +16,4 @@ Referencia cartográfica y cromática: `assets/alisio-valle.png`, 1536 × 1024. 
 - Suelo: adoquín irregular por celdas con juntas (`cobbles()` en `ground-edges.mjs`) y un anillo radial alrededor de la fuente; sustituye a las hiladas rectas en villa y Villa Alta.
 - Desniveles: muros de sillería con albardilla y escaleras con huella, contrahuella, zancas y barandilla de hierro. No hay paredes invisibles: todo lo que bloquea se ve.
 - Atrezo nativo con contacto en el suelo: jardineras, setos, parterres, trepadoras, estatua, tobogán, sombrillas, cajas, abrevadero, puestos de flores y pan. Todo se puede inspeccionar y responde a la noche, la lluvia y el invierno.
+- Casas de región (0.33): puerta de 32 px nativos, igual que una persona; una planta mide unos 45 px. Acabados por comarca: ladrillo en la estación, entramado en el lago y el taller, cal y teja en la aldea, zócalo azul en el puerto, sillar en las ruinas. Su colisión cubre las cinco casillas de fachada.

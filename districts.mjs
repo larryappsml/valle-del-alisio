@@ -42,7 +42,8 @@ export function districtObject(map,type,x,y,label){
  const large=['inn','shopfront','glass','barn','stage','tower','lighthouse','tent','spa','gazebo','arch','mill','cave'].includes(type);
  const id=map+'-'+type+'-'+x+'-'+y;
  return {id,x,y,kind:'valley-site',action:'explore',label,type,opts:{type,id},
-   solid:large,hitbox:large?{x:x-1,y:y-1,w:3,h:2}:undefined};
+   // Las casas de región miden cinco casillas de fachada: el muro entero es sólido, no solo la puerta.
+   solid:large,hitbox:large?(type==='inn'||type==='shopfront'?{x:x-2,y:y-1,w:5,h:2}:{x:x-1,y:y-1,w:3,h:2}):undefined};
 }
 function create(id,[name,places]){
  const tiles=Array.from({length:30},()=>Array(40).fill('grass'));

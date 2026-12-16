@@ -1,4 +1,5 @@
 import {drawAtlasTrain,drawAtlasClock} from './atlas-transport.mjs';
+import {drawRegionHouse} from './village-houses.mjs';
 // One unit of this brush is one native pixel.
 const reuse={forestGate:'umbriaGate',inn:'farmhouse',shopfront:'shop',mill:'mill',barn:'barn',bench:'bench',boat:'harbor-lateen',skiff:'harbor-skiff',barrel:'barrel',lamp:'village-lamp',fountain:'fountain',board:'sign',reedbed:'reed',vine:'bush',statue:'villa-bell',bell:'villa-bell',scarecrow:'scarecrow',well:'well',climb:'rock',fossil:'rock'};
 export function drawSite(g,x,y,o,draw){
@@ -8,6 +9,7 @@ export function drawSite(g,x,y,o,draw){
  const ink='#443746',wood='#99583c',gold='#efab48',red='#b54041',cream='#fff0c2',green='#327664',blue='#4985a4';
  const flag=s.life.switches[id];
  const active=s.life.last===id&&performance.now()<s.life.until;
+ if((k==='inn'||k==='shopfront')&&drawRegionHouse(g,x,y,o))return;
  if(reuse[k]&&!['lamp','scarecrow'].includes(k)){
   draw(g,reuse[k],x+(active?motion*2:0),y,{...o,fixed:k==='mill'||o.fixed,label:k==='inn'?'Casa de campo':o.label});
   if(k!=='vine'&&k!=='fossil')return;

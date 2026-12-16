@@ -15,7 +15,8 @@ export const ARCHITECTURE_NATIVE_BOUNDS=Object.freeze({
  coop:Object.freeze([64,48,32,41]),
  mill:Object.freeze([64,80,32,63]),
  rotor:Object.freeze([64,64,32,32]),
- civic:Object.freeze([144,112,72,104])
+ civic:Object.freeze([144,112,72,104]),
+ region:Object.freeze([108,108,54,98])
 });
 const selected=[
  ['Casa del limonero','lemon'],['Casa de Alba','alba'],['Casa de la Loma','slope'],['Casa del Mirador','lookout'],['Casa del Patio','courtyard'],
@@ -564,3 +565,94 @@ export function drawFarmArchitecture(g,k,x,y,o={},season=o.season){
  if(k==='mill')drawMillRotor(g,x,y,o);
  return true;
 }
+
+// ── Arquitectura de las regiones (0.33) ─────────────────────────────────────
+// Cada casa de región tiene su ficha: muro, tejado, plantas, puerta y un rasgo
+// propio del oficio. Ninguna repite a otra ni a las casas de la villa.
+const REGION_HOUSES={
+ 'Hospedería':{skin:'brick',w:34,h:44,tone:'blush',roof:'cool',style:'hip',door:'blue',shutter:'blue',floors:2,extra:'balcony',sign:'#4b7599'},
+ 'Equipajes':{skin:'brick',w:26,h:30,tone:'blush',roof:'cool',style:'lean',door:'wood',shutter:'blue',floors:1,extra:'trunks',awning:['#4b7599','#fff0c2']},
+ 'Casa del remo':{skin:'timber',w:30,h:30,tone:'sand',roof:'sienna',style:'gable',door:'blue',shutter:'teal',floors:1,extra:'oars'},
+ 'Estación biológica':{skin:'timber',w:30,h:34,tone:'lime',roof:'sienna',style:'hip',door:'green',shutter:'green',floors:1,extra:'lab'},
+ 'Bodega de Olivia':{skin:'ochre',w:32,h:30,tone:'lime',roof:'clay',style:'hip',door:'arch',shutter:'green',floors:1,extra:'barrels'},
+ 'Casa del rancho':{skin:'lime',w:32,h:30,tone:'lime',roof:'clay',style:'gable',door:'wood',shutter:'teal',floors:1,extra:'porch'},
+ 'Cooperativa':{skin:'ochre',w:28,h:30,tone:'sand',roof:'clay',style:'lean',door:'wood',shutter:'green',floors:1,extra:'crates',awning:['#678466','#fff0c2']},
+ 'Casa de comidas':{skin:'blueband',w:30,h:40,tone:'lime',roof:'cool',style:'hip',door:'blue',shutter:'blue',floors:2,extra:'menu',awning:['#b54041','#fff0c2']},
+ 'Casa del buzo':{skin:'blueband',w:24,h:34,tone:'lime',roof:'cool',style:'gable',door:'blue',shutter:'blue',floors:1,extra:'helmet'},
+ 'Lonja':{skin:'stone',w:36,h:28,tone:'sand',roof:'cool',style:'flat',door:'open',shutter:'blue',floors:1,extra:'fish'},
+ 'Herbolario':{skin:'stone',w:26,h:30,tone:'sand',roof:'rose',style:'gable',door:'green',shutter:'green',floors:1,extra:'herbs'},
+ 'Escuela':{skin:'lime',w:34,h:34,tone:'lime',roof:'clay',style:'hip',door:'wood',shutter:'teal',floors:1,extra:'bell'},
+ 'Taller de costura':{skin:'timber',w:26,h:32,tone:'blush',roof:'rose',style:'lean',door:'wood',shutter:'teal',floors:1,extra:'fabric',awning:['#db8e82','#fff0c2']}
+};
+function awning(g,x,y,w,cols){
+ for(let i=0;i<w;i+=4)box(g,cols[(i/4)%2],x+i,y,Math.min(4,w-i),6);
+ box(g,'#593d45',x-1,y-1,w+2,1);
+ for(let i=0;i<w;i+=4)box(g,cols[(i/4)%2],x+i+1,y+6,2,2);
+}
+function regionExtra(g,spec,w,H,s){
+ const k=spec.extra;
+ if(k==='balcony'){box(g,'#593d45',-w+6,-28,2*w-12,2);for(let x=-w+7;x<w-6;x+=3)box(g,'#593d45',x,-27,1,6);box(g,'#593d45',-w+6,-22,2*w-12,1);box(g,spec.sign,-8,-40,16,6);box(g,'#fff0c2',-6,-38,12,2);}
+ else if(k==='trunks'){for(const [x,c] of [[-w+2,'#8a5a3c'],[-w+10,'#4b7599'],[w-12,'#b54041']]){box(g,'#3e2f33',x,-9,9,9);box(g,c,x+1,-8,7,7);box(g,'#d8b45f',x+1,-5,7,1);}}
+ else if(k==='oars'){line(g,WOOD[1],-14,-H+6,14,-H+20,2);line(g,WOOD[1],14,-H+6,-14,-H+20,2);box(g,'#4b7599',-17,-H+3,5,5);box(g,'#4b7599',13,-H+3,5,5);box(g,'#c74722',-w+2,-6,10,4);box(g,'#eb8153',-w+3,-6,8,1);}
+ else if(k==='lab'){box(g,'#5f4b43',w-10,-H-24,2,16);box(g,'#d8b45f',w-14,-H-24,10,2);box(g,'#9bcec2',-w+5,-H+6,18,10);box(g,'#70a6ac',-w+6,-H+7,16,8);for(let x=-w+7;x<-w+21;x+=4)box(g,'#3e5a69',x,-H+7,1,8);}
+ else if(k==='barrels'){for(const x of [-w+2,-w+11,w-11]){box(g,'#5b3b2e',x,-10,9,10);box(g,'#8a5a3c',x+1,-9,7,8);box(g,'#3e2f33',x,-7,9,1);box(g,'#3e2f33',x,-3,9,1);}trellis(g,w-22,-H+2,18,16,s);}
+ else if(k==='porch'){box(g,WOOD[0],-w-2,-24,2*w+4,3);box(g,WOOD[3],-w-2,-24,2*w+4,1);for(const x of [-w,-w+16,w-17,w-1])beam(g,x,-21,2,21);}
+ else if(k==='crates'){for(const [x,c] of [[-w+2,'#e5b649'],[-w+11,'#b54041'],[w-11,'#a6da19']]){box(g,WOOD[0],x,-8,8,8);box(g,WOOD[2],x+1,-7,6,6);for(let i=0;i<3;i++)box(g,c,x+1+i*2,-9,2,2);}}
+ else if(k==='menu'){box(g,'#3e2f33',w-12,-16,10,14);box(g,'#344e3f',w-11,-15,8,10);for(let i=0;i<3;i++)box(g,'#fff0c2',w-10,-13+i*3,6,1);}
+ else if(k==='helmet'){box(g,'#8f7262',-5,-H+2,10,10);box(g,'#c38a3d',-4,-H+3,8,8);box(g,'#9bcec2',-2,-H+5,4,4);box(g,'#3e2f33',-5,-H+11,10,2);}
+ else if(k==='fish'){for(let x=-w+4;x<w-6;x+=11){box(g,WOOD[0],x,-7,9,7);box(g,'#83aac3',x+1,-8,7,3);box(g,'#c8e0c4',x+2,-8,2,1);}}
+ else if(k==='herbs'){for(let x=-w+3;x<w-3;x+=5){box(g,'#5f4b43',x,-H+2,1,3);box(g,(x>>2)%2?'#6b8959':'#9371ab',x-1,-H+5,3,5);}}
+ else if(k==='bell'){box(g,'#a1806f',-7,-H-30,14,14);box(g,'#f2e5c7',-5,-H-28,10,10);poly(g,'#c38a3d',[[-3,-H-24],[0,-H-27],[3,-H-24],[4,-H-19],[-4,-H-19]]);box(g,'#2f3b33',w-14,-22,12,9);box(g,'#e6d6b4',w-13,-21,3,1);}
+ else if(k==='fabric'){for(const [x,c] of [[-w+3,'#db8e82'],[-w+8,'#4b7599'],[-w+13,'#e5b649']]){box(g,'#3e2f33',x,-20,4,14);box(g,c,x+1,-19,2,12);}}
+}
+// Acabado del muro: ladrillo de la estación, entramado del lago, sillar de la costa y las ruinas, zócalo azul del puerto.
+function skin(g,k,w,H,id){
+ if(k==='brick'){
+  box(g,'#9c4f3f',-w+1,-H+1,2*w-2,H-2);
+  for(let y=-H+1,r=0;y<-1;y+=4,r++)for(let x=-w+1-(r%2)*4;x<w-1;x+=8){const xx=Math.max(x,-w+1),ww=Math.min(x+7,w-1)-xx;if(ww>0){box(g,hash(x+id,y)%5?'#b9634a':'#c9775a',xx,y,ww,3);box(g,'#d98c69',xx,y,Math.min(ww,3),1);}}
+ }else if(k==='timber'){
+  for(const x of [-w+1,-w+Math.round(w*.66),w-Math.round(w*.66)-3,w-4])box(g,WOOD[1],x,-H+1,3,H-2);
+  box(g,WOOD[1],-w+1,-H+1,2*w-2,3);box(g,WOOD[1],-w+1,-Math.round(H*.55),2*w-2,3);
+  line(g,WOOD[1],-w+3,-Math.round(H*.55),-w+Math.round(w*.66),-H+4,2);line(g,WOOD[1],w-4,-Math.round(H*.55),w-Math.round(w*.66)-2,-H+4,2);
+ }else if(k==='stone'){
+  box(g,'#8f8478',-w+1,-H+1,2*w-2,H-2);
+  for(let y=-H+1,r=0;y<-1;y+=6,r++)for(let x=-w+1-(r%2)*6;x<w-1;x+=11){const xx=Math.max(x,-w+1),ww=Math.min(x+10,w-1)-xx;if(ww>0){box(g,hash(x,y+id)%4?'#b4a894':'#c7bba3',xx,y,ww,5);box(g,'#d8cdb4',xx,y,ww,1);}}
+ }else if(k==='blueband'){
+  box(g,'#3f6f99',-w+1,-9,2*w-2,8);box(g,'#5d8fb9',-w+1,-9,2*w-2,2);
+  box(g,'#3f6f99',-w+1,-H+1,2*w-2,2);
+ }else if(k==='ochre'){
+  box(g,'#7d6a5a',-w+1,-8,2*w-2,7);for(let x=-w+1;x<w-1;x+=7)box(g,'#a39181',x,-8,6,3);
+ }
+}
+function regionFacade(g,spec,s,id){
+ // Escala de paseo: una planta mide algo más que una persona (32 px) y la puerta la deja pasar.
+ const w=Math.round(spec.w*1.1),H=Math.round(spec.h*1.5);
+ for(let i=0;i<5;i++)box(g,i<3?'#3e5b5148':'#53675937',-w-2+i,-i,w*2+6-i*2);
+ wall(g,-w,-H,2*w,H,spec.tone,id);
+ skin(g,spec.skin,w,H,id);
+ roof(g,-w-5,w+5,-H-(spec.style==='flat'?6:spec.style==='lean'?12:18),-H,spec.roof,spec.style,s);
+ const rows=spec.floors===2?[-H+8,-34]:[-H+12];
+ for(const y of rows)for(const x of [-w+10,w-24])if(!(spec.door==='open'))glass(g,x,y,14,17,spec.shutter,spec.extra==='bell'&&y===rows[0]);
+ if(spec.awning)awning(g,-w+3,-36,2*w-6,spec.awning);
+ if(spec.door==='open'){box(g,'#53526b',-w+4,-32,2*w-8,32);box(g,'#3e3a45',-w+4,-32,2*w-8,3);for(const x of [-w+3,0,w-5])beam(g,x,-32,3,32);}
+ else if(spec.door==='arch'){archFrame(g,-13,-34,26,34,'#f5d9ae');woodDoor(g,22,30,'wood');}
+ else woodDoor(g,19,31,spec.door);
+ regionExtra(g,spec,w,H,s);
+ apron(g,Math.max(16,w-6),1);
+}
+const regionCache=new Map();
+/** Casas, tiendas y talleres de las regiones, por su rótulo. */
+export function drawRegionHouse(g,x,y,o={},season=o.season){
+ const label=Object.keys(REGION_HOUSES).find(l=>o.label===l||o.label?.startsWith(l+' '));
+ if(!label)return false;
+ const sea=typeof season==='number'?Math.max(0,Math.min(3,season|0)):SEASONS[season]??0,key=label+'/'+sea;
+ const bounds=ARCHITECTURE_NATIVE_BOUNDS.region;
+ if(!regionCache.has(key)){
+  // Se dibuja con el doble de unidades: la puerta mide lo mismo que una persona (32 px nativos).
+  const c=bakeNativeStructure(bounds,g=>regionFacade({set fillStyle(v){g.fillStyle=v;},fillRect:(x,y,w,h)=>g.fillRect(x*2,y*2,w*2,h*2)},REGION_HOUSES[label],sea,hash(label.length,label.charCodeAt(2))%97));
+  if(!c)return false;regionCache.set(key,c);
+ }
+ stampNativeStructure(g,regionCache.get(key),bounds,x+16,y+26);
+ return true;
+}
+export const REGION_HOUSE_LABELS=Object.freeze(Object.keys(REGION_HOUSES));
