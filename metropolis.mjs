@@ -1,3 +1,5 @@
+import {groundBeneath,paintPaving} from './ground-edges.mjs';
+
 /** Puerto Albor. Original pixel-built city, isolated from valley paths and collision. */
 const W=40,H=30;
 const P={ink:'#34424a',slate:'#495864',shadow:'#47545565',chalk:'#e8d4a9',sun:'#f6e5bb',sand:'#cfad8c',
@@ -127,9 +129,9 @@ function innerLight(g,mode){
 /** Statically paint the complete chunk. Return false for all other worlds. */
 export function drawCityGround(g,land,mapId,opts={}){
  if(!Object.hasOwn(CITY_MAPS,mapId))return false;
- const exterior=mapId==='puerto-albor';
+ const exterior=mapId==='puerto-albor',natural=exterior?groundBeneath(land):land;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const p=pen(g,x*32,y*32),k=land(x,y),plaza=x>=12&&x<27&&y>=10&&y<22;
+  const p=pen(g,x*32,y*32),k=natural(x,y),plaza=x>=12&&x<27&&y>=10&&y<22;
   if(k==='void'){p('#354453',0,0,16,16);continue;}
   if(k==='stone')stone(p,x,y,plaza||!exterior,mapId);
   else if(k==='water'){
@@ -146,15 +148,25 @@ export function drawCityGround(g,land,mapId,opts={}){
     if(k==='bridge'){p('#b0a48d',0,0,2,16);p('#71645d',0,3,1,12);}
   }else if(k==='path'){
     if(exterior&&y>=27){p('#9d9586',0,0,16,16);p('#c3b4a0',0,3,16,9);p('#837f77',0,5,16,1);p('#6f6b66',0,11,16,1);for(let z=2;z<16;z+=7){p('#765d50',z,4,2,9);p('#a29784',z,4,1,6);}}
-    else{const background=exterior?'#c7af92':mapId==='albor-arcade'?'#755d70':'#c3ab8d';p(background,0,0,16,16);p(exterior?'#d9bd99':'#8c6f7d',0,3,16,1);p(exterior?'#b8a189':'#947184',0,12,16,1);p('#d8b485',4+(x%2)*5,6,4,1);}
+    else if(exterior){
+     p('#c7af92',0,0,16,16);
+     for(let i=0;i<8;i++){
+      const a=Math.floor(hash(x*7+i,y,61)*14),b=Math.floor(hash(x,y*7+i,62)*15);
+      p(i%3?'#d4ba97':'#bca689',a,b,1+i%3,1);
+     }
+    }else{
+     p(mapId==='albor-arcade'?'#755d70':'#c3ab8d',0,0,16,16);
+     p('#8c6f7d',0,3,16,1);p('#947184',0,12,16,1);p('#d8b485',4+(x%2)*5,6,4,1);
+    }
   }else if(k==='grass'){
-    p('#7d9273',0,0,16,16);p('#9ba27b',0,0,16,1);p('#687f6e',0,15,16,1);
+    p('#7d9273',0,0,16,16);
     for(let z=0;z<4;z++){const a=1+Math.floor(hash(x,y,z+4)*12),b=1+Math.floor(hash(x+z,y,z+12)*12);p('#a0aa7e',a,b,2,1);p('#687e6f',a+1,b+1,1,1);}
   }else{
     p(exterior?'#5e6a71':'#6d7376',0,0,16,16);p(exterior?'#898e8b':'#9a8b7b',0,1,16,2);p('#7f8282',0,10,16,1);p('#555b65',0,15,16,1);
   }
  }
  if(exterior){
+   paintPaving(g,land,mapId,opts.season);
    const b=pen(g,0,0);
    for(let x=33*16;x<35*16;x+=5){
      b('#4f6269',x,6*16,1,2);b('#bbad8d',x+1,6*16,2,1);

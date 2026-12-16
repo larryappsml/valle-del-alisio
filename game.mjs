@@ -21,6 +21,7 @@ import {unitVector,approachPoint,cellOf,sweep} from './free-motion.mjs';
 import {settings,binding,options,storage,sound,play} from './desktop.mjs'
 import {arm,commit,accent,fishingLine,duration} from './motion.mjs'
 import {meadow,isWild,trailTile} from './illustration.mjs'
+import {groundBeneath,paintPaving} from './ground-edges.mjs';
 import * as E from './engine.mjs';
 import {schedule,MAPS,LANDMARKS,SPAWN,BRIDGE,farmLanding,getMap,groundAt,canWalk,interactAt,exitAt} from './map.mjs';
 import {OUTDOOR_MAPS,ORIGINS,OVERWORLD_IDS,WORLD_BOUNDS,isOverworld,toWorld,worldCell,worldStep,trailProps,ATLAS_LINKS,landAtWorld} from './world-layout.mjs';
@@ -327,7 +328,9 @@ function work(x,y){
  if(action==='plant'&&!E.itemCount(state,chosen)){toast('Se te han acabado: '+E.ITEMS[chosen].name.toLowerCase()+'. Elige otras o compra más en La Alacena.');return}
  const pose=action==='clear'&&stone?'pickaxe':action==='plantTree'?'plant':action;
  startStroke(pose,x,y,()=>{
+  const wasPaved=t.decor==='path';
   const result=action==='plantTree'?E.plantTree(state,x,y,chosen):E.farmAction(state,x,y,action,chosen)
+  if(result.ok&&wasPaved!==(t.decor==='path'))pavingRevision++;
   if(decor&&!E.itemCount(state,decor)){decor=null;tool='none';clearKitSelection(state);}
   return result
  })
@@ -1193,6 +1196,7 @@ function enemies(now){
  if(!state.hp){E.leaveMine(state);state.location='house';pos(FARMHOUSE_WAKE.x,FARMHOUSE_WAKE.y);state.hp=50;state.energy=Math.max(18,state.energy);fade();toast('Te retiras a la finca. No has perdido tus objetos.',3200);}
 }
 const groundCache=new Map();
+let pavingRevision=0;
 const waterMaps=new Set(['farm','river','beach','orchard-road','pine-pass','umbria']),waterLand=new Map();
 function terrainSampler(map){
  const tag=map+'/'+(map==='river'&&state.bridge);
@@ -1203,22 +1207,26 @@ function terrainSampler(map){
 
 function canvasGround(map){
  const outside=isOverworld(map);
- const k=[map,state.season,state.bridge,map==='mine'?state.mine.floor:map==='house'?[state.minute>=1130||state.minute<390,state.rain,state.houseAnnex].join('-'):map==='farm'?Number(featureOpen(state,'terrace')):map===RELIC_HOUSE_ID?relicProgress(state).stage:0].join('/');
+ const k=[map,state.season,state.bridge,map==='mine'?state.mine.floor:map==='house'?[state.minute>=1130||state.minute<390,state.rain,state.houseAnnex].join('-'):map==='farm'?[Number(featureOpen(state,'terrace')),pavingRevision].join('-'):map===RELIC_HOUSE_ID?relicProgress(state).stage:0].join('/');
  const old=groundCache.get(k);
  if(old){groundCache.delete(k);groundCache.set(k,old);return old;}
  const ground=document.createElement('canvas');ground.width=40*TILE_PIXELS;ground.height=30*TILE_PIXELS;
  const g=ground.getContext('2d',{alpha:false});g.scale(1/ART_UNITS_PER_PIXEL,1/ART_UNITS_PER_PIXEL);g.imageSmoothingEnabled=false;
- const land=waterMaps.has(map)?terrainSampler(map):(x,y)=>landAt(x,y,map);
+ const base=waterMaps.has(map)?terrainSampler(map):(x,y)=>landAt(x,y,map);
+ const land=map==='town'?(x,y)=>base(x,y)==='water'?'stone':base(x,y):map==='farm'?(x,y)=>farmTile(x,y,map)?.decor==='path'?'stone':base(x,y):base;
  if(drawCityGround(g,land,map,{season:state.season,rain:state.rain})){}
  else {
  if(outside){
    const o=ORIGINS[map];
-   meadow(g,waterUnderlay(land,map),E.SEASONS.findIndex(s=>s.id===state.season),{x:o.x*T,y:o.y*T,across:(x,y)=>landAtWorld(o.x+x,o.y+y,state)});
+   const across=(x,y)=>landAtWorld(o.x+x,o.y+y,state);
+   const expanded=(x,y)=>x>=0&&y>=0&&x<40&&y<30?land(x,y):across(x,y);
+   const natural=groundBeneath(waterUnderlay(expanded,map));
+   meadow(g,natural,E.SEASONS.findIndex(s=>s.id===state.season),{x:o.x*T,y:o.y*T,across:natural});
+   paintPaving(g,expanded,map,state.season,{x:o.x*TILE_PIXELS,y:o.y*TILE_PIXELS});
  }
  for(let y=0;y<30;y++)for(let x=0;x<40;x++){
    const id=land(x,y);
-   if(id==='water'&&map==='town'){drawTile(g,'stone',x*T,y*T,{map,season:state.season,seed:x*127+y});continue;}
-   if(outside&&(isWild(id)||id==='water'))continue;
+   if(outside&&(isWild(id)||id==='water'||id==='stone'))continue;
    const bridge=id==='bridge'?{n:land(x,y-1)==='bridge',s:land(x,y+1)==='bridge',w:land(x-1,y)==='bridge',e:land(x+1,y)==='bridge'}:null;
    drawTile(g,id,x*T,y*T,{map,floor:state.mine.floor,season:state.season,seed:x*127+y,bridge});
    decorateTile(g,id,x,y,land,state.season,map);
@@ -1296,7 +1304,7 @@ function render(now,dt,figure=null){
      for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++){
        const t=farmTile(x,y,map);if(!t)continue;
        const wx=x+ox,wy=y+oy,py=wy*T,px=wx*T,raw=land(x,y),effective=effectiveTile(x,y,map);
-       if(effective!==raw){
+       if(effective!==raw&&t.decor!=='path'){
          const soil=t.tilled?{n:farmTile(x,y-1,map)?.tilled,s:farmTile(x,y+1,map)?.tilled,w:farmTile(x-1,y,map)?.tilled,e:farmTile(x+1,y,map)?.tilled}:null;
          drawTile(ctx,effective,px,py,{season:state.season,time:reduced?0:now,seed:x*127+y,soil});
        }
