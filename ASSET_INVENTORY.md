@@ -23,4 +23,4 @@ En 0.32.2 de desarrollo: cuatro fachadas jugables redibujadas en `village-houses
 | Adoquín irregular y anillo de la fuente | Nuevo | `ground-edges.mjs` |
 | Muros y escaleras de sillería de la plaza | Nuevos | `villa-art.mjs` |
 | Jardinera, seto, parterre, trepadora, estatua, tobogán, sombrilla, cajas, abrevadero | Nuevos, inspeccionables | `villa-plaza.mjs` |
-| 13 casas de región (Hospedería, Equipajes, Casa del remo, Estación biológica, Bodega de Olivia, Casa del rancho, Cooperativa, Casa de comidas, Casa del buzo, Lonja, Herbolario, Escuela, Taller de costura) | Nuevas, cada una con muro, tejado y rasgo de oficio propios; sustituyen la granja repetida del atlas antiguo | `village-houses.mjs` (`drawRegionHouse`) |
+| 15 casas de región (Establo de Darío, Astillero, Hospedería, Equipajes, Casa del remo, Estación biológica, Bodega de Olivia, Casa del rancho, Cooperativa, Casa de comidas, Casa del buzo, Lonja, Herbolario, Escuela, Taller de costura) | Nuevas, cada una con muro, tejado y rasgo de oficio propios; sustituyen la granja repetida del atlas antiguo | `village-houses.mjs` (`drawRegionHouse`) |

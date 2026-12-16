@@ -582,6 +582,8 @@ const REGION_HOUSES={
  'Lonja':{skin:'stone',w:36,h:28,tone:'sand',roof:'cool',style:'flat',door:'open',shutter:'blue',floors:1,extra:'fish'},
  'Herbolario':{skin:'stone',w:26,h:30,tone:'sand',roof:'rose',style:'gable',door:'green',shutter:'green',floors:1,extra:'herbs'},
  'Escuela':{skin:'lime',w:34,h:34,tone:'lime',roof:'clay',style:'hip',door:'wood',shutter:'teal',floors:1,extra:'bell'},
+ 'Establo de Darío':{skin:'barnred',w:36,h:34,tone:'sand',roof:'sienna',style:'gable',door:'barn',shutter:'teal',floors:1,extra:'hayloft'},
+ 'Astillero':{skin:'stone',w:38,h:32,tone:'sand',roof:'cool',style:'gable',door:'open',shutter:'blue',floors:1,extra:'hull'},
  'Taller de costura':{skin:'timber',w:26,h:32,tone:'blush',roof:'rose',style:'lean',door:'wood',shutter:'teal',floors:1,extra:'fabric',awning:['#db8e82','#fff0c2']}
 };
 function awning(g,x,y,w,cols){
@@ -602,6 +604,8 @@ function regionExtra(g,spec,w,H,s){
  else if(k==='helmet'){box(g,'#8f7262',-5,-H+2,10,10);box(g,'#c38a3d',-4,-H+3,8,8);box(g,'#9bcec2',-2,-H+5,4,4);box(g,'#3e2f33',-5,-H+11,10,2);}
  else if(k==='fish'){for(let x=-w+4;x<w-6;x+=11){box(g,WOOD[0],x,-7,9,7);box(g,'#83aac3',x+1,-8,7,3);box(g,'#c8e0c4',x+2,-8,2,1);}}
  else if(k==='herbs'){for(let x=-w+3;x<w-3;x+=5){box(g,'#5f4b43',x,-H+2,1,3);box(g,(x>>2)%2?'#6b8959':'#9371ab',x-1,-H+5,3,5);}}
+ else if(k==='hayloft'){box(g,'#3e2f33',-7,-H+3,14,11);box(g,'#e5b649',-6,-H+8,12,6);box(g,'#f5cd5a',-5,-H+8,4,2);box(g,WOOD[1],-9,-H+2,18,2);}
+ else if(k==='hull'){poly(g,'#7a4f36',[[-w+10,-18],[w-10,-18],[w-16,-6],[-w+16,-6]]);box(g,'#b98a61',-w+12,-18,2*w-24,2);box(g,'#c74722',-w+14,-12,2*w-28,2);for(const x of [-w+18,w-20])box(g,WOOD[0],x,-6,2,6);}
  else if(k==='bell'){box(g,'#a1806f',-7,-H-30,14,14);box(g,'#f2e5c7',-5,-H-28,10,10);poly(g,'#c38a3d',[[-3,-H-24],[0,-H-27],[3,-H-24],[4,-H-19],[-4,-H-19]]);box(g,'#2f3b33',w-14,-22,12,9);box(g,'#e6d6b4',w-13,-21,3,1);}
  else if(k==='fabric'){for(const [x,c] of [[-w+3,'#db8e82'],[-w+8,'#4b7599'],[-w+13,'#e5b649']]){box(g,'#3e2f33',x,-20,4,14);box(g,c,x+1,-19,2,12);}}
 }
@@ -620,6 +624,9 @@ function skin(g,k,w,H,id){
  }else if(k==='blueband'){
   box(g,'#3f6f99',-w+1,-9,2*w-2,8);box(g,'#5d8fb9',-w+1,-9,2*w-2,2);
   box(g,'#3f6f99',-w+1,-H+1,2*w-2,2);
+ }else if(k==='barnred'){
+  box(g,'#8f3b30',-w+1,-H+1,2*w-2,H-2);for(let x=-w+2;x<w-1;x+=4){box(g,'#a94a3a',x,-H+1,3,H-2);box(g,'#c25f48',x,-H+1,1,H-2);}
+  box(g,'#f2e5c7',-w+1,-H+1,2*w-2,2);box(g,'#f2e5c7',-w+1,-3,2*w-2,2);
  }else if(k==='ochre'){
   box(g,'#7d6a5a',-w+1,-8,2*w-2,7);for(let x=-w+1;x<w-1;x+=7)box(g,'#a39181',x,-8,6,3);
  }
@@ -635,6 +642,9 @@ function regionFacade(g,spec,s,id){
  for(const y of rows)for(const x of [-w+10,w-24])if(!(spec.door==='open'))glass(g,x,y,14,17,spec.shutter,spec.extra==='bell'&&y===rows[0]);
  if(spec.awning)awning(g,-w+3,-36,2*w-6,spec.awning);
  if(spec.door==='open'){box(g,'#53526b',-w+4,-32,2*w-8,32);box(g,'#3e3a45',-w+4,-32,2*w-8,3);for(const x of [-w+3,0,w-5])beam(g,x,-32,3,32);}
+ else if(spec.door==='barn'){
+  box(g,'#3e2f33',-15,-30,30,30);for(const x of [-14,1]){box(g,WOOD[2],x,-29,13,29);box(g,'#f2e5c7',x,-29,13,2);box(g,'#f2e5c7',x,-2,13,2);line(g,'#f2e5c7',x,-27,x+12,-3,2);line(g,'#f2e5c7',x+12,-27,x,-3,2);}
+ }
  else if(spec.door==='arch'){archFrame(g,-13,-34,26,34,'#f5d9ae');woodDoor(g,22,30,'wood');}
  else woodDoor(g,19,31,spec.door);
  regionExtra(g,spec,w,H,s);
