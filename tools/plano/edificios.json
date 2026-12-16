@@ -1,0 +1,1009 @@
+{
+"_nota": "Edificios y construcciones del plano, en casillas (x,y = esquina superior izquierda del dibujo completo, tejado incluido; w,h = tamaño). Medido sobre assets/alisio-valle.png a 6,4 px por casilla.",
+"lista": [
+{
+"id": "refugio",
+"tipo": "casa",
+"x": 27.3,
+"y": 4.3,
+"w": 8.6,
+"h": 5.5,
+"zona": "ridge"
+},
+{
+"id": "teleferico-alto",
+"tipo": "casa",
+"x": 87.9,
+"y": 10.5,
+"w": 7.8,
+"h": 5.9,
+"zona": "pine-pass"
+},
+{
+"id": "mina",
+"tipo": "bocamina",
+"x": 12.1,
+"y": 24.2,
+"w": 6.7,
+"h": 6.3,
+"zona": "ridge"
+},
+{
+"id": "casa-minero",
+"tipo": "casa",
+"x": 8.2,
+"y": 29.7,
+"w": 7.8,
+"h": 7,
+"zona": "ridge"
+},
+{
+"id": "taller-mina",
+"tipo": "cobertizo",
+"x": 17.2,
+"y": 28.1,
+"w": 10.5,
+"h": 5.9,
+"zona": "ridge"
+},
+{
+"id": "tienda-campana",
+"tipo": "tienda",
+"x": 26.6,
+"y": 31.3,
+"w": 6.2,
+"h": 5,
+"zona": "ridge"
+},
+{
+"id": "embarcadero-alto",
+"tipo": "muelle",
+"x": 68.8,
+"y": 28.9,
+"w": 10.1,
+"h": 4.3,
+"zona": "pine-pass"
+},
+{
+"id": "campanario",
+"tipo": "torre",
+"x": 70.3,
+"y": 41.4,
+"w": 4.7,
+"h": 8.6,
+"zona": "villa-alta"
+},
+{
+"id": "villa-19",
+"tipo": "casa",
+"x": 37.9,
+"y": 43.4,
+"w": 8.6,
+"h": 6.6,
+"zona": "villa-alta"
+},
+{
+"id": "villa-21",
+"tipo": "casa",
+"x": 27,
+"y": 46.5,
+"w": 8.5,
+"h": 8.2,
+"zona": "villa-alta"
+},
+{
+"id": "villa-20",
+"tipo": "casa-grande",
+"x": 53.1,
+"y": 46.1,
+"w": 14.1,
+"h": 7.8,
+"zona": "villa-alta"
+},
+{
+"id": "iglesia",
+"tipo": "casa-grande",
+"x": 73.4,
+"y": 48.8,
+"w": 13.3,
+"h": 7.5,
+"zona": "villa-alta"
+},
+{
+"id": "villa-28",
+"tipo": "casa",
+"x": 20.5,
+"y": 51.6,
+"w": 8,
+"h": 7.8,
+"zona": "villa-alta"
+},
+{
+"id": "villa-26",
+"tipo": "casa",
+"x": 37.5,
+"y": 50.8,
+"w": 8.6,
+"h": 8.6,
+"zona": "villa-alta"
+},
+{
+"id": "villa-29",
+"tipo": "casa",
+"x": 64.8,
+"y": 51.6,
+"w": 6.7,
+"h": 4.7,
+"zona": "villa-alta"
+},
+{
+"id": "biblioteca",
+"tipo": "templo",
+"x": 8.2,
+"y": 51.2,
+"w": 9.8,
+"h": 9.8,
+"zona": "villa-alta"
+},
+{
+"id": "villa-31a",
+"tipo": "casa",
+"x": 55.5,
+"y": 55.9,
+"w": 11.7,
+"h": 12.1,
+"zona": "town"
+},
+{
+"id": "villa-31b",
+"tipo": "casa",
+"x": 66.4,
+"y": 57.4,
+"w": 7.4,
+"h": 10.6,
+"zona": "town"
+},
+{
+"id": "villa-31c",
+"tipo": "casa",
+"x": 73.4,
+"y": 55.9,
+"w": 8.2,
+"h": 12.1,
+"zona": "town"
+},
+{
+"id": "villa-34d",
+"tipo": "casa",
+"x": 24.6,
+"y": 60.9,
+"w": 8.4,
+"h": 9.1,
+"zona": "town"
+},
+{
+"id": "villa-34e",
+"tipo": "casa-grande",
+"x": 31.3,
+"y": 60.5,
+"w": 12.1,
+"h": 9.5,
+"zona": "town"
+},
+{
+"id": "villa-34f",
+"tipo": "casa",
+"x": 42.2,
+"y": 60.5,
+"w": 7.4,
+"h": 9.5,
+"zona": "town"
+},
+{
+"id": "casona",
+"tipo": "casa-grande",
+"x": 7.4,
+"y": 63.7,
+"w": 13.3,
+"h": 14.3,
+"zona": "town"
+},
+{
+"id": "villa-39",
+"tipo": "casa",
+"x": 84.8,
+"y": 60.9,
+"w": 9.7,
+"h": 9.4,
+"zona": "town"
+},
+{
+"id": "puestos-norte",
+"tipo": "puestos",
+"x": 27.7,
+"y": 68,
+"w": 12.9,
+"h": 7,
+"zona": "town"
+},
+{
+"id": "fuente",
+"tipo": "fuente",
+"x": 55.5,
+"y": 69.1,
+"w": 10.1,
+"h": 7.1,
+"zona": "town"
+},
+{
+"id": "villa-51",
+"tipo": "casa",
+"x": 75.4,
+"y": 69.5,
+"w": 10.1,
+"h": 7.8,
+"zona": "town"
+},
+{
+"id": "horno",
+"tipo": "casa-piedra",
+"x": 85.9,
+"y": 71.1,
+"w": 12.1,
+"h": 10.9,
+"zona": "town"
+},
+{
+"id": "estacion",
+"tipo": "estacion",
+"x": 104.7,
+"y": 15.2,
+"w": 27.8,
+"h": 9.8,
+"zona": "station"
+},
+{
+"id": "quiosco-estacion",
+"tipo": "caseta",
+"x": 136.8,
+"y": 21.1,
+"w": 3.9,
+"h": 4.7,
+"zona": "station"
+},
+{
+"id": "tren",
+"tipo": "tren",
+"x": 121.2,
+"y": 25.8,
+"w": 19.1,
+"h": 3.9,
+"zona": "station"
+},
+{
+"id": "balneario",
+"tipo": "casa-grande",
+"x": 138.6,
+"y": 5.1,
+"w": 10.3,
+"h": 7.4,
+"zona": "station"
+},
+{
+"id": "termas",
+"tipo": "termas",
+"x": 145.8,
+"y": 9.4,
+"w": 10.9,
+"h": 6.6,
+"zona": "station"
+},
+{
+"id": "casa-granja",
+"tipo": "casa-grande",
+"x": 190.3,
+"y": 8.6,
+"w": 12.5,
+"h": 10.5,
+"zona": "farm"
+},
+{
+"id": "pergola-granja",
+"tipo": "pergola",
+"x": 185.2,
+"y": 10.9,
+"w": 4.7,
+"h": 5.9,
+"zona": "farm"
+},
+{
+"id": "invernadero",
+"tipo": "invernadero",
+"x": 206.3,
+"y": 11.7,
+"w": 8.6,
+"h": 7.1,
+"zona": "farm"
+},
+{
+"id": "granero",
+"tipo": "granero",
+"x": 218.8,
+"y": 16.8,
+"w": 9.8,
+"h": 9.4,
+"zona": "farm"
+},
+{
+"id": "silo",
+"tipo": "silo",
+"x": 228.2,
+"y": 16,
+"w": 3.9,
+"h": 8.6,
+"zona": "farm"
+},
+{
+"id": "gallinero",
+"tipo": "caseta",
+"x": 211.8,
+"y": 22.7,
+"w": 5.5,
+"h": 5,
+"zona": "farm"
+},
+{
+"id": "molino",
+"tipo": "molino",
+"x": 216.1,
+"y": 44.1,
+"w": 9,
+"h": 11.4,
+"zona": "ranch"
+},
+{
+"id": "aldea-25",
+"tipo": "casa",
+"x": 177.8,
+"y": 49.2,
+"w": 6.7,
+"h": 5.5,
+"zona": "orchard-road"
+},
+{
+"id": "aldea-30",
+"tipo": "casa",
+"x": 169.2,
+"y": 52,
+"w": 6.7,
+"h": 6.2,
+"zona": "orchard-road"
+},
+{
+"id": "aldea-27",
+"tipo": "casa",
+"x": 191.1,
+"y": 51.2,
+"w": 6.6,
+"h": 5.1,
+"zona": "orchard-road"
+},
+{
+"id": "aldea-32",
+"tipo": "casa",
+"x": 182.1,
+"y": 55.5,
+"w": 5.9,
+"h": 5.8,
+"zona": "orchard-road"
+},
+{
+"id": "aldea-34",
+"tipo": "casa",
+"x": 164.9,
+"y": 57.4,
+"w": 6.7,
+"h": 5.5,
+"zona": "orchard-road"
+},
+{
+"id": "aldea-38",
+"tipo": "casa",
+"x": 173.9,
+"y": 60.5,
+"w": 6.6,
+"h": 5.1,
+"zona": "orchard-road"
+},
+{
+"id": "aldea-39",
+"tipo": "casa",
+"x": 184.1,
+"y": 62.1,
+"w": 5.8,
+"h": 5.1,
+"zona": "orchard-road"
+},
+{
+"id": "aldea-35",
+"tipo": "casa",
+"x": 193.4,
+"y": 57,
+"w": 7.5,
+"h": 6.3,
+"zona": "orchard-road"
+},
+{
+"id": "rancho",
+"tipo": "casa-grande",
+"x": 197.3,
+"y": 61.3,
+"w": 18.8,
+"h": 9,
+"zona": "ranch"
+},
+{
+"id": "cobertizo-rancho",
+"tipo": "caseta",
+"x": 216.5,
+"y": 65.2,
+"w": 5.8,
+"h": 4.7,
+"zona": "ranch"
+},
+{
+"id": "templete",
+"tipo": "templete",
+"x": 124.7,
+"y": 55.9,
+"w": 6.2,
+"h": 6.6,
+"zona": "lake"
+},
+{
+"id": "puente-lago",
+"tipo": "puente",
+"x": 138.4,
+"y": 67.6,
+"w": 10.9,
+"h": 3.9,
+"zona": "lake"
+},
+{
+"id": "villa-57",
+"tipo": "casa-grande",
+"x": 37.5,
+"y": 74.6,
+"w": 11.7,
+"h": 12.8,
+"zona": "town"
+},
+{
+"id": "puestos-sur",
+"tipo": "puestos",
+"x": 54.7,
+"y": 78.9,
+"w": 20.3,
+"h": 6.6,
+"zona": "town"
+},
+{
+"id": "tienda-60",
+"tipo": "casa",
+"x": 77.7,
+"y": 77.3,
+"w": 7.5,
+"h": 6,
+"zona": "town"
+},
+{
+"id": "casa-mirador",
+"tipo": "casa-grande",
+"x": 11.7,
+"y": 81.2,
+"w": 16,
+"h": 10.5,
+"zona": "town"
+},
+{
+"id": "columpios",
+"tipo": "columpio",
+"x": 14,
+"y": 93.3,
+"w": 7.1,
+"h": 3.9,
+"zona": "town"
+},
+{
+"id": "tobogan",
+"tipo": "tobogan",
+"x": 25,
+"y": 93.3,
+"w": 4.7,
+"h": 3.5,
+"zona": "town"
+},
+{
+"id": "jardin-estatua",
+"tipo": "jardin",
+"x": 39,
+"y": 90.9,
+"w": 24.3,
+"h": 9.4,
+"zona": "town"
+},
+{
+"id": "estatua",
+"tipo": "estatua",
+"x": 50,
+"y": 90.2,
+"w": 3.9,
+"h": 6.2,
+"zona": "town"
+},
+{
+"id": "pergola-plaza",
+"tipo": "pergola",
+"x": 70.3,
+"y": 86.3,
+"w": 10.2,
+"h": 5.4,
+"zona": "town"
+},
+{
+"id": "puerto-85",
+"tipo": "casa",
+"x": 17.2,
+"y": 109.3,
+"w": 6.2,
+"h": 5.5,
+"zona": "port"
+},
+{
+"id": "puerto-84",
+"tipo": "casa-doble",
+"x": 23.4,
+"y": 109.7,
+"w": 12.1,
+"h": 9.3,
+"zona": "port"
+},
+{
+"id": "puerto-83",
+"tipo": "casa",
+"x": 35.9,
+"y": 108.9,
+"w": 5.5,
+"h": 10.1,
+"zona": "port"
+},
+{
+"id": "puerto-81",
+"tipo": "casa",
+"x": 45.7,
+"y": 108.9,
+"w": 7.4,
+"h": 9,
+"zona": "port"
+},
+{
+"id": "puerto-78",
+"tipo": "casa",
+"x": 53.9,
+"y": 108.1,
+"w": 6.6,
+"h": 9.8,
+"zona": "port"
+},
+{
+"id": "puerto-79",
+"tipo": "casa-grande",
+"x": 61.3,
+"y": 108.5,
+"w": 12.9,
+"h": 10.5,
+"zona": "port"
+},
+{
+"id": "puerto-86",
+"tipo": "casa",
+"x": 12.9,
+"y": 114.4,
+"w": 5.9,
+"h": 5.8,
+"zona": "port"
+},
+{
+"id": "puerto-90",
+"tipo": "casa",
+"x": 19.9,
+"y": 117.9,
+"w": 4.3,
+"h": 4.7,
+"zona": "port"
+},
+{
+"id": "astillero",
+"tipo": "astillero",
+"x": 74.2,
+"y": 112.8,
+"w": 14.5,
+"h": 10.6,
+"zona": "port"
+},
+{
+"id": "lonja",
+"tipo": "lonja",
+"x": 47.3,
+"y": 118.3,
+"w": 12.1,
+"h": 8.2,
+"zona": "port"
+},
+{
+"id": "muelle-oeste",
+"tipo": "muelle",
+"x": 21.1,
+"y": 123.75,
+"w": 22.7,
+"h": 4.7,
+"zona": "port"
+},
+{
+"id": "muelle-sur",
+"tipo": "muelle",
+"x": 33.6,
+"y": 127.7,
+"w": 29.7,
+"h": 8.2,
+"zona": "port"
+},
+{
+"id": "velero",
+"tipo": "barco-vela",
+"x": 46.9,
+"y": 127.7,
+"w": 9,
+"h": 11.7,
+"zona": "port"
+},
+{
+"id": "faro",
+"tipo": "faro",
+"x": 10.2,
+"y": 125.3,
+"w": 5.4,
+"h": 14.1,
+"zona": "port"
+},
+{
+"id": "casa-farero",
+"tipo": "casa",
+"x": 15.2,
+"y": 133.5,
+"w": 6.3,
+"h": 6.3,
+"zona": "port"
+},
+{
+"id": "glorieta-humedal",
+"tipo": "templete",
+"x": 93,
+"y": 109.3,
+"w": 5.4,
+"h": 6.2,
+"zona": "river"
+},
+{
+"id": "pasarela-humedal",
+"tipo": "pasarela",
+"x": 102.7,
+"y": 110,
+"w": 17.3,
+"h": 8.3,
+"zona": "river"
+},
+{
+"id": "puente-piedra-norte",
+"tipo": "puente-piedra",
+"x": 106.25,
+"y": 98,
+"w": 10.9,
+"h": 6.2,
+"zona": "river"
+},
+{
+"id": "sombrilla-1",
+"tipo": "sombrilla",
+"x": 77,
+"y": 127.3,
+"w": 4.3,
+"h": 5,
+"zona": "beach"
+},
+{
+"id": "sombrilla-2",
+"tipo": "sombrilla",
+"x": 80.9,
+"y": 130.4,
+"w": 4.3,
+"h": 4.3,
+"zona": "beach"
+},
+{
+"id": "tronco-playa",
+"tipo": "tronco",
+"x": 84.4,
+"y": 133.9,
+"w": 5.4,
+"h": 2.7,
+"zona": "beach"
+},
+{
+"id": "embarcadero-lago",
+"tipo": "casa-grande",
+"x": 112.5,
+"y": 76.6,
+"w": 14.1,
+"h": 10.9,
+"zona": "lake"
+},
+{
+"id": "muelle-lago",
+"tipo": "muelle",
+"x": 109.4,
+"y": 87.5,
+"w": 9.4,
+"h": 6.2,
+"zona": "lake"
+},
+{
+"id": "barcas-lago",
+"tipo": "barcas",
+"x": 118.75,
+"y": 87.5,
+"w": 12.5,
+"h": 6.2,
+"zona": "lake"
+},
+{
+"id": "caseta-huertos",
+"tipo": "caseta",
+"x": 164.1,
+"y": 81.6,
+"w": 5.9,
+"h": 5,
+"zona": "orchard-road"
+},
+{
+"id": "torre",
+"tipo": "torre",
+"x": 207.9,
+"y": 90.9,
+"w": 5.9,
+"h": 11.8,
+"zona": "umbria"
+},
+{
+"id": "ruinas",
+"tipo": "ruinas",
+"x": 162.6,
+"y": 105.8,
+"w": 24.6,
+"h": 17.2,
+"zona": "ruins"
+},
+{
+"id": "cueva",
+"tipo": "cueva",
+"x": 218,
+"y": 112,
+"w": 15.3,
+"h": 10.2,
+"zona": "umbria"
+},
+{
+"id": "casa-bosque",
+"tipo": "casa",
+"x": 138.4,
+"y": 120.6,
+"w": 11.7,
+"h": 7.8,
+"zona": "ruins"
+},
+{
+"id": "menhires",
+"tipo": "menhires",
+"x": 176.25,
+"y": 126.1,
+"w": 17.6,
+"h": 9.8,
+"zona": "ruins"
+},
+{
+"id": "setas",
+"tipo": "setas",
+"x": 207.9,
+"y": 131.2,
+"w": 10.5,
+"h": 5.8,
+"zona": "umbria"
+},
+{
+"id": "casa-claro",
+"tipo": "casa",
+"x": 149.7,
+"y": 136.6,
+"w": 10.9,
+"h": 9,
+"zona": "festival"
+},
+{
+"id": "campamento",
+"tipo": "tienda",
+"x": 143.4,
+"y": 148.4,
+"w": 9,
+"h": 6.2,
+"zona": "festival"
+},
+{
+"id": "escenario-feria",
+"tipo": "escenario",
+"x": 194.6,
+"y": 143.3,
+"w": 9.8,
+"h": 7,
+"zona": "festival"
+},
+{
+"id": "banderines",
+"tipo": "banderines",
+"x": 181.7,
+"y": 141.7,
+"w": 27.3,
+"h": 7.3,
+"zona": "festival"
+},
+{
+"id": "puente-piedra-sur",
+"tipo": "puente-piedra",
+"x": 112.5,
+"y": 123.75,
+"w": 13.75,
+"h": 6.25,
+"zona": "river"
+},
+{
+"id": "cascada-mar",
+"tipo": "cascada",
+"x": 115.6,
+"y": 151,
+"w": 3.9,
+"h": 9,
+"zona": "river"
+},
+{
+"id": "teleferico",
+"tipo": "teleferico",
+"x": 60.9,
+"y": 9,
+"w": 27.3,
+"h": 15.6,
+"zona": "pine-pass"
+},
+{
+"id": "cascada",
+"tipo": "cascada",
+"x": 44.5,
+"y": 10.9,
+"w": 4.7,
+"h": 17.2,
+"zona": "pine-pass"
+}
+],
+"escaleras": [
+[
+40.6,
+103.4,
+4.7,
+11.8
+],
+[
+34.4,
+88.6,
+4.3,
+10.2
+],
+[
+62.5,
+88.6,
+3.9,
+9
+],
+[
+81.6,
+88.6,
+4.3,
+7.8
+],
+[
+93,
+126,
+4.7,
+15
+],
+[
+99.2,
+144.8,
+3.9,
+3.9
+],
+[
+18,
+140,
+4.7,
+5.5
+],
+[
+211.7,
+102.7,
+3.9,
+8.6
+],
+[
+194.5,
+116.4,
+2.7,
+3.9
+],
+[
+167.6,
+120.3,
+3.5,
+3.1
+],
+[
+164.4,
+92.2,
+3.1,
+3.1
+],
+[
+201.6,
+145.3,
+2.7,
+3.5
+],
+[
+160.6,
+150.3,
+3.1,
+3.1
+],
+[
+34,
+10.9,
+3.5,
+6.2
+],
+[
+37.5,
+30.5,
+3.5,
+4.7
+],
+[
+71.9,
+38.3,
+3.1,
+5.5
+],
+[
+85.9,
+32.8,
+3.5,
+5.5
+]
+]
+}
