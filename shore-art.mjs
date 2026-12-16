@@ -121,15 +121,19 @@ const canvasFor=g=>{
 function painter(f,p,g){
  const scene=canvasFor(g),c=scene?.getContext('2d');
  if(!c)return null;
- const img=c.createImageData(W,H),pix=img.data,toned=ramps(p);
+ // The world backbuffer is already native 16 px. Paint only the texels
+ // that can be shown, then composite original detail on that same grid.
+ scene.width=U;scene.height=V;
+ const img=c.createImageData(U,V),pix=img.data,toned=ramps(p);
  const sea=f.map==='beach',river=f.map==='river';
- for(let y=0;y<H;y++){
-  const row=f.ids[y>>5];
-  for(let x=0;x<W;x++){
-   const id=row[x>>5];
+ for(let v=0;v<V;v++){
+  const y=v*S+1,row=f.ids[v>>4];
+  for(let u=0;u<U;u++){
+   const x=u*S+1,id=row[u>>4];
    if(id==='bridge')continue;
-   const i=(y*W+x)*4,d=sample(f,x+.5,y+.5),n=seeds(x,y,41);
+   const i=(v*U+u)*4,d=sample(f,x+.5,y+.5);
    if(d<0)continue;
+   const n=seeds(x,y,41);
    // Depth + aligned bending bands. Very low-strength specks, no repeated
    // stamp or square. More space between bands out in the open sea.
    const bank=(1-s(7,sea?151:river?44:57,d));
@@ -158,7 +162,7 @@ function painter(f,p,g){
   }
  }
  c.putImageData(img,0,0);
- if(!sea&&!river)pondDetails(c,f,p);
+ if(!sea&&!river){c.scale(1/S,1/S);pondDetails(c,f,p);}
  return scene;
 }
 function pondDetails(g,f,p){
@@ -221,7 +225,7 @@ export function paintWater(g,land,season,mapId){
   f.canvases.set(key,layer);
   while(f.canvases.size>2)f.canvases.delete(f.canvases.keys().next().value);
  }
- g.drawImage(layer,0,0);
+ g.drawImage(layer,0,0,W,H);
 }
 /** Animate whole-world strokes; tile bounds are used only for cheap frustum culling. */
 export function animateWater(g,land,season,mapId,now,bounds={},weather={}){

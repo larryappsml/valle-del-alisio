@@ -105,6 +105,21 @@ export function worldStep(wx,wy,dx,dy,state){
  const a=worldCell(wx,wy,state,true);
  return b?.walkable&&a&&villaCanStep(a,b)?b:null;
 }
+// Foreground and ground only need nearby rows, not objects across the entire atlas.
+const stride=WORLD_BOUNDS.width;
+const trailRows=Array.from({length:WORLD_BOUNDS.height},()=>[]);
+const trails=[];
+const idx=(x,y)=>(y-WORLD_BOUNDS.minY)*stride+x-WORLD_BOUNDS.minX;
+for(const o of TRAIL_SCENERY)trailRows[o.y-WORLD_BOUNDS.minY].push(o);
+for(let y=WORLD_BOUNDS.minY;y<WORLD_BOUNDS.maxY;y++)for(let x=WORLD_BOUNDS.minX;x<WORLD_BOUNDS.maxX;x++){
+ const k=key(x,y);if(grid.has(k))continue;
+ const d=corridors.get(k)?.d??Infinity;
+ trails[idx(x,y)]=fillerSea(x,y)?'water':d<1.1?'path':d<2.8?'grass':'darkGrass';
+}
+export const trailGroundAt=(x,y)=>inside(x,y)?trails[idx(x,y)]:undefined;
 export function trailProps(left,top,right,bottom){
- return TRAIL_SCENERY.filter(o=>o.x>=left&&o.y>=top&&o.x<right&&o.y<bottom);
+ const nearby=[];
+ for(let y=Math.max(top,WORLD_BOUNDS.minY);y<=Math.min(bottom,WORLD_BOUNDS.maxY-1);y++)
+  for(const o of trailRows[y-WORLD_BOUNDS.minY])if(o.x>=left&&o.x<=right)nearby.push(o);
+ return nearby;
 }

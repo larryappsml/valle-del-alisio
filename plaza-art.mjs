@@ -44,41 +44,42 @@ function basin(p,x,y,rx,ry){
 }
 function fountain(p,winter=false){
  const {b,el,ln}=p;
- shade(p,17,35,39,5);
- el(C.cool,16,30,40,9);el(C.stone,16,29,39,9);el(C.shade,16,27,39,9);
- basin(p,16,23,39,14);
+ shade(p,17,35,54,8);
+ el(C.cool,16,30,55,11);el(C.stone,16,29,54,11);el(C.shade,16,27,53,11);
+ basin(p,16,21,53,19);
+ for(const x of [-27,-15,-2,15,32,45,58]){b(C.stone,x,33+Math.round(5*Math.cos((x-15)/24)),2,3);b(C.plaster,x+2,35+Math.round(5*Math.cos((x-15)/24)),4);}
  // Ivory ceramic seams and the cold side of the glazed trough.
  for(const [u,v] of [[-16,35],[-9,37],[0,38],[10,39],[22,40],[33,38],[44,36]]){
   b(C.stone,u,v,3);b(C.plaster,u,v+1,4);
  }
  el(C.aqua[1],16,22,10,5);el(C.plaster,16,20,8,4);
- el(C.cream,16,19,7,3);b(C.shade,11,-8,10,27);
- b(C.stone,18,-7,4,26);b(C.cream,11,-8,5,26);b(C.light,11,-7,2,24);
+ el(C.cream,16,19,7,3);b(C.shade,10,-16,12,35);
+ b(C.stone,18,-15,4,34);b(C.cream,10,-16,5,34);b(C.light,10,-15,2,32);
  b(C.plaster,12,12,7);b(C.stone,13,16,6);
- basin(p,16,-7,16,6);
- el(C.plaster,16,-13,4,3);
- b(C.clay[1],13,-26,7,11);b(C.clay[3],14,-25,4,9);
- el(C.clay[0],16,-25,4,3);el(C.clay[3],16,-26,3,2);b(C.clay[4],15,-28,3);
- b(C.aqua[3],12,-22,2,2);b(C.aqua[1],18,-21,2,2);
- for(const [x,y,flip] of [[-17,25,1],[49,22,-1]]){
+ basin(p,16,-16,19,8);
+ el(C.plaster,16,-23,4,3);
+ b(C.clay[1],13,-36,7,11);b(C.clay[3],14,-35,4,9);
+ el(C.clay[0],16,-35,4,3);el(C.clay[3],16,-36,3,2);b(C.clay[4],15,-38,3);
+ b(C.aqua[3],12,-32,2,2);b(C.aqua[1],18,-31,2,2);
+ for(const [x,y,flip] of [[-29,25,1],[62,22,-1]]){
   b('#6f8b65',x,y,4,2);ln('#8b945d',x+2,y,x+2+flip,y-5);
   ln('#709362',x+1,y,x+1-flip,y-7);b('#bb8e70',x+1-flip,y-7,2);
  }
- if(winter){b('#d5e0d4',-22,22,8);b('#e2e8d4',44,25,6);b('#c6d5c9',4,-9,4);}
+ if(winter){b('#d5e0d4',-22,22,8);b('#e2e8d4',44,25,6);b('#c6d5c9',4,-19,4);}
 }
 function droplets(p,phase){
  const {b,ln}=p;
- ln(C.aqua[4],10,-16,4,-4);ln(C.aqua[5],9,-14,5,-6);
- ln(C.aqua[3],21,-15,28,-6);
+ ln(C.aqua[4],10,-26,4,-15);ln(C.aqua[5],9,-24,5,-16);
+ ln(C.aqua[3],21,-25,28,-17);
  for(let j=0;j<5;j++){
-   const k=(phase+j*3)%17,v=-1+k*1.6;
+   const k=(phase+j*3)%17,v=-11+k*2.15;
    const shift=(j%3)-1;
-   b(j%2?C.aqua[4]:C.aqua[5],-1+shift,v,1,1+k%2);b(C.aqua[4],33-shift,v+1,1,2);
+   b(j%2?C.aqua[4]:C.aqua[5],-4+shift,v,1,1+k%2);b(C.aqua[4],36-shift,v+1,1,2);
  }
  for(let j=0;j<4;j++){
    const w=2+(phase+j*3)%8, y=18+(j%2)*7;
-   b(j%2?C.aqua[4]:C.aqua[2],-12+j*14-w/2,y,w);
-   b(C.aqua[4],-9+j*14,y+3,2);
+   b(j%2?C.aqua[4]:C.aqua[2],-18+j*20-w/2,y,w);
+   b(C.aqua[4],-15+j*20,y+3,2);
  }
 }
 function board(p){
@@ -105,15 +106,18 @@ function plate(p,x,y){
 }
 function bench(p,winter){
  const {b,ln}=p;
- shade(p,16,26,12,3);
- for(const x of [6,25]){
-  b(C.cool,x,16,2,10);b(C.anvil,x,17,1,6);
-  ln(C.cool,x,23,x-3,26);ln(C.cool,x,23,x+3,26);
+ shade(p,16,27,24,4);
+ for(const x of [-1,32]){
+  b(C.cool,x,5,3,21);b(C.anvil,x+1,8,1,13);
+  ln(C.cool,x,23,x-4,28);ln(C.cool,x,23,x+4,28);
+  b(C.cool,x-1,13,8,2);b(C.aqua[4],x+1,13,5);
  }
- b(C.darkWood,4,13,24,4);b(C.lightWood,5,12,22,3);b(C.sawn,6,12,19);
- b(C.darkWood,3,19,26,3);b(C.wood,4,17,24,3);b(C.sawn,4,17,24);
- for(const x of [6,25]){b(C.cool,x,16);b(C.aqua[4],x,15);}
- if(winter){b('#bdcebd',5,17,11);b('#dde3cd',5,16,6);}
+ for(const y of [4,10]){
+  b(C.darkWood,-6,y,44,5);b(C.lightWood,-5,y,42,3);b(C.sawn,-4,y,40);
+ }
+ b(C.darkWood,-8,17,48,7);b(C.wood,-7,16,46,5);b(C.sawn,-7,16,45);
+ for(const x of [-1,33]){b(C.cool,x,6);b(C.cool,x,12);b(C.cool,x,18);}
+ if(winter){b('#bdcebd',-4,16,19);b('#dde3cd',-3,15,9);}
 }
 function stall(p){
  const {b,ln}=p;
@@ -138,20 +142,20 @@ function stall(p){
 }
 function table(p,work){
  const {b,ln}=p;
- shade(p,16,26,15,4);legs(p,-2,12,36,15,work===false);
- b(C.darkWood,-2,7,36,10);b(C.lightWood,-1,7,34,8);
- b(C.sawn,0,7,32,3);b(C.wood,0,11,33);b(C.sawn,0,12,30);b(C.wood,-1,15,35);
- b(C.umber,0,14,33);
+ shade(p,16,27,23,5);legs(p,-7,4,47,24,work===false);
+ b(C.darkWood,-8,-3,49,12);b(C.lightWood,-7,-3,47,10);
+ b(C.sawn,-6,-3,45,3);b(C.wood,-6,1,46);b(C.sawn,-6,2,43);b(C.wood,-7,7,48);
+ b(C.umber,-6,6,46);
  if(work){
-  b(C.darkWood,1,16,25,5);b(C.wood,2,17,23,4);b(C.lightWood,3,17,21);
-  b(C.anvil,22,6,9,7);b(C.cool,21,7,11,5);b(C.base,22,11,8,4);b(C.aqua[4],22,7,8);
-  ln(C.darkWood,6,12,10,7);ln(C.cream,6,11,10,6);b(C.anvil,7,6,6,3);b(C.aqua[3],7,6,4);
-  b(C.shade,14,9,5,4);b(C.plaster,14,9,4,3);b(C.light,14,9,3);
+  b(C.darkWood,1,8,30,5);b(C.wood,2,9,28,4);b(C.lightWood,3,9,26);
+  b(C.anvil,26,-4,9,7);b(C.cool,25,-3,11,5);b(C.base,26,1,8,4);b(C.aqua[4],26,-3,8);
+  ln(C.darkWood,2,2,6,-3);ln(C.cream,2,1,6,-4);b(C.anvil,3,-4,6,3);b(C.aqua[3],3,-4,4);
+  b(C.shade,14,-1,5,4);b(C.plaster,14,-1,4,3);b(C.light,14,-1,3);
  } else {
-  b(C.aqua[1],13,6,4,9);b(C.aqua[3],13,6,2,7);
-  plate(p,7,10);plate(p,24,10);
-  b(C.clay[1],15,3,4,6);b(C.clay[3],15,4,2,4);
-  b('#7f975d',16,0,1,4);b('#d39ca0',15,-1,3,2);
+  b(C.aqua[1],13,-3,4,9);b(C.aqua[3],13,-3,2,7);
+  plate(p,3,0);plate(p,29,0);
+  b(C.clay[1],15,-6,4,6);b(C.clay[3],15,-5,2,4);
+  b('#7f975d',16,-9,1,4);b('#d39ca0',15,-10,3,2);
  }
 }
 function bed(p){
@@ -185,8 +189,8 @@ function mode(k,x,y,o){
 }
 const bm=new Map();
 function makeCanvas(){
- if(typeof OffscreenCanvas!=='undefined')return new OffscreenCanvas(104,88);
- if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=104;c.height=88;return c;}
+ if(typeof OffscreenCanvas!=='undefined')return new OffscreenCanvas(144,112);
+ if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=144;c.height=112;return c;}
  return null;
 }
 function draw(p,m,season){
@@ -206,10 +210,10 @@ export function drawPlazaObject(g,k,x,y,o={},season=0){
  const key=m+'_'+(season===3?1:0),seed=m.charCodeAt(0)*1337;
  const px=Math.round(x),py=Math.round(y);
  if(!bm.has(key)){
-  const cv=makeCanvas();if(cv){const cg=cv.getContext('2d');if(cg){cg.translate(38,39);draw(pen(cg,seed),m,season);bm.set(key,cv);}}
+  const cv=makeCanvas();if(cv){const cg=cv.getContext('2d');if(cg){cg.translate(58,52);draw(pen(cg,seed),m,season);bm.set(key,cv);}}
  }
  const image=bm.get(key);
- if(image&&typeof g.drawImage==='function')g.drawImage(image,px-38,py-39);
+ if(image&&typeof g.drawImage==='function')g.drawImage(image,px-58,py-52);
  else{g.save();g.translate(px,py);draw(pen(g,seed),m,season);g.restore();}
  if(m==='fountain'){
    g.save();g.translate(px,py);droplets(pen(g,1),Math.floor((o.time||0)/95)%17);g.restore();

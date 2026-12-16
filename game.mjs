@@ -5,7 +5,7 @@ import {loadPersonalQuests,personalQuest,listPersonalQuests,acceptPersonalQuest,
 import {ALBOR_GOODS,LIGHTS,registerAlborItems,loadAlbor,trainPass,buyTrainPass,openAlborGallery,claimAlborPostcard,marketPurchased,buyAlborGoods,arcadeStatus,arcadeSequence,finishArcadeRound,installAlborResidents} from './albor-progress.mjs';
 import {installRouteResidents} from './valley-residents.mjs';
 import {RELIC_HOUSE_ID,RELIC_HOUSE_NAME,createRelicHouse,installRelics,loadRelics,relicSites,relicProgress,relicIsCollected,collectRelic,depositRelic,claimRelicTier,drawRelicGlyph,drawRelicHouseInterior,drawRelicHouseObject} from './relic-house.mjs';
-import {FARM_FEATURES,FARM_CAVE,featureOpen,caveYield,harvestCave,unlockFarmFeature,isTerraceTile,drawFarmExpansionObject,drawFarmTerrace,drawFarmCave} from './farm-expansion.mjs';
+import {FARM_FEATURES,FARM_CAVE,featureOpen,caveYield,harvestCave,unlockFarmFeature,isTerraceTile,drawFarmExpansionObject,drawFarmCave} from './farm-expansion.mjs';
 import {installRidge,drawRidgeDetail} from './ridge-expansion.mjs';
 import {installCoast,drawCoastDetail,coastTide,poolStatus} from './coast-expansion.mjs';
 import {NORA_ROOM,WORK_ORDERS,makeNoraRoom,installNora,buyNora,loadNora,installAnnex,drawNoraRoom,drawAnnex,drawCarpenter,eatAnnex} from './carpenter.mjs';
@@ -20,14 +20,15 @@ import {drawHeroWake} from './hero-art.mjs';
 import {unitVector,approachPoint,cellOf,sweep} from './free-motion.mjs';
 import {settings,binding,options,storage,sound,play} from './desktop.mjs'
 import {arm,commit,accent,fishingLine,duration} from './motion.mjs'
-import {meadow,isWild,trailTile} from './illustration.mjs'
-import {groundBeneath,paintPaving} from './ground-edges.mjs';
+import {trailTile} from './illustration.mjs'
+import {shortestWalk} from './navigation.mjs';
+import {drawOutdoorGround} from './outdoor-ground.mjs';
 import {HIGH_VILLA_ID,VILLA_SITES,villaCanStep} from './villa-relief.mjs';
-import {reliefGround,reliefMeadow,paintVillaRelief,paintVillaWaterfall,drawVillaProp} from './villa-art.mjs';
+import {paintVillaWaterfall,drawVillaProp} from './villa-art.mjs';
 
 import * as E from './engine.mjs';
 import {schedule,MAPS,LANDMARKS,SPAWN,BRIDGE,farmLanding,getMap,groundAt,canWalk,interactAt,exitAt} from './map.mjs';
-import {OUTDOOR_MAPS,ORIGINS,OVERWORLD_IDS,WORLD_BOUNDS,isOverworld,toWorld,worldCell,worldStep,trailProps,ATLAS_LINKS,landAtWorld} from './world-layout.mjs';
+import {OUTDOOR_MAPS,ORIGINS,OVERWORLD_IDS,WORLD_BOUNDS,isOverworld,toWorld,worldCell,worldStep,trailProps,ATLAS_LINKS,landAtWorld,trailGroundAt} from './world-layout.mjs';
 import {VILLAGE_INTERIORS,VILLAGE_DOORS,isVillageInterior,drawVillageInterior,drawVillageInteriorObject,scheduleVillageInteriors,villagerIndoors} from './village-interiors.mjs';
 import {drawVillageExterior} from './village-exteriors.mjs';
 import {drawTile as baseTile,drawObject as baseObject} from './art.mjs';
@@ -38,7 +39,7 @@ function drawObject(...args){const [g,k,x,y,o]=args;
     paintStation(g,k,x,y,{unlocked:o?.state?.albor?.pass,time:o?.time})||drawCityDetail(...args))return;
  if(!drawRelicHouseObject(...args)&&!drawFarmExpansionObject(...args)&&!drawRidgeDetail(...args)&&!drawCoastDetail(...args)&&!drawCarpenter(...args)&&!drawHarbor(...args)&&!drawWorkshop(...args)&&!drawFarmhouseObject(...args)&&!drawFishingSite(...args)&&!drawFarmResource(...args)&&!drawLandmark(...args)&&!drawVillageInteriorObject(...args)&&!drawVillageExterior(...args)&&!sprite(...args))baseObject(...args)}
 import {decorateTile,castPixelShadow} from './scenery.mjs';
-import {paintWater,animateWater,waterUnderlay} from './shore-art.mjs';
+import {animateWater} from './shore-art.mjs';
 import {CHAPTERS,loadLandmarks,visit,refresh} from './arrival.mjs';
 import * as W from './workshop.mjs';
 import {drawWorkshop} from './workshop-art.mjs';
@@ -157,7 +158,6 @@ const seasonName=()=>E.SEASONS.find(a=>a.id===state.season)?.name||'Primavera';
 const trailMap={id:'trail',name:'Senderos del Alisio',objects:[],exits:[]};
 const currentMap=()=>state.location==='trail'?trailMap:mapFor(state.location)||getMap(state.location);
 const mine=()=>state.location==='mine';
-const keyStep=(x,y)=>x+','+y;
 function save(){
  if(!started)return;
  try{
@@ -244,9 +244,7 @@ function walkable(x,y,map=state.location){
  const tile=farmTile(x,y,map);
  return !(map==='farm'&&E.treeAt(state,x,y))&&tile?.decor!=='fence'&&tile?.decor!=='flowerpot'&&(!W.machineAt(state,x,y)||map!=='farm'||(map===state.location&&x===state.x&&y===state.y));
 }
-function effectiveTile(x,y,map=state.location){
- const t=farmTile(x,y,map);return t?.tilled?(t.watered?'wet':'tilled'):t?.decor==='path'?'stone':landAt(x,y,map);
-}
+
 function front(){
  const d=Object.values(dirs).find(a=>a[2]===face)||[0,1];
  return {x:state.x+d[0],y:state.y+d[1]};
@@ -434,30 +432,28 @@ function moveFeet(x,y){
  return true;
 }
 function pathTo(x,y,action){
- const outside=exterior(state.location);
- if(outside?!worldCell(x,y,state):x<0||x>=40||y<0||y>=30)return false;
- const start=foot(),q=[start],seen=new Map([[keyStep(start.x,start.y),null]]);
- let chosen=null;
- for(let i=0;i<q.length;i++){
-   const a=q[i],d=distance(a,{x,y});
-   const cell=outside&&action?worldCell(a.x,a.y,state,true):null;
-   if(action?d<=1&&(!outside||!action.map||cell?.map===action.map):d===0){chosen=a;break}
-   for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]){
-     const n={x:a.x+dx,y:a.y+dy},k=keyStep(n.x,n.y);
-     if(seen.has(k)||(outside?!stepInWorld(a.x,a.y,dx,dy):!walkable(n.x,n.y)))continue;
-     if(!outside&&!mine()&&exitAt(currentMap(),n.x,n.y)&&(n.x!==x||n.y!==y))continue;
-     q.push(n);seen.set(k,a);
-   }
- }
- if(!chosen)return false;
- const seq=[];
- for(let node=chosen,previous=seen.get(keyStep(node.x,node.y));previous;node=previous,previous=seen.get(keyStep(node.x,node.y)))seq.push(node);
- route=seq.reverse();
+ const outside=exterior(state.location),cell=outside?worldCell(x,y,state,true):null;
+ if(outside?!cell:x<0||x>=40||y<0||y>=30)return false;
+ const start=foot(),area=state.location;
+ if(!action&&(start.x!==x||start.y!==y)&&!(outside?walkable(cell.x,cell.y,cell.map):walkable(x,y)))return false;
+ const next=shortestWalk(start,{x,y},{
+  reach:action?1:0,
+  keyOf:(x,y)=>x+y*WORLD_BOUNDS.width,
+  isGoal:(nx,ny)=>!outside||!action?.map||worldCell(nx,ny,state,true)?.map===action.map,
+  canStep:(ax,ay,dx,dy)=>{
+    if(outside)return !!stepInWorld(ax,ay,dx,dy);
+    const nx=ax+dx,ny=ay+dy;
+    return walkable(nx,ny,area)&&(mine()||!exitAt(currentMap(),nx,ny)||nx===x&&ny===y);
+  }
+ });
+ if(!next)return false;
+ route=next;
  if(route.length&&(Math.abs(vX-start.x)>.05||Math.abs(vY-start.y)>.05))route.unshift(start);
  nextAction=action;
  if(!route.length&&action&&!stroke){nextAction=null;lookAt(action.x,action.y);doAction(action);}
  return true;
 }
+
 function waterTarget(o){
  if(o.water)return o.water;
  for(let d=0;d<=5;d++)for(let dx=-d;dx<=d;dx++)for(const dy of [d-Math.abs(dx),Math.abs(dx)-d]){
@@ -1199,7 +1195,23 @@ function enemies(now){
  }
  if(!state.hp){E.leaveMine(state);state.location='house';pos(FARMHOUSE_WAKE.x,FARMHOUSE_WAKE.y);state.hp=50;state.energy=Math.max(18,state.energy);fade();toast('Te retiras a la finca. No has perdido tus objetos.',3200);}
 }
-const groundCache=new Map();
+const groundCache=new Map(),GROUND_LIMIT=16;
+const distantSea=new Map();
+function seaTile(g,x,y,season){
+ // Open water outside the playable chunks is scenery. Reuse its native
+ // pixels instead of rebuilding dozens of wave shapes on every frame.
+ const seed=(x*127+y)%127,key=season+'/'+seed;
+ let canvas=distantSea.get(key);
+ if(!canvas){
+  canvas=document.createElement('canvas');canvas.width=canvas.height=TILE_PIXELS;
+  const p=canvas.getContext('2d',{alpha:false});p.scale(1/ART_UNITS_PER_PIXEL,1/ART_UNITS_PER_PIXEL);
+  p.imageSmoothingEnabled=false;
+  drawTile(p,'water',0,0,{season,time:0,seed});
+  distantSea.set(key,canvas);
+  if(distantSea.size>192)distantSea.delete(distantSea.keys().next().value);
+ }
+ g.drawImage(canvas,x*T,y*T,T,T);
+}
 let pavingRevision=0;
 const waterMaps=new Set(['farm','river','beach','orchard-road','pine-pass','umbria',HIGH_VILLA_ID]),waterLand=new Map();
 function terrainSampler(map){
@@ -1209,52 +1221,93 @@ function terrainSampler(map){
  return fn;
 }
 
+function groundKey(map){
+ return [map,state.season,map==='river'?state.bridge:false,map==='mine'?state.mine.floor:map==='house'?[state.minute>=1130||state.minute<390,state.rain,state.houseAnnex].join('-'):map==='farm'?[Number(featureOpen(state,'terrace')),pavingRevision].join('-'):map===RELIC_HOUSE_ID?relicProgress(state).stage:0].join('/');
+}
+function outsideInput(map){
+ const {x:ox,y:oy}=ORIGINS[map];
+ const base=waterMaps.has(map)?terrainSampler(map):(x,y)=>landAt(x,y,map);
+ const land=map==='town'?(x,y)=>base(x,y)==='water'?'stone':base(x,y):
+  map==='farm'?(x,y)=>farmTile(x,y,map)?.decor==='path'?'stone':base(x,y):base;
+ const across=(x,y)=>x>=0&&y>=0&&x<40&&y<30?land(x,y):landAtWorld(ox+x,oy+y,state);
+ return {info:{map,ox,oy,season:state.season,terrace:map==='farm'&&featureOpen(state,'terrace')},land:across,raw:base};
+}
+function storeGround(k,ground){
+ groundCache.set(k,ground);
+ while(groundCache.size>GROUND_LIMIT){
+  const gone=groundCache.keys().next().value,asset=groundCache.get(gone);groundCache.delete(gone);
+  if(asset.close)asset.close();else asset.width=asset.height=1;
+ }
+}
+let terrainWorker=null,warmEntry=null,warmFailed=false,lastWarm=-1e9;
+function warmGround(now){
+ if(warmFailed||warmEntry||prologue||document.hidden||!exterior(state.location)||now-lastWarm<220
+  ||typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined')return;
+ lastWarm=now;
+ let closest=null,best=46;
+ for(const map of OVERWORLD_IDS){
+  const key=groundKey(map);if(groundCache.has(key))continue;
+  const a=ORIGINS[map];
+  const d=Math.hypot(Math.max(a.x-vX,vX-a.x-39,0),Math.max(a.y-vY,vY-a.y-29,0));
+  if(d<best){best=d;closest={map,key};}
+ }
+ if(!closest)return;
+ try{
+  if(!terrainWorker){
+   terrainWorker=new Worker(new URL('./terrain-worker.mjs',import.meta.url),{type:'module'});
+   terrainWorker.onmessage=({data:{task,bitmap,failed}})=>{
+    const work=warmEntry;warmEntry=null;
+    if(failed){warmFailed=true;terrainWorker.terminate();return;}
+    if(work&&task===work.key&&groundKey(work.map)===task&&!groundCache.has(task))storeGround(task,bitmap);
+    else bitmap?.close();
+   };
+   terrainWorker.onerror=()=>{warmEntry=null;warmFailed=true;terrainWorker.terminate();};
+  }
+  warmEntry=closest;
+  const {map,key}=closest,{info,land,raw}=outsideInput(map);
+  const tiles=Array.from({length:36},(_,y)=>Array.from({length:46},(_,x)=>land(x-3,y-3)));
+  const water=map==='farm'?Array.from({length:30},(_,y)=>Array.from({length:40},(_,x)=>raw(x,y))):null;
+  terrainWorker.postMessage({task:key,info,tiles,water});
+ }catch{warmEntry=null;warmFailed=true;terrainWorker?.terminate();}
+}
 function canvasGround(map){
- const outside=isOverworld(map);
- const k=[map,state.season,state.bridge,map==='mine'?state.mine.floor:map==='house'?[state.minute>=1130||state.minute<390,state.rain,state.houseAnnex].join('-'):map==='farm'?[Number(featureOpen(state,'terrace')),pavingRevision].join('-'):map===RELIC_HOUSE_ID?relicProgress(state).stage:0].join('/');
+ const outside=isOverworld(map),k=groundKey(map);
  const old=groundCache.get(k);
  if(old){groundCache.delete(k);groundCache.set(k,old);return old;}
  const ground=document.createElement('canvas');ground.width=40*TILE_PIXELS;ground.height=30*TILE_PIXELS;
  const g=ground.getContext('2d',{alpha:false});g.scale(1/ART_UNITS_PER_PIXEL,1/ART_UNITS_PER_PIXEL);g.imageSmoothingEnabled=false;
- const base=waterMaps.has(map)?terrainSampler(map):(x,y)=>landAt(x,y,map);
- const land=map==='town'?(x,y)=>base(x,y)==='water'?'stone':base(x,y):map==='farm'?(x,y)=>farmTile(x,y,map)?.decor==='path'?'stone':base(x,y):base;
- if(drawCityGround(g,land,map,{season:state.season,rain:state.rain})){}
- else {
  if(outside){
-   const o=ORIGINS[map];
-   const across=(x,y)=>landAtWorld(o.x+x,o.y+y,state);
-   const expanded=(x,y)=>x>=0&&y>=0&&x<40&&y<30?land(x,y):across(x,y);
-   const beneath=groundBeneath(waterUnderlay(expanded,map));
-   const natural=(x,y)=>reliefMeadow(beneath(x,y));
-   meadow(g,natural,E.SEASONS.findIndex(s=>s.id===state.season),{x:o.x*T,y:o.y*T,across:natural});
-   paintPaving(g,expanded,map,state.season,{x:o.x*TILE_PIXELS,y:o.y*TILE_PIXELS});
+  const {info,land,raw}=outsideInput(map);drawOutdoorGround(g,info,land,raw);
+ }else{
+  const land=(x,y)=>landAt(x,y,map);
+  if(!drawCityGround(g,land,map,{season:state.season,rain:state.rain})){
+   for(let y=0;y<30;y++)for(let x=0;x<40;x++){
+    const id=land(x,y);
+    drawTile(g,id,x*T,y*T,{map,floor:state.mine.floor,season:state.season,seed:x*127+y});
+    decorateTile(g,id,x,y,land,state.season,map);
+   }
+  }
+  if(map==='house'){
+   drawFarmhouseInterior(g,{minute:state.minute,rain:state.rain});
+   if(state.houseAnnex)drawAnnex(g);
+  }
+  if(map===FARM_CAVE.id)drawFarmCave(g);
+  if(map===NORA_ROOM)drawNoraRoom(g);
+  if(map===RELIC_HOUSE_ID)drawRelicHouseInterior(g,{stage:relicProgress(state).stage});
+  if(isVillageInterior(map))drawVillageInterior(g,map);
  }
- for(let y=0;y<30;y++)for(let x=0;x<40;x++){
-   const id=land(x,y);
-   if(outside&&(isWild(id)||id==='water'||id==='stone'||reliefGround(id)))continue;
-   const bridge=id==='bridge'?{n:land(x,y-1)==='bridge',s:land(x,y+1)==='bridge',w:land(x-1,y)==='bridge',e:land(x+1,y)==='bridge'}:null;
-   drawTile(g,id,x*T,y*T,{map,floor:state.mine.floor,season:state.season,seed:x*127+y,bridge});
-   decorateTile(g,id,x,y,land,state.season,map);
- }
- if(waterMaps.has(map))paintWater(g,land,state.season,map);
- if(outside)paintVillaRelief(g,land,map,state.season);
- }
- if(map==='house'){
-  drawFarmhouseInterior(g,{minute:state.minute,rain:state.rain});
-  if(state.houseAnnex)drawAnnex(g);
- }
- if(map===FARM_CAVE.id)drawFarmCave(g);
- if(map===NORA_ROOM)drawNoraRoom(g);
- if(map===RELIC_HOUSE_ID)drawRelicHouseInterior(g,{stage:relicProgress(state).stage});
- if(map==='farm')drawFarmTerrace(g,{state});
- if(isVillageInterior(map))drawVillageInterior(g,map);
- groundCache.set(k,ground);
- if(groundCache.size>4){const gone=groundCache.keys().next().value,canvas=groundCache.get(gone);groundCache.delete(gone);canvas.width=canvas.height=1;}
+ storeGround(k,ground);
  return ground;
 }
+
+let fitGrid=null,fitZoom=null;
+if(typeof ResizeObserver==='function')new ResizeObserver(()=>{fitGrid=null;}).observe(ui.world);
+else addEventListener('resize',()=>{fitGrid=null;});
 function fit(){
+ const zoom=settings.zoom;
+ if(fitGrid&&zoom===fitZoom){reduced=settings.reduced;return;}
  const b=ui.world.getBoundingClientRect();
- const grid=screenGrid(b.width,b.height,settings.zoom);
+ const grid=screenGrid(b.width,b.height,zoom);fitGrid=grid;fitZoom=zoom;
  reduced=settings.reduced;
  magnification=grid.magnification;viewW=grid.unitsWide;viewH=grid.unitsHigh;
  if(ui.world.width!==grid.width||ui.world.height!==grid.height){
@@ -1269,6 +1322,41 @@ function fit(){
 function outline(x,y,color){
  ctx.lineWidth=ART_UNITS_PER_PIXEL;ctx.strokeStyle=color;
  ctx.strokeRect(x*T+1,y*T+1,T-2,T-2);
+}
+const atlasLand=(x,y)=>landAtWorld(x,y,state);
+const staticScene=document.createElement('canvas');
+let sceneKey=null,sceneBounds=null,sceneMaps=new Set();
+function drawsGround(map,l,t,r,b){
+ const {x,y}=ORIGINS[map];return x*T<r&&y*T<b&&(x+40)*T>l&&(y+30)*T>t;
+}
+function drawAtlasGround(g){
+ const season=state.season;
+ const l=camX,t=camY,r=l+viewW,b=t+viewH;
+ const key=[season,state.bridge,Number(featureOpen(state,'terrace')),pavingRevision].join('/');
+ const required=OVERWORLD_IDS.filter(map=>drawsGround(map,l,t,r,b));
+ if(sceneKey!==key||!sceneBounds||l<sceneBounds.x||t<sceneBounds.y||r>sceneBounds.r||b>sceneBounds.b||required.some(map=>!sceneMaps.has(map))){
+  const left=Math.max(WORLD_BOUNDS.minX,Math.floor(l/T)-3),top=Math.max(WORLD_BOUNDS.minY,Math.floor(t/T)-3);
+  const right=Math.min(WORLD_BOUNDS.maxX,Math.ceil(r/T)+3),bottom=Math.min(WORLD_BOUNDS.maxY,Math.ceil(b/T)+3);
+  const w=(right-left)*T,h=(bottom-top)*T;
+  staticScene.width=w/ART_UNITS_PER_PIXEL;staticScene.height=h/ART_UNITS_PER_PIXEL;
+  const p=staticScene.getContext('2d',{alpha:false});
+  p.setTransform(1/ART_UNITS_PER_PIXEL,0,0,1/ART_UNITS_PER_PIXEL,-left*T/ART_UNITS_PER_PIXEL,-top*T/ART_UNITS_PER_PIXEL);
+  p.imageSmoothingEnabled=false;p.fillStyle='#587c52';p.fillRect(left*T,top*T,w,h);
+  const si=E.SEASONS.findIndex(s=>s.id===season);
+  for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
+   const k=trailGroundAt(x,y);
+   if(k==='water')seaTile(p,x,y,season);
+   else if(k)trailTile(p,atlasLand,x,y,si);
+  }
+  sceneMaps=new Set(required);
+  for(const map of OVERWORLD_IDS){
+   if(!drawsGround(map,left*T,top*T,right*T,bottom*T))continue;
+   if(!sceneMaps.has(map)&&!groundCache.has(groundKey(map)))continue;
+   const o=ORIGINS[map];p.drawImage(canvasGround(map),o.x*T,o.y*T,40*T,30*T);sceneMaps.add(map);
+  }
+  sceneKey=key;sceneBounds={x:left*T,y:top*T,r:right*T,b:bottom*T,w,h};
+ }
+ const a=sceneBounds;g.drawImage(staticScene,a.x,a.y,a.w,a.h);
 }
 let targetCounter=0;
 function render(now,dt,figure=null){
@@ -1286,21 +1374,17 @@ function render(now,dt,figure=null){
  ctx.save();ctx.translate(-camX,-camY);
  const stack=[],relics=Object.keys(state.relicHouse.shown),relicStage=Number(relics.length>=2)+Number(relics.length>=4)+Number(relics.length>=6);
  if(isOutside){
-   const si=E.SEASONS.findIndex(s=>s.id===state.season);
-   for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
-     const c=worldCell(x,y,state,true);if(c?.map!=='trail')continue;
-     if(c.ground==='water')drawTile(ctx,'water',x*T,y*T,{season:state.season,time:reduced?0:now,seed:x*127+y});
-     else trailTile(ctx,(a,b)=>landAtWorld(a,b,state),x,y,si);
-   }
+   drawAtlasGround(ctx);
    for(const o of trailProps(left-3,top-3,right+4,bottom+4))stack.push({...o,map:'trail',sx:o.x,sy:o.y});
  }
  const chunks=isOutside?OVERWORLD_IDS:[state.location];
  for(const map of chunks){
    const {x:ox,y:oy}=worldPos(map,0,0);
    if(ox>right+5||oy>bottom+5||ox+39<left-5||oy+29<top-5)continue;
-   ctx.drawImage(canvasGround(map),ox*T,oy*T,40*T,30*T);
+   const visibleGround=ox*T<camX+viewW&&oy*T<camY+viewH&&(ox+40)*T>camX&&(oy+30)*T>camY;
+   if(!isOutside)ctx.drawImage(canvasGround(map),ox*T,oy*T,40*T,30*T);
    const land=(x,y)=>landAt(x,y,map);
-   if(waterMaps.has(map)){
+   if(visibleGround&&waterMaps.has(map)&&!reduced){
      ctx.save();ctx.translate(ox*T,oy*T);
      animateWater(ctx,terrainSampler(map),state.season,map,reduced?0:now,{left:left-ox,right:right-ox,top:top-oy,bottom:bottom-oy},{rain:state.rain});
      ctx.restore();
@@ -1310,10 +1394,10 @@ function render(now,dt,figure=null){
      const x1=Math.max(0,left-ox),y1=Math.max(0,top-oy),x2=Math.min(39,right-ox),y2=Math.min(29,bottom-oy);
      for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++){
        const t=farmTile(x,y,map);if(!t)continue;
-       const wx=x+ox,wy=y+oy,py=wy*T,px=wx*T,raw=land(x,y),effective=effectiveTile(x,y,map);
-       if(effective!==raw&&t.decor!=='path'){
+       const wx=x+ox,wy=y+oy,py=wy*T,px=wx*T;
+       if(t.tilled){
          const soil=t.tilled?{n:farmTile(x,y-1,map)?.tilled,s:farmTile(x,y+1,map)?.tilled,w:farmTile(x-1,y,map)?.tilled,e:farmTile(x+1,y,map)?.tilled}:null;
-         drawTile(ctx,effective,px,py,{season:state.season,time:reduced?0:now,seed:x*127+y,soil});
+         drawTile(ctx,t.watered?'wet':'tilled',px,py,{season:state.season,time:reduced?0:now,seed:x*127+y,soil});
        }
        const tree=E.treeAt(state,x,y);
        if(tree)stack.push({x:wx,y:wy,map,sx:x,sy:y,kind:'planted-orchard',opts:tree});
@@ -1450,18 +1534,19 @@ function render(now,dt,figure=null){
  output.imageSmoothingEnabled=false;
  output.drawImage(worldPixels,0,0,worldPixels.width*magnification,worldPixels.height*magnification);
 }
+let lastSchedule=-1;
 function tick(now){
  requestAnimationFrame(tick);
  const dt=Math.max(.002,Math.min(.04,(now-last)/1000));last=now;
  if(document.hidden)return;
- if(!prologue&&!rest){updateStroke(now);schedule(state.minute);scheduleVillageInteriors(state.minute);movement(now,dt);enemies(now);}
+ if(!prologue&&!rest){updateStroke(now);if(lastSchedule!==state.minute){lastSchedule=state.minute;schedule(state.minute);scheduleVillageInteriors(state.minute);}movement(now,dt);enemies(now);}
  if(rest)updateRest(now);
  if(started&&!prologue&&!rest&&!conversation&&!ui.panel.open&&!stroke&&now-lastClock>3000){E.tick(state,4);lastClock=now;if(state.minute>=1440)beginRest(true);}
  if(now-lastHUD>132){lastHUD=now;updateHUD()}
  if(now-lastSave>3000){lastSave=now;save()}
  if(!ui.toast.hidden&&now>toastUntil)ui.toast.hidden=true;
  if(panel==='fish'&&state.fishing&&fishPointer)fishPointer.style.left=100*fishPhase(now)+'%';
- if(prologue)renderArrival(now);else render(now,dt);
+ if(prologue){lastSchedule=-1;renderArrival(now);}else{render(now,dt);warmGround(now);}
 }
 ui.splash.hidden=started;
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});

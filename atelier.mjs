@@ -68,6 +68,7 @@ export function sprite(g,k,x,y,o){
  if(drawVillageHouse(g,k,x,y,o,season))return true
  if(drawWildlife(g,k,x,y,o))return true
  if(drawBotany(g,k,x,y,o))return true
+ if((k==='bench'||k==='table')&&drawPlazaObject(g,k,x,y,o,season))return true
  if(drawFarmObject(g,k,x,y,o,season))return true
  if(illustrated(g,['villa','forge'].includes(id)?id:k,x,y,o,season))return true
  if(drawPlazaObject(g,k,x,y,o,season))return true

@@ -286,10 +286,10 @@ const tones=green.map(row=>[row.map(rgba),soil.map(rgba)]);
 const palette=s=>Math.max(0,Math.min(3,s|0));
 // The same native-pixel sampler continues trails across district boundaries.
 function groundPixel(wx,wy,raw,s,sample){
- const a=hash(wx,wy),u=wx+(noise(wx,wy,7)-.5)*8+(a-.5)*2,
+ const a=hash(wx,wy),warp=noise(wx,wy,7),u=wx+(warp-.5)*8+(a-.5)*2,
        v=wy+(noise(wx+185,wy,6)-.5)*9+(hash(wx+155,wy)-.5)*2;
  const adj=sample(u,v),k=isWild(adj)?adj:raw,dirt=k==='path'||k==='sand';
- const band=noise(wx,wy,23)*.55+noise(wx,wy,7)*.30+noise(wx,wy,2)*.10+a*.05;
+ const band=noise(wx,wy,23)*.55+warp*.30+noise(wx,wy,2)*.10+a*.05;
  let tone=Math.max(0,Math.min(4,Math.floor(band*5.1)+(k==='sand'?1:k==='darkGrass'?-1:0)));
  if(dirt&&grass(sample(u,v-2)))tone=0;
  return tones[s][Number(dirt)][tone];
@@ -319,19 +319,18 @@ function tileDetails(p,x,y,s,tx,ty,raw,sample){
 export function meadow(g,land,s,offset={x:0,y:0}){
  s=palette(s);
  const w=40*TILE_PIXELS,h=30*TILE_PIXELS,ox=offset.x/U,oy=offset.y/U;
- const surface=document.createElement('canvas');surface.width=w;surface.height=h;
+ const surface=typeof document==='undefined'?new OffscreenCanvas(w,h):document.createElement('canvas');surface.width=w;surface.height=h;
  const p=surface.getContext('2d'),img=p.createImageData(w,h),pixels=new Uint32Array(img.data.buffer);
- const ids=Array.from({length:30},(_,y)=>Array.from({length:40},(_,x)=>land(x,y)));
- const sample=(wx,wy)=>{
-  const x=Math.floor((wx-ox)/TILE_PIXELS),y=Math.floor((wy-oy)/TILE_PIXELS);
-  return ids[y]?.[x]??offset.across?.(x,y)??'grass';
- };
+ const ids=Array.from({length:32},(_,y)=>Array.from({length:42},(_,x)=>
+  (x>0&&x<41&&y>0&&y<31?land(x-1,y-1):offset.across?.(x-1,y-1))??'grass'));
+ const sample=(wx,wy)=>ids[1+Math.floor((wy-oy)/TILE_PIXELS)][1+Math.floor((wx-ox)/TILE_PIXELS)];
+
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const raw=ids[y>>4][x>>4];
+  const raw=ids[1+(y>>4)][1+(x>>4)];
   if(isWild(raw))pixels[y*w+x]=groundPixel(ox+x,oy+y,raw,s,sample);
  }
  p.putImageData(img,0,0);
- for(let y=0;y<30;y++)for(let x=0;x<40;x++)tileDetails(p,x,y,s,ox/TILE_PIXELS+x,oy/TILE_PIXELS+y,ids[y][x],sample);
+ for(let y=0;y<30;y++)for(let x=0;x<40;x++)tileDetails(p,x,y,s,ox/TILE_PIXELS+x,oy/TILE_PIXELS+y,ids[y+1][x+1],sample);
  g.drawImage(surface,0,0,40*T,30*T);
 }
 const linkTiles=new Map();

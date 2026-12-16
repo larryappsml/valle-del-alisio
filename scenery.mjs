@@ -103,8 +103,20 @@ export function decorateWater(g,x,y,land,season,now,sea){
  }
 }
 const castSize={tree:[58,13],pine:[45,11],farmhouse:[142,14],shop:[96,13],barn:[58,12],wood:[10,4],rock:[10,4],bush:[39,9],crop:[21,5],weeds:[20,5],flower:[19,5],chest:[32,7],bench:[14,4],barrel:[10,4],fence:[13,4]};
+const shadowSprites=new Map();
 export function castPixelShadow(g,kind,x,y,season,strength=1){
  const s=castSize[kind];if(!s)return;
+ if(typeof document==='undefined'||!g.drawImage){paintShadow(g,s,x,y,season,strength);return;}
+ const x0=80,y0=4,W=184,H=48,winter=season==='winter',key=kind+'/'+winter+'/'+strength;
+ let bitmap=shadowSprites.get(key);
+ if(!bitmap){
+  bitmap=document.createElement('canvas');bitmap.width=W/2;bitmap.height=H/2;
+  const p=bitmap.getContext('2d');p.scale(.5,.5);
+  paintShadow(p,s,x0,y0,season,strength);shadowSprites.set(key,bitmap);
+ }
+ g.drawImage(bitmap,Math.round((x-x0)/2)*2,Math.round((y-y0)/2)*2,W,H);
+}
+function paintShadow(g,s,x,y,season,strength){
  const [w,h]=s,cx=x+18+w*.055,cy=y+24;
  const old=g.globalAlpha;
  g.globalAlpha=old*.16*strength;

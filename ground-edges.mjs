@@ -103,7 +103,7 @@ export function paintPaving(g,land,map,season,{x:wx=0,y:wy=0,w=40,h=30}={}){
  const tiles=Array.from({length:h+2},(_,y)=>Array.from({length:w+2},(_,x)=>land(x-1,y-1)));
  const at=(x,y)=>tiles[y+1]?.[x+1]??land(x,y);
  const stone=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>at(x,y)==='stone'));
- if(!tiles.some(row=>row.includes('stone'))||typeof document==='undefined')return;
+ if(!tiles.some(row=>row.includes('stone'))||(typeof document==='undefined'&&typeof OffscreenCanvas==='undefined'))return;
  // Test nearby pixels on both sides, but never paint over water, a bridge,
  // rails or an interior. Core stones don't need per-pixel coverage checks.
  const kind=(x,y)=>at(x,y)==='stone'?'stone':softGround(at(x,y))?'soft':'hard';
@@ -117,7 +117,7 @@ export function paintPaving(g,land,map,season,{x:wx=0,y:wy=0,w=40,h=30}={}){
    return core?1:0;
  }));
  if(!edge.some(row=>row.some(Boolean)))return;
- const out=document.createElement('canvas');out.width=w*N;out.height=h*N;
+ const out=typeof document==='undefined'?new OffscreenCanvas(w*N,h*N):document.createElement('canvas');out.width=w*N;out.height=h*N;
  const p=out.getContext('2d',{willReadFrequently:true});
  const pal=season==='winter'?valleys.winter:valleys[map==='puerto-albor'?'city':map]||valleys.farm;
  const dust=(grit[season]||grit.spring).map(hex);
