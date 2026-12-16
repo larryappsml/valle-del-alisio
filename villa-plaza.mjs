@@ -47,6 +47,8 @@ export const PLAZA_STAIRS=Object.freeze([[7,21],[8,21],[15,21],[16,21],[6,11],[7
 const WALL_CELLS=new Set([...Array.from({length:PLAZA_WALL_END+1},(_,x)=>x+','+PLAZA_WALL_ROW),...Array.from({length:37},(_,i)=>(i+1)+','+TERRACE_ROW)]);
 export const PLAZA_FOUNTAIN=Object.freeze({x:19,y:14});
 export const PLAZA_STOPS=Object.freeze({plaza:[18,17],mercado:[26,20]});
+// Sitios donde se reparten los vecinos para no amontonarse en una sola casilla.
+export const PLAZA_SPOTS=Object.freeze({plaza:[[18,17],[14,16],[23,16],[16,13],[22,13],[11,14]],mercado:[[26,20],[23,20],[29,20],[24,17],[28,17],[32,19]]});
 export const PLAZA_LAMPS=Object.freeze([[16,13],[23,13],[16,17],[23,17],[8,10],[27,10],[1,12],[31,18],[6,22],[13,27],[28,27],[38,17],[33,10]]);
 
 const inBox=(b,x,y)=>x>=b[0]&&x<b[0]+b[2]&&y>=b[1]&&y<b[1]+b[3];
@@ -158,6 +160,12 @@ export function composeVillaPlaza(m){
  for(const [x,y] of [[13,17],[26,16]])green(m,'tree',x,y,'cherry');
  for(const [x,y] of [[29,14],[10,18]])green(m,'tree',x,y,null);
  prop(m,'plaza-trough',27,14);
+ // Flancos: arriates bajo el mirador oriental, jardineras frente al muro bajo y rincón de la estación.
+ for(const [x,y] of [[31,12],[32,12]])prop(m,'plaza-bed',x,y);
+ for(const [x,y] of [[20,22],[23,22],[26,22]])prop(m,'plaza-planter',x,y);
+ for(const [x,y] of [[33,20],[30,21]])prop(m,'plaza-planter',x,y);
+ prop(m,'plaza-crates',34,21);
+ objects.push({id:'town_bench_32_17',kind:'bench',x:32,y:17,solid:true});
  objects.push({id:'town_bench_37_17',kind:'bench',x:37,y:17,solid:true});
 
  // 4. Lower street: playground, botanical garden and the statue.
@@ -245,7 +253,7 @@ function painter(g){
 // Each plate: [width,height,anchorX,anchorY] in native px; anchor = tile top-left.
 const PLATES={
  'plaza-planter':[20,20,2,6],'plaza-hedge':[18,20,1,6],'plaza-bed':[18,18,1,4],'plaza-climber':[20,40,2,26],
- 'plaza-statue':[24,40,4,26],'plaza-slide':[32,34,8,18],'plaza-parasol':[30,36,7,20],'plaza-crates':[20,18,2,4],
+ 'plaza-statue':[34,64,8,47],'plaza-slide':[32,34,8,18],'plaza-parasol':[30,36,7,20],'plaza-crates':[20,18,2,4],
  'plaza-railing':[18,14,1,4],'plaza-trough':[36,22,2,8]
 };
 function paintProp(kind,s,v){
@@ -275,19 +283,18 @@ function paintProp(kind,s,v){
   if(s!==3)for(let i=0;i<28;i++){const n=hash(i,v,11),x=2+n%15,y=1+(n>>>5)%22;R(i%4?P.pink[1]:P.pink[0],x,y,2,2);if(i%5===0)R(P.pink[3],x,y,1,1);}
   else for(let i=0;i<8;i++){const n=hash(i,v,4);R('#d3ddd6',2+n%14,2+(n>>>5)%20,2,1);}
  }else if(kind==='plaza-statue'){
-  R(P.shade,-2,13,20,4);
-  R(S[0],-2,2,20,12);R(S[2],-1,2,18,10);R(S[3],-1,2,18,2);R(S[1],0,7,16,1);   // stepped plinth
-  R(S[1],2,-6,12,9);R(S[3],3,-6,10,2);R(S[2],3,-4,10,6);R(S[0],2,2,12,1);
-  R('#7d7f86',5,-14,6,2);
-  // Figure: cloaked boatwoman with an oar, cool bronze-green patina.
+  // Monumento a la escala de la plaza: escalón, pedestal con cornisa y figura de bronce de 1,5 personas.
+  R(P.shade,-8,13,33,4);
+  R(S[0],-8,4,32,10);R(S[2],-7,4,30,8);R(S[3],-7,4,30,2);R(S[1],-6,10,28,1);
+  R(S[1],-3,-12,22,17);R(S[3],-2,-12,20,2);R(S[2],-2,-10,20,14);R(S[0],-3,4,22,1);R(S[0],15,-10,4,14);
+  R('#7d7f86',-4,-15,24,3);R(S[3],-4,-15,24,1);
+  R('#f8cb72',4,-6,8,3);R('#b58a3a',4,-4,8,1);
   const b=['#3f5b55','#5f8a7b','#8fb9a3','#c8e0c4'];
-  const F=7;  // figure stands on the pedestal top (y −6)
-  R(b[0],5,-27+F,7,14);R(b[1],6,-27+F,5,13);R(b[2],6,-26+F,2,10);
-  R(b[0],6,-33+F,5,6);R(b[1],7,-33+F,3,5);R(b[3],7,-32+F,1,2);
-  R(b[0],4,-30+F,2,3);R(b[0],11,-29+F,2,5);
-  R(b[0],13,-34+F,1,22);R(b[2],13,-34+F,1,8);R(b[1],12,-14+F,3,3);
-  R(b[0],4,-14+F,9,1);R(P.cream[2],4,-22+F,1,1);
-  R('#f8cb72',7,-4,3,2); // bronze plaque
+  R(b[0],3,-33,11,19);R(b[1],4,-32,9,18);R(b[2],4,-31,3,15);R(b[0],8,-27,1,11);R(b[0],2,-17,13,2);
+  R(b[0],5,-40,7,7);R(b[1],6,-40,5,6);R(b[3],6,-39,2,2);R(b[0],4,-37,2,6);
+  R(b[0],2,-31,2,7);R(b[0],12,-31,4,3);R(b[1],12,-31,3,1);
+  R(b[0],16,-47,2,36);R(b[2],16,-47,1,12);R(b[0],15,-15,4,5);R(b[1],16,-14,2,3);
+  R(b[3],5,-33,2,1);R(b[3],13,-44,1,4);
  }else if(kind==='plaza-slide'){
   R(P.shade,-6,14,30,4);
   // Ladder on the left, platform, red chute descending to the right.

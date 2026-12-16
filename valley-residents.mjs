@@ -1,6 +1,6 @@
 import {residents,returning} from './valley-life.mjs';
 import {canWalk} from './map.mjs';
-import {PLAZA_STOPS} from './villa-plaza.mjs';
+import {PLAZA_STOPS,PLAZA_SPOTS} from './villa-plaza.mjs';
 /** Outdoor residents of the expanded valley. Stable local coordinates. */
 const local=(id,x,y,label)=>Object.freeze({id,npc:id,kind:'npc',x,y,label,action:'talk',solid:false});
 export const ROUTE_RESIDENTS=Object.freeze({
@@ -101,7 +101,11 @@ function open(s,loc){
 const atHome=n=>({...n,routine:'En su zona habitual'});
 export function destination(s,n){
  const home=atHome(n),[midday,outing]=routes[n.id]||[];
- const stopAt=key=>venues[key]&&open(s,venues[key].location)?venues[key]:home;
+ const stopAt=key=>{
+  if(!venues[key]||!open(s,venues[key].location))return home;
+  const spots=PLAZA_SPOTS[key];if(!spots)return venues[key];
+  const [x,y]=spots[n.index%spots.length];return {...venues[key],x,y};
+ };
  if(s.rain)return shelter[n.location]?stopAt(shelter[n.location]):{...home,routine:'Cerca de su puerta por la lluvia'};
  const t=s.minute,day=s.day||1,week=(day-1)%7;
  if(marketDay(s)&&t>=960&&t<1200&&(gathering.has(n.id)?n.index%2===day%2:n.index%5===day%5))
