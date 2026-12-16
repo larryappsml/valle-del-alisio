@@ -7,8 +7,8 @@ export const CHARACTER_DENSITY=.5;
 export const CHARACTER_PIXEL=2;
 const clips=new Map(),W=58,H=55,OX=29,OY=40;
 const colors={
- ink:'#413f51',depth:'#4e4b59',skin:['#a26761','#d89479','#f3bc8e'],teal:['#295d60','#3f8375','#72aa8d'],
- denim:['#405269','#577188','#7b8e93'],hat:['#92634d','#d5a467','#efcb82'],hair:['#65474d','#8a514e','#b2705c'],
+ ink:'#413f51',depth:'#4e4b59',skin:['#a26761','#d89479','#f3bc8e'],teal:['#235f66','#3a9085','#76bba0'],
+ denim:['#405269','#577188','#7b8e93'],hat:['#97634a','#dfa65e','#f6cf80'],hair:['#65474d','#8a514e','#b2705c'],
  boot:['#534755','#876052','#b18467'],canvas:['#91634d','#ba8f60','#dfb67c'],
  red:['#925563','#c96d64','#eca180'],gold:'#f0cb8a',
  steel:['#4c6879','#769399','#c0c6a9'],shaft:['#755848','#b18761','#dcb681']

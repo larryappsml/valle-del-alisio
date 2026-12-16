@@ -1536,7 +1536,7 @@ function render(now,dt,figure=null){
      ctx.save();ctx.translate(-camX,-camY);drawHarborLine(ctx,b.x*T,b.y*T,reduced?0:now,state.minute,true);ctx.restore();
    }
  }
- const topWash=ctx.createLinearGradient(0,0,0,102);topWash.addColorStop(0,'#203d353e');topWash.addColorStop(1,'#203d3500');
+ const topWash=ctx.createLinearGradient(0,0,0,102);topWash.addColorStop(0,outdoors&&night<.15&&!state.rain?'#23433623':'#203d353e');topWash.addColorStop(1,'#203d3500');
  ctx.fillStyle=topWash;ctx.fillRect(0,0,viewW,102);
  // The final sample is integer nearest-neighbour; only the outer edge is cropped.
  output.imageSmoothingEnabled=false;

@@ -273,13 +273,13 @@ function noise(x,y,w){
  return (hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b
 }
 const green=[
- ['#62984b','#77af48','#8bc24d','#9ccc50','#afda5e','#cde478'],
- ['#6b9f3c','#88b43b','#9bc43e','#b6d048','#c7d957','#e3eb79'],
- ['#a26939','#b4833b','#cc9c42','#dab84d','#e8c353','#ffdd75'],
- ['#87acbc','#9cbfce','#b5d4de','#c5dee4','#dbf0ed','#f6fffa']
+ ['#57923e','#6aaf3e','#87c941','#a4d54d','#b7e164','#d6ec85'],
+ ['#6b9732','#84b33a','#a0c740','#b7d350','#d1e063','#e7ef83'],
+ ['#a55f32','#bb7936','#d19a3a','#e5b649','#f5cd5a','#ffe082'],
+ ['#79a8bf','#94c0d5','#b2d8e6','#c9e6ef','#dcf4f4','#f5ffff']
 ]
 export const isWild=k=>['grass','darkGrass','path','sand'].includes(k)
-const soil=['#c18a4d','#dba351','#ebaf58','#f4bf66','#f8ca75','#fbd98a']
+const soil=['#c78d42','#e2a84a','#edb555','#f7c664','#ffda7e','#ffe298']
 const grass=k=>k==='grass'||k==='darkGrass';
 const rgba=c=>{const n=parseInt(c.slice(1),16);return 0xff000000|((n&255)<<16)|(n&65280)|(n>>16);};
 const tones=green.map(row=>[row.map(rgba),soil.map(rgba)]);

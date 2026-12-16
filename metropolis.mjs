@@ -135,11 +135,11 @@ export function drawCityGround(g,land,mapId,opts={}){
   if(k==='void'){p('#354453',0,0,16,16);continue;}
   if(k==='stone')stone(p,x,y,plaza||!exterior,mapId);
   else if(k==='water'){
-    const c=['#50828a','#53878c','#568a8c'][Math.floor(hash(x,y,9)*3)];
+    const c=['#468897','#4a8f9c','#4d949e'][Math.floor(hash(x,y,9)*3)];
     p(c,0,0,16,16);
     for(let i=0;i<5;i++){
       const X=Math.floor(hash(x,y,i*2+10)*11),Y=Math.floor(hash(x,y,i*2+11)*16);
-      p(i%2?'#679a97':'#77a4a0',X,Y,2+Math.floor(hash(x,y,i+39)*4),1);
+      p(i%2?'#5ea8a4':'#79b9b3',X,Y,2+Math.floor(hash(x,y,i+39)*4),1);
     }
   }else if(k==='bridge'||k==='woodFloor'){
     const rr=k==='bridge'?['#856956','#9d7e63','#a98b6f']:['#9b795f','#aa886c','#b59575'];
@@ -159,8 +159,8 @@ export function drawCityGround(g,land,mapId,opts={}){
      p('#8c6f7d',0,3,16,1);p('#947184',0,12,16,1);p('#d8b485',4+(x%2)*5,6,4,1);
     }
   }else if(k==='grass'){
-    p('#7d9273',0,0,16,16);
-    for(let z=0;z<4;z++){const a=1+Math.floor(hash(x,y,z+4)*12),b=1+Math.floor(hash(x+z,y,z+12)*12);p('#a0aa7e',a,b,2,1);p('#687e6f',a+1,b+1,1,1);}
+    p('#7b9b6b',0,0,16,16);
+    for(let z=0;z<4;z++){const a=1+Math.floor(hash(x,y,z+4)*12),b=1+Math.floor(hash(x+z,y,z+12)*12);p('#a8bd79',a,b,2,1);p('#64856a',a+1,b+1,1,1);}
   }else{
     p(exterior?'#5e6a71':'#6d7376',0,0,16,16);p(exterior?'#898e8b':'#9a8b7b',0,1,16,2);p('#7f8282',0,10,16,1);p('#555b65',0,15,16,1);
   }

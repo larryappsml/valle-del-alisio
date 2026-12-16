@@ -2,10 +2,10 @@
    The softened shoreline is visual only: land() still governs movement/fishing. */
 const TILE=32,W=1280,H=960,S=2,U=W/S,V=H/S;
 const PALETTES={
- spring:{deep:[30,96,124],middle:[43,125,137],shelf:[71,158,150],thin:[121,180,150],sand:[239,181,107],glint:[179,221,186],grass:[103,153,90]},
- summer:{deep:[26,98,133],middle:[40,129,145],shelf:[62,157,154],thin:[126,180,149],sand:[242,186,109],glint:[201,227,190],grass:[117,156,82]},
- autumn:{deep:[44,96,119],middle:[57,126,133],shelf:[84,149,137],thin:[146,171,137],sand:[224,167,111],glint:[185,213,167],grass:[150,149,84]},
- winter:{deep:[50,91,112],middle:[63,112,129],shelf:[86,140,146],thin:[141,167,159],sand:[189,177,150],glint:[194,220,210],grass:[126,157,143]},
+ spring:{deep:[25,102,139],middle:[37,140,159],shelf:[65,171,161],thin:[111,191,160],sand:[246,190,111],glint:[185,237,210],grass:[97,167,76]},
+ summer:{deep:[23,105,149],middle:[35,142,171],shelf:[52,172,174],thin:[117,193,166],sand:[247,195,112],glint:[197,241,219],grass:[112,168,75]},
+ autumn:{deep:[40,98,131],middle:[54,133,147],shelf:[78,158,146],thin:[135,177,142],sand:[233,173,104],glint:[192,222,178],grass:[163,149,77]},
+ winter:{deep:[48,95,124],middle:[60,121,145],shelf:[82,149,158],thin:[142,176,168],sand:[199,185,158],glint:[200,232,224],grass:[128,166,153]},
 };
 const es={primavera:'spring',verano:'summer',otoño:'autumn',invierno:'winter'};
 const colors=s=>PALETTES[s]||PALETTES[es[s]]||PALETTES.spring;

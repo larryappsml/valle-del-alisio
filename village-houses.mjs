@@ -1,10 +1,10 @@
 import {ART_UNITS_PER_PIXEL as U} from './pixel-grid.mjs';
 /* Seven original Villa de la Sal façades, in local pixels from the front threshold. */
 const PALETTES={
- clay:['#783b3b','#a84e40','#ca654b','#e07e56','#f3a268','#ffd395'],
+ clay:['#803b3b','#b14d3c','#d86946','#eb8153','#f9a565','#ffda93'],
  sienna:['#6d4145','#97554c','#b96c57','#d78769','#eda482','#ffcd99'],
- cool:['#365262','#51737e','#638c91','#7ea59e','#9fbbae','#cdd6b6'],
- rose:['#744652','#9c5e65','#b87872','#cd8d7e','#e5a48a','#ffd1ae']
+ cool:['#345267','#487989','#55949d','#75b0ab','#a1c6b8','#d0e0bd'],
+ rose:['#7a4657','#a55b6a','#c37378','#db8e82','#eca68d','#ffd5af']
 };
 const SEASONS={spring:0,summer:1,autumn:2,winter:3};
 const cache=new Map();

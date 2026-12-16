@@ -125,7 +125,7 @@ export function paintVillaRelief(g,land,map,season){
 }
 export function paintVillaWaterfall(g,ox,oy,time){
  const p=brush(g,ox+33*N*U,oy+12*N*U),t=Math.floor(time/90)%12;
- const dark='#438898',mid='#70b7bb',light='#a5d6cd',foam='#e5f1df';
+ const dark='#398da8',mid='#5bc4cc',light='#a8e5de',foam='#ecfaec';
  // Dark pool and submerged stones are broad; the sheet narrows through the lip,
  // then opens into a scalloped skirt rather than a rectangular insert.
  polygon(p,'#31636e75',[[-23,13],[-12,10],[9,9],[26,12],[32,24],[30,40],[19,47],[-12,46],[-22,39],[-26,26]]);
@@ -137,7 +137,7 @@ export function paintVillaWaterfall(g,ox,oy,time){
  }
  polygon(p,dark,[[-17,-8],[-1,-10],[12,-9],[25,-7],[20,-2],[18,10],[20,19],[24,29],[27,32],[17,37],[-5,37],[-16,34],[-20,31],[-16,22],[-13,12],[-12,1]]);
  polygon(p,mid,[[-16,-6],[-4,-8],[13,-7],[23,-5],[18,-1],[15,11],[17,21],[22,31],[15,34],[1,36],[-11,33],[-16,29],[-12,19],[-10,9],[-11,-2]]);
- polygon(p,'#8dc7c6',[[-8,-5],[3,-7],[16,-6],[14,2],[10,12],[12,20],[16,28],[7,32],[-8,28],[-7,21],[-6,9]]);
+ polygon(p,'#7ed8d3',[[-8,-5],[3,-7],[16,-6],[14,2],[10,12],[12,20],[16,28],[7,32],[-8,28],[-7,21],[-6,9]]);
  p(light,-13,-5,32);p(light,-8,-4,22);p(foam,-5,-4,11);p(foam,8,-5,6);
  for(let i=0;i<16;i++){
   const y=(t*3+i*8)%28,x=-12+i*2+Math.floor(Math.max(0,y-18)*(i<7?-.18:.17));
@@ -193,8 +193,8 @@ export function drawVillaProp(g,kind,x,y,o={}){
   p('#5e794b',-5,-2,10,3);p('#83a35e',-4,-3,8,2);
   for(let i=0;i<5;i++){
    const a=-5+i*2,b=3+Math.floor(seeded(seed,i)*6);
-   p('#647d55',a,-1-b,1,b);p(snow?'#b8c5bd':i%2?'#aa84c0':'#8c66a6',a,-b-2,2,3);
-   p(snow?'#dce6db':'#cc9ecc',a,-b-3);
+   p('#647d55',a,-1-b,1,b);p(snow?'#b8c5bd':i%2?'#ad7fd9':'#915cbe',a,-b-2,2,3);
+   p(snow?'#dce6db':'#d7a4e7',a,-b-3);
   }
  }else if(kind==='villa-arch'){
   p('#233e4050',-21,-1,42,6);
