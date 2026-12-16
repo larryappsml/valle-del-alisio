@@ -68,7 +68,23 @@ function bridge(p,x,y,s,land,across){
  }
  p.fillStyle='#e0b98766';p.fillRect(2+hash(x,y,9)%10,2+hash(y,x,9)%10,3,1);
 }
-const painters={rock,snow,bridge};
+// La hierba vecina invade el borde de la roca con un festón irregular por píxel,
+// para que el límite entre un distrito y la sierra no sea una línea recta.
+const GRASS=[['#57923e','#6aaf3e','#87c941'],['#6b9732','#84b33a','#a0c740'],['#a55f32','#bb7936','#d19a3a'],['#94c0d5','#b2d8e6','#dcf4f4']];
+const soft=k=>k&&!stony(k)&&k!=='water'&&k!=='bridge'&&k!=='deepWater';
+function fringe(p,x,y,s,land){
+ const n=soft(land(x,y-1)),so=soft(land(x,y+1)),w=soft(land(x-1,y)),e=soft(land(x+1,y));
+ if(!n&&!so&&!w&&!e)return;
+ const g=GRASS[s];
+ for(let j=0;j<P;j++)for(let i=0;i<P;i++){
+  const wx=x*P+i,wy=y*P+j,reach=2+(hash(n||so?wx>>1:wy>>1,7,13)%5);
+  const d=Math.min(n?j:99,so?P-1-j:99,w?i:99,e?P-1-i:99);
+  if(d>reach)continue;
+  const t=hash(wx,wy,19)%10;
+  p.fillStyle=d===reach?g[0]:t<3?g[2]:g[1];p.fillRect(i,j,1,1);
+ }
+}
+const painters={rock:(p,x,y,s,land)=>{rock(p,x,y,s,land);fringe(p,x,y,s,land);},snow:(p,x,y,s,land)=>{snow(p,x,y,s,land);fringe(p,x,y,s,land);},bridge};
 export const isGeoGround=k=>Object.hasOwn(painters,k);
 /** Dibuja una casilla de relleno en coordenadas de unidades del mundo (T por casilla). */
 export function geoTile(g,kind,x,y,season,land,T,across=false){

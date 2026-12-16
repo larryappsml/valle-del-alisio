@@ -189,6 +189,12 @@ for(let i=0;i<wave.length;i++){
  const [x,y]=wave[i],d=reach.get(key(x,y));if(d>=6)continue;
  for(const [u,v] of cardinal){const q=key(x+u,y+v),n=fill.get(q);if(!n||n.walkable||n.ground==='water'||reach.has(q))continue;reach.set(q,d+1);wave.push([x+u,y+v]);}
 }
+// La sierra no toca los distritos ni los caminos: una orla de bosque de anchura variable la separa.
+for(const [k,f] of fill){
+ if(f.ground!=='rock'&&f.ground!=='snow')continue;
+ const [x,y]=k.split(':').map(Number),r=reach.get(k)??9;
+ if(r<=1+Math.floor(smooth(x,y,4,15)*3))f.ground='darkGrass';
+}
 for(const [k,f] of fill){
  if(f.walkable||f.ground==='water')continue;
  const [x,y]=k.split(':').map(Number),r=reach.get(k)??9;
