@@ -64,6 +64,7 @@ const REMARKS={
  'plaza-slide':['El tobogán está pulido de tanto uso. En el último tramo alguien ha pintado una ola.','Los peldaños crujen igual que hace veinte años, según los mayores.'],
  'plaza-parasol':['Mesas de la terraza de El Candil. Bruno las alinea con la fuente cada mañana.','Un cuenco de aceitunas y dos vasos vacíos. Alguien dejó la conversación a medias.'],
  'plaza-crates':['Cajas de fruta apiladas para el mercado. Las de arriba llevan el sello de los Huertos de la Acequia.','Una etiqueta escrita con tiza: «limones de la loma, no apretar».'],
+ 'plaza-trough':['Un abrevadero de piedra con un caño de bronce. Los burros del mercado beben aquí antes de volver a los huertos.','El agua llega de la fuente por una acequia escondida bajo las losas.'],
  'plaza-railing':['Desde la baranda se ve la calle baja, el parque y las vías del apeadero.','El hierro está caliente al sol. Abajo, el jardín forma una cruz de senderos.'],
 };
 export function plazaRemark(o,s={}){
@@ -80,7 +81,7 @@ export function plazaRemark(o,s={}){
 function pushObj(m,o){m.objects.push(o);return o;}
 function prop(m,kind,x,y,extra={}){
  const label={'plaza-planter':'Jardinera','plaza-hedge':'Seto de boj','plaza-bed':'Arriate','plaza-climber':'Buganvilla','plaza-statue':'La barquera',
-  'plaza-slide':'Tobogán','plaza-parasol':'Terraza de El Candil','plaza-crates':'Cajas del mercado','plaza-railing':'Baranda del mirador'}[kind];
+  'plaza-slide':'Tobogán','plaza-parasol':'Terraza de El Candil','plaza-crates':'Cajas del mercado','plaza-railing':'Baranda del mirador','plaza-trough':'Abrevadero de la Sal'}[kind];
  return pushObj(m,{id:'plaza-'+kind.slice(6)+'-'+x+'-'+y,kind,x,y,solid:extra.solid??true,label,action:'plaza-inspect',opts:{seed:x*131+y*17,...extra.opts}});
 }
 function green(m,kind,x,y,species,solid=true,extra={}){
@@ -153,6 +154,10 @@ export function composeVillaPlaza(m){
  for(const [x,y] of [[7,8],[12,8],[16,9],[20,9],[27,8],[32,9],[1,16],[7,13],[31,14],[37,15],[8,19],[14,18]])prop(m,'plaza-climber',x,y,{solid:false});
  for(const [x,y] of [[2,12],[3,12],[4,12],[1,13],[27,12],[28,12]])prop(m,'plaza-bed',x,y);
  for(const [x,y] of [[24,12],[33,12],[34,12],[37,19],[37,21]])prop(m,'plaza-hedge',x,y);
+ // Shade trees and a drinking trough break the open flanks of the square.
+ for(const [x,y] of [[13,17],[26,16]])green(m,'tree',x,y,'cherry');
+ for(const [x,y] of [[29,14],[10,18]])green(m,'tree',x,y,null);
+ prop(m,'plaza-trough',27,14);
  objects.push({id:'town_bench_37_17',kind:'bench',x:37,y:17,solid:true});
 
  // 4. Lower street: playground, botanical garden and the statue.
@@ -241,7 +246,7 @@ function painter(g){
 const PLATES={
  'plaza-planter':[20,20,2,6],'plaza-hedge':[18,20,1,6],'plaza-bed':[18,18,1,4],'plaza-climber':[20,40,2,26],
  'plaza-statue':[24,40,4,26],'plaza-slide':[32,34,8,18],'plaza-parasol':[30,36,7,20],'plaza-crates':[20,18,2,4],
- 'plaza-railing':[18,14,1,4]
+ 'plaza-railing':[18,14,1,4],'plaza-trough':[36,22,2,8]
 };
 function paintProp(kind,s,v){
  const [w,h,ax,ay]=PLATES[kind],c=canvas(w,h);if(!c)return null;
@@ -308,6 +313,13 @@ function paintProp(kind,s,v){
    R(P.wood[0],x,y,8,7);R(P.wood[1],x+1,y+1,6,5);R(P.wood[2],x,y,8,1);
    for(let i=0;i<5;i++)R(i%2?c:P.cream[2],x+1+i,y-1+(i%2),2,2);
   }
+ }else if(kind==='plaza-trough'){
+  R(P.shade,-1,10,34,4);
+  R(S[0],0,0,32,11);R(S[2],1,0,30,3);R(S[3],1,0,30,1);R(S[1],1,3,30,7);
+  R('#0067a4',3,1,26,2);R(P.teal[1],4,1,20,1);R(P.cream[2],8,1,3,1);
+  for(let x=4;x<30;x+=7)R(S[0],x,4,1,6);
+  R(S[1],13,-6,6,7);R(S[3],13,-6,6,1);R('#c38a3d',15,-3,2,3);R(P.teal[2],15,0,1,1);
+  if(s!==3){R(L[2],0,8,3,3);R(L[3],29,8,3,2);}
  }else if(kind==='plaza-railing'){
   R(S[0],0,8,16,2);
   for(let x=1;x<16;x+=3){R(P.ink,x,-1,1,9);R('#6b6070',x,0,1,3);}
@@ -333,16 +345,21 @@ export const isPlazaStair=(map,x,y)=>map==='town'&&PLAZA_STAIRS.some(([u,v])=>u=
 /** Stone flight cut through the retaining wall: treads, risers, side cheeks. */
 export function paintPlazaStair(p,x,y,land,season){
  const S=P.stone,left=land(x-1,y)!=='stair',right=land(x+1,y)!=='stair';
- p(S[1],0,0,16,16);
+ // Four deep treads: bright nosing, lit tread, cool riser in shadow.
  for(let j=0;j<4;j++){
   const v=j*4;
-  p(S[4-(j===0?0:1)],0,v,16,1);p(S[3],0,v+1,16,1);p(S[2],0,v+2,16,1);p(S[0],0,v+3,16,1);
-  for(let u=2+(j%2)*4;u<16;u+=8)p(S[1],u,v+1,1,2);
-  if(hash(x,y,j)%4===0)p(S[4],2+hash(x,j,y)%10,v+1,3,1);
+  p(S[4],0,v,16,1);p(S[3],0,v+1,16,1);p('#9a8486',0,v+2,16,1);p(S[0],0,v+3,16,1);
+  if(hash(x,y,j)%3===0)p(S[2],1+hash(x,j,y)%11,v+1,4,1);
  }
- if(left){p(S[0],0,0,2,16);p(S[3],0,0,1,16);p(S[4],0,-2,2,2);}
- if(right){p(S[0],14,0,2,16);p(S[2],15,0,1,16);p(S[4],14,-2,2,2);}
- if(season!==3&&hash(x,y,77)%3===0)p('#5b8a3a',left?2:12,14,2,1);
+ // Side cheeks with an iron handrail post: the flight reads at any zoom.
+ for(const [on,u] of [[left,0],[right,13]])if(on){
+  p(S[0],u,-3,3,19);p(S[2],u+1,-3,1,19);p(S[4],u,-3,3,1);
+  p(P.ink,u+1,-9,1,7);p('#6b6070',u+1,-9,1,2);
+ }
+ if(left&&right)p(P.ink,1,-9,14,1);
+ else if(left)p(P.ink,1,-9,16,1);
+ else if(right)p(P.ink,0,-9,15,1);
+ if(season!==3&&hash(x,y,77)%3===0)p('#5b8a3a',left?3:11,14,2,1);
 }
 /** Dressed retaining wall for the plaza (replaces the rough ledge in town). */
 export const isPlazaWall=(map,x,y)=>map==='town'&&WALL_CELLS.has(x+','+y);
