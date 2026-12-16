@@ -71,12 +71,12 @@ function pathPx(x,y,d){
 }
 function pavePx(x,y,d){
  // Adoquín irregular: hileras desplazadas con piedras de anchura variable.
- const row=Math.floor(y/5),off=hash(row,0,8)*6,u=x+off,col=Math.floor(u/(5+((hash(row,Math.floor(u/6),9)*3)|0)));
- const ix=(u%6+6)%6,iy=y%5;
+ const row=Math.floor(y/6),off=Math.floor(hash(row,0,8)*8),u=x+off,col=Math.floor(u/8);
+ const ix=u%8,iy=y%6;
  const t=hash(col,row,10);
- let c=PAVE[t<.3?1:t<.75?2:3];
- if(iy===0||ix===0)c=PAVE[0];else if(iy===1&&ix<4)c=PAVE[4];
- if(d<.08)c=PAVE[0];
+ let c=PAVE[t<.22?2:t<.85?3:4];
+ if(iy===0||ix===0)c=PAVE[1];else if(iy===1&&ix<6)c=PAVE[4];else if(iy===5&&ix>4)c=PAVE[2];
+ if(d<.08)c=PAVE[0];else if(d<.16)c=PAVE[4];
  return c;
 }
 function rockPx(x,y,d){
@@ -89,7 +89,7 @@ function rockPx(x,y,d){
  else{const lit=-u-v*.8+(t-.5)*.3;c=ROCK[lit>.35?4:lit>.05?3:lit>-.25?2:1];}
  if(r>.22&&r<=.27)c=ROCK[1];
  if(hash(x>>1,y>>1,15)>.985)c=ROCK[0];
- if(d<.08)c=ROCK[0];
+ if(d<.12)c=ROCK[0];else if(d<.19)c=ROCK[3];
  return c;
 }
 function sandPx(x,y,d){
@@ -107,18 +107,20 @@ function fieldPx(x,y,d){
  return c;
 }
 function waterPx(x,y,d,t=0){
- const depth=Math.min(1,d/2.2),wave=Math.sin(x*.21+y*.5+Math.sin(y*.13)*2+t);
+ const depth=Math.min(1,d/2.2),wave=Math.sin(x*.08+y*.93+Math.sin(y*.37)*2+t);
  let c=mix(WATER[4],WATER[1],depth);
  if(depth>.6)c=mix(c,WATER[0],(depth-.6));
- if(wave>.93&&hash(x>>2,y,20)>.5)c=WATER[5];
+ if(y>2350&&x<2200)c=mix(c,d<2.6?[22,206,201]:[0,66,119],.55);
+ if(y<800)c=mix(c,[25,153,167],.35);
+ if(wave>.98&&hash(x>>2,y,20)>.5)c=WATER[5];
  if(d<.08)c=WATER[5];else if(d<.16)c=WATER[4];
  return c;
 }
 /** Pinta el suelo de una zona de casillas en un ImageData (16 px por casilla). */
-export function paintGround(img,tx0,ty0,tw,th,season='spring'){
+export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=null){
  const px=img.data,W=tw*PX;
  for(let j=0;j<th*PX;j++)for(let i=0;i<W;i++){
-  const wx=tx0*PX+i,wy=ty0*PX+j,{k,d}=material((wx+.5)/PX,(wy+.5)/PX);
+  const wx=tx0*PX+i,wy=ty0*PX+j,u=(wx+.5)/PX,v=(wy+.5)/PX,{k,d}=override?.(u,v)??material(u/scale,v/scale);
   let c;
   switch(k){
    case 'water':c=waterPx(wx,wy,d);break;
@@ -131,7 +133,7 @@ export function paintGround(img,tx0,ty0,tw,th,season='spring'){
    default:c=grassPx(wx,wy,season,d);
   }
   // Sombra de contacto: la hierba se oscurece junto a peñas y agua.
-  if(k==='grass'&&d<.25){const near=Math.max(capa('rock',(wx+.5)/PX,(wy+.5)/PX),capa('water',(wx+.5)/PX,(wy+.5)/PX));if(near>-.25)c=mix(c,[30,40,20],.25);}
+  if(k==='grass'&&d<.25){const near=Math.max(capa('rock',u/scale,v/scale),capa('water',u/scale,v/scale));if(near>-.25)c=mix(c,[30,40,20],.25);}
   const o=(j*W+i)*4;px[o]=c[0];px[o+1]=c[1];px[o+2]=c[2];px[o+3]=255;
  }
  return img;

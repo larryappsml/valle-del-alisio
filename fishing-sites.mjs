@@ -8,10 +8,10 @@ export const FISHABLE=Object.freeze({
  river:{spot:'river',label:'Pescar en la ribera'},
  beach:{spot:'sea',label:'Pescar en el mar'},
 });
-const validCell=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<40&&p.y>=0&&p.y<30;
+const validCell=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=-64&&p.x<96&&p.y>=-64&&p.y<96;
 const open=k=>k==='water'||k==='deepWater';
 const dry=k=>!open(k)&&k!=='void'&&k!=='wall'&&k!=='mineWall';
-const key=(x,y)=>x+y*40;
+const key=(x,y)=>x+y*160;
 
 /** Identify a cast from a dry, walkable tile into contiguous nearby water. */
 export function fishingTarget(map,from,aim,land,walkable=()=>true){

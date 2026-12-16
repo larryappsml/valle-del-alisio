@@ -52,7 +52,7 @@ export function guide(host,grid,s,go){
   return pin;
  });
  pick.onchange=()=>select(pick.selectedIndex);
- walk.onclick=()=>{const [map,,,x,y]=stops[pick.selectedIndex];go(map,x,y)};
+ walk.onclick=()=>{const [map,,,x,y]=stops[pick.selectedIndex];go(map,x,y,pick.selectedIndex)};
  toggle.onclick=()=>{
   grid.hidden=!grid.hidden;
   picture.hidden=!grid.hidden;

@@ -20,14 +20,14 @@ export function attachAtlasCapture(source){
   if(source.split(old).length!==2)throw Error('Cambió el renderizador: revisar el anclaje '+old);
   source=source.replace(old,value);
  };
- swap('let targetCounter=0;', 'let targetCounter=0, captureAtlas=null;');
+ swap('function render(now,dt,figure=null){', 'let captureAtlas=null; function render(now,dt,figure=null){');
  swap('camX=snapArt(mx);camY=snapArt(my);','camX=captureAtlas?.x??snapArt(mx);camY=captureAtlas?.y??snapArt(my);');
  swap("stack.push({...figurePos,kind:'player'});","if(!captureAtlas)stack.push({...figurePos,kind:'player'});");
  swap("const occludes=['tree'", "const occludes=!captureAtlas&&['tree'");
  swap('ctx.fillRect(0,0,viewW,102);','if(!captureAtlas)ctx.fillRect(0,0,viewW,102);');
  swap('updateHUD();requestAnimationFrame(tick);', `updateHUD();
  const fixedNow=performance.now();
- schedule(state.minute);scheduleVillageInteriors(state.minute);setShifts(state,OUTDOOR_MAPS);
+ schedule(state.minute);scheduleVillageInteriors(state.minute);setShifts(state,OUTDOOR_MAPS);refreshPeople(OUTDOOR_MAPS,visibleObject);
  globalThis.qaAtlas={
   bounds:WORLD_BOUNDS,origins:ORIGINS,
   render(x,y){
