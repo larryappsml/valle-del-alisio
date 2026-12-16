@@ -197,6 +197,11 @@ for(const [k,f] of fill){
  const stony=f.ground==='rock'||f.ground==='snow';
  const forest=!stony&&f.ground!=='sand'&&(r<=band||b==='bosque'&&wood>.35||wood>.68);
  const chance=rim?1:forest?(r<=band?.78:.55):b==='sierra'?.06:b==='costa'?.03:.035;
+ if(stony&&r>=3){
+  // Cumbres y peñascos repartidos en rejilla irregular dentro de la roca, lejos de lo que se pisa.
+  const big=(x+3*y)%7===0&&v%2===0,small=!big&&(2*x+y)%5===0&&v%3===0;
+  if(big||small){props.push(Object.freeze({x,y,wx:x,wy:y,kind:big?'geo-peak':'geo-crag',solid:false,opts:Object.freeze({seed:v%10007})}));continue;}
+ }
  if((v%1000)/1000>=chance)continue;
  const kind=stony?(f.ground==='rock'&&v%4===0?'pine':'rock'):f.ground==='sand'?(v%3===0?'bush':'rock'):
   forest?(b==='bosque'||b==='sierra'?(v%4===0?'tree':'pine'):v%3===0?'pine':v%7===0?'bush':'tree'):v%5===0?'rock':v%3===0?'tree':'bush';

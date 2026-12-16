@@ -81,3 +81,40 @@ export function geoTile(g,kind,x,y,season,land,T,across=false){
  }
  g.drawImage(c,x*T,y*T,T,T);
 }
+
+// Cumbres y peñascos de la sierra: sprites nativos grandes, sin colisión propia
+// (la roca de debajo ya no se pisa). Ancla: esquina superior izquierda de la casilla.
+const GEO_PLATES={'geo-peak':[64,56,24,40],'geo-crag':[34,30,9,16]};
+const propCache=new Map();
+function paintPeak(kind,s,v){
+ const [w,h,ax,ay]=GEO_PLATES[kind],c=document.createElement('canvas');c.width=w;c.height=h;
+ const p=c.getContext('2d'),img=p.createImageData(w,h),px=img.data;
+ const big=kind==='geo-peak',R=ROCK[s].map(hex),snow=SNOW.map(hex),cx=ax+8+(v%3)-1,base=ay+15;
+ const top=big?2:6,shift=((v>>2)%5)-2;
+ const put=(x,y,col,a=255)=>{if(x<0||y<0||x>=w||y>=h)return;const k=(y*w+x)*4;px[k]=col[0];px[k+1]=col[1];px[k+2]=col[2];px[k+3]=a;};
+ for(let y=top;y<=base;y++){
+  const t=(y-top)/(base-top),half=Math.round((big?28:15)*Math.pow(t,big?.85:.75))+((hash(y,v,3)%3)-1)*(t>.2?1:0);
+  const ridge=cx+Math.round(shift*(1-t));
+  for(let x=ridge-half;x<=ridge+half;x++){
+   const lit=x<ridge,edge=x===ridge-half||x===ridge+half;
+   const crack=hash(x>>1,y>>2,v)%9===0;
+   const capLine=(big?16:9)+(hash(x>>2,v,5)%5)+(s===3?10:0);
+   let col=edge?R[3]:lit?(t<.5?R[2]:R[1]):(t<.5?R[1]:R[0]);
+   if(crack&&!edge)col=lit?R[0]:R[3];
+   if(y-top<capLine&&!edge&&(big||s===3))col=lit?snow[0]:snow[1];
+   put(x,y,col);
+  }
+ }
+ for(let x=cx-(big?30:17);x<=cx+(big?30:17);x++)put(x,base+1,[40,38,34],70);
+ p.putImageData(img,0,0);return c;
+}
+/** Dibuja una cumbre o un peñasco; devuelve false para cualquier otro tipo. */
+export function drawGeoProp(g,kind,x,y,o={}){
+ if(!Object.hasOwn(GEO_PLATES,kind))return false;
+ const SE={spring:0,summer:1,autumn:2,winter:3};
+ const s=typeof o.season==='number'?o.season:SE[o.season]??0,v=Math.abs(o.seed|0)%12,key=kind+'/'+s+'/'+v;
+ if(!propCache.has(key))propCache.set(key,paintPeak(kind,s,v));
+ const [w,h,ax,ay]=GEO_PLATES[kind],U=2,smooth=g.imageSmoothingEnabled;
+ g.imageSmoothingEnabled=false;g.drawImage(propCache.get(key),x-ax*U,y-ay*U,w*U,h*U);g.imageSmoothingEnabled=smooth;
+ return true;
+}

@@ -81,7 +81,7 @@ export function naturalGround(x,y,edgeWater){
  const b=biome(x,y);
  if(b==='sierra'){
   const ridge=(hash(x>>2,y>>2,7)%100)/100;
-  if(y<9||y<14&&ridge>.55)return 'snow';
+  if(y<4+8*smooth(x,y,10,9)||y<14&&ridge>.6)return 'snow';
   return 'rock';
  }
  return 'darkGrass';

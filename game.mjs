@@ -26,7 +26,7 @@ import {unitVector,approachPoint,cellOf,sweep} from './free-motion.mjs';
 import {settings,binding,options,storage,sound,play} from './desktop.mjs'
 import {arm,commit,accent,fishingLine,duration} from './motion.mjs'
 import {trailTile} from './illustration.mjs'
-import {geoTile,isGeoGround} from './atlas-geo-art.mjs'
+import {geoTile,isGeoGround,drawGeoProp} from './atlas-geo-art.mjs'
 import {shortestWalk} from './navigation.mjs';
 import {drawOutdoorGround} from './outdoor-ground.mjs';
 import {HIGH_VILLA_ID,VILLA_SITES,villaCanStep} from './villa-relief.mjs';
@@ -1557,7 +1557,7 @@ function render(now,dt,figure=null){
      }
      if(night>.012){const light=localEmission(o.kind,o.x,o.y);if(light)lights.push(light);}
      if(o.kind==='planted-orchard')drawOrchard(ctx,x,y,art);
-     else if(!drawStreetLamp(ctx,o.kind,x,y,art)&&!drawVillaProp(ctx,o.kind,x,y,art)&&!drawPlazaProp(ctx,o.kind,x,y,art))drawObject(ctx,o.kind,x,y,art);
+     else if(!drawStreetLamp(ctx,o.kind,x,y,art)&&!drawVillaProp(ctx,o.kind,x,y,art)&&!drawPlazaProp(ctx,o.kind,x,y,art)&&!drawGeoProp(ctx,o.kind,x,y,art))drawObject(ctx,o.kind,x,y,art);
      if(!reduced&&o.opts?.formerly&&mark?.gone&&mark.until>now)drawTreeFall(ctx,x,y,(now-mark.born)/(mark.until-mark.born),o.opts.formerly==='pine');
      if(!reduced&&['farmhouse','shop','inn','shopfront'].includes(o.type||o.kind)&&mapFor(o.map)?.objects.some(v=>v.npc&&visibleObject(v,o.map)&&Math.abs(v.x-o.sx)<6&&Math.abs(v.y-o.sy)<5)){
        for(let j=0;j<4;j++){
