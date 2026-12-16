@@ -24,3 +24,7 @@ En 0.32.2 de desarrollo: cuatro fachadas jugables redibujadas en `village-houses
 | Muros y escaleras de sillería de la plaza | Nuevos | `villa-art.mjs` |
 | Jardinera, seto, parterre, trepadora, estatua, tobogán, sombrilla, cajas, abrevadero | Nuevos, inspeccionables | `villa-plaza.mjs` |
 | 15 casas de región (Establo de Darío, Astillero, Hospedería, Equipajes, Casa del remo, Estación biológica, Bodega de Olivia, Casa del rancho, Cooperativa, Casa de comidas, Casa del buzo, Lonja, Herbolario, Escuela, Taller de costura) | Nuevas, cada una con muro, tejado y rasgo de oficio propios; sustituyen la granja repetida del atlas antiguo | `village-houses.mjs` (`drawRegionHouse`) |
+| Arrabal de las Salinas: eras de salina con costra de sal, caballones, plazuela, pozo | Nuevo, jugable | `arrabal.mjs`, `shore-art.mjs` (`brine`) |
+| Montón de sal con manta de esparto y estaca | Nuevo, nativo, cambia en otoño | `atlas-geo-art.mjs` |
+| Fachadas Suministros de Inés y Taller de Hugo | Nuevas | `village-houses.mjs` |
+| Interiores Suministros de Inés (mostrador de tienda) y Taller de Hugo (banco de encargos) | Nuevos, con horario | `village-interiors.mjs`, `interiors-detail.mjs` |

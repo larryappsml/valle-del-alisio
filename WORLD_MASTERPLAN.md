@@ -26,3 +26,9 @@ Se adopta **240 × 160 casillas** (3:2, 0,156 casillas por píxel de referencia)
 - Los 17 caminos y el de la Umbría se trazan con A* desde sus extremos locales de 0.32 (mismas puertas de borde), evitando bordear otros distritos y el agua; donde cruzan agua son pasarelas transitables.
 - Relleno: mar y ensenada, lago central y lago alto del plano, desembocadura del río, sierra de roca y nieve con borde ondulado, orla de bosque irregular alrededor de distritos y caminos.
 - Partidas: las coordenadas locales de distrito no cambian. Las guardadas en un camino con `atlasVersion` 32 se colocan en la casilla transitable más cercana con los orígenes antiguos; 0.33 guarda `atlasVersion` 33.
+
+## Atlas 0.34 · Arrabal de las Salinas
+El pueblo del plano ocupa casi la mitad oeste entre la sierra y el lago; la plaza y el barrio alto se quedaban cortos. `arrabal.mjs` añade un tercer distrito del Pueblo en (66,70), entre la villa y los humedales: calle mayor de oeste a este, plazuela empedrada con pozo, ocho eras de salina con sus caballones y una era de secado con montones de sal, y dos casas con puerta e interior (Suministros de Inés y Taller de Hugo).
+- El lago, la aldea, los huertos, los humedales y las ruinas se desplazan entre 2 y 6 casillas al este; la orilla oeste del lago se mueve con su distrito y al sur de la fila 70 queda tierra firme entre arrabal y humedales.
+- La ribera ya no rodea: villa (39,18) → arrabal (0,18) y arrabal (39,20) → humedales (0,20). Quedan 18 caminos más el de la Umbría.
+- Partidas: Iván decidió el 16-dic que no hace falta trasladar partidas antiguas. Se conserva lo ya hecho (0.32 y 0.33 se recolocan en el borde transitable más cercano con `ORIGINS_33`), sin más esfuerzo en ello.

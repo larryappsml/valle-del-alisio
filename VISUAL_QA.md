@@ -27,3 +27,9 @@ Capturas en Chromium real con el mismo encuadre (centro en la fuente): día a zo
 - Plaza: estatua de 1,5 personas de alto sobre pedestal; arriates y jardineras en los flancos que quedaban vacíos; los vecinos del mercado y la plaza se reparten en seis sitios en vez de amontonarse.
 - Sierra: cumbres y peñascos nativos sobre la roca y nieve de borde irregular. Puerto: el mar llega hasta su borde y ya no se ve el rectángulo de agua.
 - Pendiente: los distritos siguen teniendo borde rectangular por dentro; la villa es más pequeña que en el plano.
+
+## 0.34 · Arrabal
+- Capturas en Chromium del arrabal (1× y 2×), de sus dos interiores y panorámica completa. Las salinas se leen como agua somera y lechosa con borde de sal, no como estanques; los caballones son de tierra.
+- Hugo aparece en su taller a las 8:28. Inés no está en una partida nueva porque aún no ha vuelto al valle (misma regla que en el resto del juego).
+- La villa ya no termina en bosque: la calle sigue hacia el arrabal y de allí a los humedales sin pasarela.
+- No coincide todavía: la mitad sur del arrabal tiene poco detalle; el borde oeste del lago sigue siendo recto donde toca su distrito.

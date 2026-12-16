@@ -22,3 +22,6 @@ Rama `claude/villa-de-la-sal`, creada desde `codex/atlas-cartografia` @6ae5601.
 
 ## 0.33 de desarrollo · Atlas (bloque 2)
 Distritos recolocados según el plano, caminos retrazados, relleno con mar, lagos, río, sierra y bosque, y migración de partidas en camino. `node --test`: 107/107. Detalle en [plano maestro](WORLD_MASTERPLAN.md) y [control visual](VISUAL_QA.md).
+
+## 0.34 de desarrollo · Arrabal de las Salinas
+Barrio nuevo junto a la villa con salinas, plazuela, montones de sal dibujados a mano y dos casas con interior: Inés atiende su mostrador de suministros (10:00–12:00 y 13:30–14:30, cuando ya ha vuelto al valle) y Hugo trabaja en su taller (8:00–12:00, con el banco de encargos). `node --test`: 107/107.

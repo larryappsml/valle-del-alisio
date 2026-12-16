@@ -20,3 +20,9 @@ Las cuatro fachadas ya se redibujaron. Falta componer el bloque completo con la 
 - [x] Bloque 2: 15 regiones en coordenadas del plano, 18 caminos a pie, migración de partidas en camino (0.32 → 0.33).
 - [ ] Sierra como macizo con relieve y nieve irregular; puerto: costura del agua en su borde oeste.
 - [ ] Revisar los marcadores de la guía ilustrada frente al nuevo atlas.
+
+## Tras 0.34 (arrabal)
+- [x] Barrio nuevo junto a la villa con casas de interior real (Suministros de Inés, Taller de Hugo).
+- [ ] Más vida en la mitad sur del arrabal (huertos, tendederos, vecinos de paso).
+- [ ] Orillas del lago y de los humedales que tocan el borde recto de un distrito (oeste del lago, este de los humedales).
+- [ ] Bloque 4: animación del agua, luz, clima, panorámicas día/noche y medición de tirones.
