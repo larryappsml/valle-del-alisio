@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000">
+<canvas id="c"></canvas>
+<script type="module">
+import {paintGround,PLANO_W,PLANO_H} from '../../plano-suelo.mjs';
+const p=new URLSearchParams(location.search),x=+p.get('x')||0,y=+p.get('y')||0,w=+p.get('w')||PLANO_W,h=+p.get('h')||PLANO_H,s=p.get('s')||'spring';
+const c=document.getElementById('c');c.width=w*16;c.height=h*16;const g=c.getContext('2d');
+const t0=performance.now();g.putImageData(paintGround(g.createImageData(w*16,h*16),x,y,w,h,s),0,0);
+window.done=performance.now()-t0;
+</script>
