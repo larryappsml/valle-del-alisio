@@ -50,6 +50,8 @@ import {drawPortrait,PORTRAIT_W,PORTRAIT_H} from './portraits.mjs';
 import {voiceMood,spriteMood} from './conversation-art.mjs';
 import {villageVoice} from './village-voices.mjs';
 import {panelEmblems,mapEmblem,itemEmblem} from './ui-icons.mjs';
+import {eveningLight,localEmission,shadeValley} from './local-light.mjs';
+import {addStreetLights,drawStreetLamp} from './street-lights.mjs';
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(['world','area','calendar','clock','money','quest-text','energy','energy-text','health','toast','taskline','near-label','journal','map','bag','act','joystick','thumb','hotbar','panel','panel-kicker','panel-title','panel-body','close','splash','start'].map(id=>[id,$(id)]));
 const output=ui.world.getContext('2d',{alpha:false});
@@ -76,6 +78,7 @@ MAPS.farm.objects.push({...FARM_FEATURES.terrace.object},{...FARM_FEATURES.cave.
 const {room:relicRoom,door:relicDoor}=createRelicHouse();
 OUTDOOR_MAPS[relicDoor.map].objects.push(relicDoor);
 for(const o of relicSites())OUTDOOR_MAPS[o.map]?.objects.push(o);
+addStreetLights(OUTDOOR_MAPS,canWalk);
 const specialRooms={[FARM_CAVE.id]:FARM_CAVE,[NORA_ROOM]:noraRoom,[RELIC_HOUSE_ID]:relicRoom};
 const indoors=id=>isVillageInterior(id)||Object.hasOwn(specialRooms,id)||CITY_MAPS[id]?.indoors===true;
 const mapFor=id=>CITY_MAPS[id]||specialRooms[id]||VILLAGE_INTERIORS[id]||OUTDOOR_MAPS[id]||MAPS[id]||null;
@@ -1372,7 +1375,8 @@ function render(now,dt,figure=null){
  const left=Math.max(minX,Math.floor(camX/T)-1),right=Math.min(maxX-1,Math.ceil((camX+viewW)/T)+1),top=Math.max(minY,Math.floor(camY/T)-2),bottom=Math.min(maxY-1,Math.ceil((camY+viewH)/T)+2);
  ctx.fillStyle=mine()?'#434858':'#587c52';ctx.fillRect(0,0,worldPixels.width*ART_UNITS_PER_PIXEL,worldPixels.height*ART_UNITS_PER_PIXEL);
  ctx.save();ctx.translate(-camX,-camY);
- const stack=[],relics=Object.keys(state.relicHouse.shown),relicStage=Number(relics.length>=2)+Number(relics.length>=4)+Number(relics.length>=6);
+ const outdoors=isOutside||state.location==='puerto-albor',night=outdoors?eveningLight(state.minute).lamps:0;
+ const lights=[],stack=[],relics=Object.keys(state.relicHouse.shown),relicStage=Number(relics.length>=2)+Number(relics.length>=4)+Number(relics.length>=6);
  if(isOutside){
    drawAtlasGround(ctx);
    for(const o of trailProps(left-3,top-3,right+4,bottom+4))stack.push({...o,map:'trail',sx:o.x,sy:o.y});
@@ -1476,8 +1480,9 @@ function render(now,dt,figure=null){
      const occludes=['tree','pine','mill','farmhouse','shop','barn'].includes(o.kind)&&Math.abs(vX-o.x)<1.25&&o.y>vY&&o.y-vY<2.8
      if(occludes)ctx.globalAlpha=.48
      const art={stage:o.kind.startsWith('relic-')?relicStage:undefined,shown:relics,time:reduced?0:now,minute:state.minute,season:state.season,fixed:state.mill,seed:(o.sx??o.x)*131+(o.sy??o.y)*37,id:o.id,label:o.label,map:o.map,...o.opts,state,harvested:!!state.foraged[o.id]&&state.day-state.foraged[o.id]<2,fruit:false};
+     if(night>.012){const light=localEmission(o.kind,o.x,o.y);if(light)lights.push(light);}
      if(o.kind==='planted-orchard')drawOrchard(ctx,x,y,art);
-     else if(!drawVillaProp(ctx,o.kind,x,y,art))drawObject(ctx,o.kind,x,y,art);
+     else if(!drawStreetLamp(ctx,o.kind,x,y,art)&&!drawVillaProp(ctx,o.kind,x,y,art))drawObject(ctx,o.kind,x,y,art);
      if(!reduced&&o.opts?.formerly&&mark?.gone&&mark.until>now)drawTreeFall(ctx,x,y,(now-mark.born)/(mark.until-mark.born),o.opts.formerly==='pine');
      if(mark&&mark.until>now&&mark.hp>0&&mark.max){
        ctx.fillStyle='#4b3b39';ctx.fillRect(x+5,y+29,22,3);
@@ -1502,13 +1507,16 @@ function render(now,dt,figure=null){
  for(const p of particles){if(now<p.b)continue;const f=(now-p.b)/1000;ctx.globalAlpha=clamp(1.2-f*(p.leaf?1.7:3),0,1);ctx.fillStyle=p.color;ctx.fillRect(Math.floor((isOverworld(state.location)?ORIGINS[state.location].x*T:0)+p.x+p.dx*f+(p.leaf?Math.sin(f*16+p.x)*4:0)),Math.floor((isOverworld(state.location)?ORIGINS[state.location].y*T:0)+p.y+p.dy*f+117*f*f),p.leaf?4:2,2);}
  ctx.globalAlpha=1;
  ctx.restore();
- const outdoors=exterior(state.location)||state.location==='puerto-albor',night=clamp((state.minute-1080)/980,0,.29),dusk=clamp(1-Math.abs(state.minute-1080)/100,0,1)*.08;
- if(outdoors&&dusk){ctx.fillStyle='rgba(179,93,67,'+dusk+')';ctx.fillRect(0,0,viewW,viewH);}
- if(outdoors&&night){
-   const coast=state.location==='beach',shade=coast?Math.min(.48,night+Math.max(0,state.minute-1110)*.00136):night;
-   ctx.fillStyle=(coast?'rgba(26,35,89,':'rgba(35,47,83,')+shade+')';ctx.fillRect(0,0,viewW,viewH);
+ if(outdoors){
+   if(night>.012&&state.location==='beach'){
+    const b=ORIGINS.beach;
+    for(let i=0;i<9;i++){
+     const x=20.55+i*.9;
+     lights.push({style:'harbor',x:(b.x+x)*T+12,y:(b.y+16)*T-15+4*Math.sin((x-20.55)*1.3)});
+    }
+   }
+   shadeValley(ctx,{x:camX,y:camY,w:viewW,h:viewH},lights,{minute:state.minute,coast:state.location==='beach',rain:state.rain});
  }
- if(outdoors&&state.rain){ctx.fillStyle='#455a791b';ctx.fillRect(0,0,viewW,viewH);}
  if(outdoors&&state.rain&&!reduced){ctx.fillStyle='#cadee95c';for(let j=0;j<90;j++){const x=((j*83+now*.071)%viewW)|0,y=((j*53+now*.36)%viewH)|0;ctx.fillRect(x,y,1,5);}}
  if(outdoors&&!state.rain&&!reduced){
    const dusk=state.minute>=1080;

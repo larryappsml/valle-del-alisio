@@ -281,7 +281,8 @@ function gear(p,k,o){
    p('#cda88a',0,-16,5,1);p('#ecd6a5',1,-15,2,4);p(P.sun,4,-12,1,1);
  }else if(k==='city-lamp'){
    p(P.shadow,-3,0,7,2);p(P.ink,-1,-15,2,16);p('#768a89',-1,-11,1,7);
-   p(P.navy,-2,-18,4,5);p('#d6ae81',-1,-17,2,4);p('#f4d396',0,-17,1,3);
+   const on=o.map==='albor-arcade'||o.minute>=1100||o.minute<365;
+   p(P.navy,-2,-18,4,5);p(on?'#e1ae6e':'#8e9e89',-1,-17,2,4);p(on?'#fff1ba':'#b0b6a0',0,-17,1,3);
    p(P.ink,-3,-19,6,1);p(P.gold,-2,-20,4,1);
    if(time&&o.minute>=1120)p('#e3b4786e',-3,-17,6,4);
  }else if(k==='city-fountain'){
