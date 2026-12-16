@@ -119,6 +119,90 @@ for(let y=29;y<=41;y+=2)place(552,240,y);
 for(let x=60;x<=93;x+=5)place(157,x,111);
 for(const [x,y] of [[26,91],[81,83],[62,90],[31,85],[72,70],[50,88],[95,102],[91,145]])place(69,x,y);
 
+// Villa apretada como en el plano: casas sin puerta que forman manzanas en los huecos de
+// adoquín. Cada una se prueba antes de fijarla: no puede tapar otra pieza ni cortar el paso
+// a ninguna puerta, escalera o umbral de la villa. Los árboles sueltos de la plaza ceden
+// su sitio a las casas.
+{
+ const box=[8,50,122,120],pool=[36,37,38,39,43,45,49,50,52,262,263,264,265,269,273,274,9,10,11,14,228];
+ const rectOf=(id,x,y)=>{const a=atlas[id];return [x*16+8-a.a[0],y*16+15-a.a[1],a.w,a.h];};
+ const taken=[],trees=new Map(),soft=new Set([151,156,157,551,552,553,554,559,154,155,158,159,160,66,69,248]);
+ const treeCells=new Set(),treeAt=k=>treeCells.has(k);
+ for(let y=box[1]-8;y<box[3]+8;y++)for(const o of rows[y]||[]){
+  if((o.type==='tree'||soft.has(o.id))&&y>=box[1]&&y<box[3]&&o.x>=box[0]&&o.x<box[2]){trees.set(index(o.x,y)+'/'+o.id,o);if(o.type==='tree')treeCells.add(index(o.x,y));}
+  else if(o.type!=='deck'&&o.type!=='wave')taken.push(rectOf(o.id,o.x,o.y));
+ }
+ const overlap=([x,y,w,h])=>taken.some(([u,v,a,b])=>x<u+a+2&&u<x+w+2&&y<v+b&&v<y+h);
+ const goal=[];
+ for(let y=box[1];y<box[3];y++)for(let x=box[0];x<box[2];x++){const c=get(x,y);if(c&&(c.apron||c.ground==='stair'))goal.push(index(x,y));}
+ const walk=(x,y,block)=>{const c=get(x,y),k=index(x,y);return c&&(!c.solid||treeAt(k))&&!block.has(k)&&!['water','rock'].includes(c.ground);};
+ const reach=block=>{
+  const seen=new Set([index(72,91)]),q=[[72,91]];
+  for(let i=0;i<q.length;i++){const [x,y]=q[i];
+   for(const [u,v] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
+    if(u<box[0]-6||u>box[2]+6||v<box[1]-6||v>box[3]+6)continue;
+    const k=index(u,v);if(seen.has(k)||!walk(u,v,block))continue;seen.add(k);q.push([u,v]);}}
+  return seen;
+ };
+ const base=reach(new Set()),need=goal.filter(k=>base.has(k));
+ const drop=o=>{rows[o.y]=rows[o.y].filter(p=>p!==o);const c=get(o.x,o.y);if(c&&o.type==='tree'){c.solid=false;treeCells.delete(index(o.x,o.y));}trees.delete(index(o.x,o.y)+'/'+o.id);};
+ let last=-1;
+ for(let y=box[1]+4;y<box[3];y+=2)for(let x=box[0]+3;x<box[2]-3;x++){
+  const id=pool[seed(x,y)%pool.length];if(id===last)continue;
+  const a=atlas[id],r=rectOf(id,x,y),l=Math.floor((a.a[0]-5)/16),rr=Math.floor((a.w-a.a[0]-5)/16);
+  if(r[0]<box[0]*16||r[0]+r[2]>box[2]*16||r[1]<box[1]*16)continue;
+  const foot=new Set();let ok=true;
+  for(let v=y-2;v<=y+2&&ok;v++)for(let u=x-l-1;u<=x+rr+1;u++){const c=get(u,v),k=index(u,v);
+   if(!c||c.solid&&!treeAt(k)||c.apron||c.ground!=='pave'||c.paint){ok=false;break;}
+   if(v<=y)foot.add(k);}
+  if(!ok||overlap(r))continue;
+  const after=reach(foot);if(need.some(k=>!after.has(k)))continue;
+  for(const o of [...trees.values()]){const tx=o.x*16+8,ty=o.y*16+15;if(tx>r[0]-12&&tx<r[0]+r[2]+12&&ty>r[1]&&ty<=r[1]+r[3]+(o.type==='tree'?8:2))drop(o);}
+  place(id,x,y,'house');taken.push(r);last=id;
+ }
+}
+
+// Jardines: el adoquín que queda lejos de casas, umbrales y escaleras vuelve a ser hierba,
+// así la villa son calles entre manzanas y huertos, no una explanada. El borde sale de un
+// campo de distancias interpolado, nunca a escuadra.
+const GARDEN=[6,48,124,122],GW=GARDEN[2]-GARDEN[0],GH=GARDEN[3]-GARDEN[1],gardenSD=new Float32Array(GW*GH).fill(-9);
+{
+ const inBox=(x,y)=>x>=GARDEN[0]&&x<GARDEN[2]&&y>=GARDEN[1]&&y<GARDEN[3];
+ const gi=(x,y)=>(x-GARDEN[0])+(y-GARDEN[1])*GW;
+ const far=new Uint8Array(GW*GH).fill(255),q=[];
+ for(let y=GARDEN[1];y<GARDEN[3];y++)for(let x=GARDEN[0];x<GARDEN[2];x++){
+  const c=get(x,y);
+  if(!c||c.solid||c.apron||c.paint||c.ground!=='pave'){far[gi(x,y)]=0;q.push([x,y]);}
+ }
+ for(let i=0;i<q.length;i++){const [x,y]=q[i],d=far[gi(x,y)];
+  for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){const a=x+u,b=y+v;if(!inBox(a,b))continue;const k=gi(a,b);if(far[k]>d+1){far[k]=d+1;q.push([a,b]);}}}
+ const garden=new Uint8Array(GW*GH);
+ for(let y=GARDEN[1];y<GARDEN[3];y++)for(let x=GARDEN[0];x<GARDEN[2];x++){
+  const k=gi(x,y);if(far[k]>=2&&Math.hypot(x-74,(y-88)*1.2)>11)garden[k]=1;
+ }
+ // Apertura: fuera las tiras de una casilla, para que queden céspedes redondeados.
+ const open=new Uint8Array(GW*GH);
+ for(let y=1;y<GH-1;y++)for(let x=1;x<GW-1;x++){let all=1;for(let v=-1;v<=1&&all;v++)for(let u=-1;u<=1;u++)if(!garden[x+u+(y+v)*GW]){all=0;break;}open[x+y*GW]=all;}
+ for(let y=1;y<GH-1;y++)for(let x=1;x<GW-1;x++){const k=x+y*GW;if(!garden[k])continue;let any=0;for(let v=-1;v<=1&&!any;v++)for(let u=-1;u<=1;u++)if(open[x+u+(y+v)*GW]){any=1;break;}garden[k]=any;}
+ // Distancia con signo (en casillas) al borde del jardín.
+ const sd=(want)=>{const D=new Float32Array(GW*GH).fill(99),qq=[];
+  for(let k=0;k<GW*GH;k++)if(garden[k]!==want){D[k]=0;qq.push(k);}
+  for(let i=0;i<qq.length;i++){const k=qq[i],x=k%GW,y=(k/GW)|0;
+   for(const [u,v,w] of [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.41],[1,-1,1.41],[-1,1,1.41],[-1,-1,1.41]]){
+    const a=x+u,b=y+v;if(a<0||b<0||a>=GW||b>=GH)continue;const j=a+b*GW;if(D[j]>D[k]+w){D[j]=D[k]+w;qq.push(j);}}}
+  return D;};
+ const ins=sd(1),out=sd(0);
+ for(let k=0;k<GW*GH;k++)gardenSD[k]=garden[k]?ins[k]-.5:.5-out[k];
+ for(let y=GARDEN[1];y<GARDEN[3];y++)for(let x=GARDEN[0];x<GARDEN[2];x++)if(garden[gi(x,y)]){const c=get(x,y);c.ground='grass';c.base={k:'grass',d:gardenSD[gi(x,y)]};}
+}
+function gardenAt(x,y){
+ const u=x-.5-GARDEN[0]+.35*Math.sin(y*2.3)+.2*Math.sin(x*3.1+y),v=y-.5-GARDEN[1]+.35*Math.sin(x*2.1)+.2*Math.cos(y*2.9);
+ if(u<0||v<0||u>=GW-1||v>=GH-1)return null;
+ const i=u|0,j=v|0,fx=u-i,fy=v-j,o=i+j*GW;
+ const t=gardenSD[o]+(gardenSD[o+1]-gardenSD[o])*fx,b=gardenSD[o+GW]+(gardenSD[o+GW+1]-gardenSD[o+GW])*fx;
+ return t+(b-t)*fy;
+}
+
 function plant(x,y,id){
  const c=get(x,y);
  if(y>101&&x>143&&[[210,136,18,12],[221,155,15,8],[252,177,24,12],[187,182,14,9],[253,117,11,10],[277,142,8,7],[173,151,8,8],[185,170,8,6]].some(([u,v,w,h])=>((x-u)/w)**2+((y-v)/h)**2<1))return;
@@ -259,6 +343,12 @@ const pinsIndex={ridge:0,'pine-pass':1,station:2,'villa-alta':5,town:6,lake:7,'o
 const cache=new Map();
 function ground(x,y){
  const c=get(Math.floor(x),Math.floor(y));
+ const gd=!c?.paint&&gardenAt(x,y);
+ if(gd&&gd>-1.2){
+  if(gd>0)return {k:'grass',d:gd};
+  const t=c.base?.k==='pave'||c.ground==='pave'?terrainAt(x,y):null;
+  if(t?.k==='pave')return {k:'pave',d:Math.min(t.d,-gd)};
+ }
  if(!c?.paint){
   // Use only uniform interiors. Never flatten depth gradients at chunk boundaries.
   if(c&&c.base.d>1.8&&['grass','pave','sand','field'].includes(c.base.k)
