@@ -119,26 +119,45 @@ function bench(p,winter){
  for(const x of [-1,33]){b(C.cool,x,6);b(C.cool,x,12);b(C.cool,x,18);}
  if(winter){b('#bdcebd',-4,16,19);b('#dde3cd',-3,15,9);}
 }
-function stall(p){
- const {b,ln}=p;
- shade(p,16,26,16,3);
- legs(p,-2,14,36,13);
- for(const x of [0,31]){
-  b(C.darkWood,x,-3,3,28);b(C.wood,x+1,-2,1,25);
+const stalls=Object.freeze({
+ 'stall-fruta':{cloth:['#8e372f','#c95a38','#f28b54'],goods:'fruta'},
+ 'stall-verdura':{cloth:['#936324','#d69b36','#ffd268'],goods:'verdura'},
+ 'stall-loza':{cloth:['#2d536d','#427f9f','#70b8cc'],goods:'loza'},
+});
+function stall(p,{cloth:[shadeColor,mid,lit],goods}){
+ const {b,ln,el}=p;
+ shade(p,17,28,21,5);
+ b(C.darkWood,-1,-1,3,28);b(C.lightWood,0,-1,1,25);
+ b(C.darkWood,31,-1,3,28);b(C.lightWood,32,-1,1,25);
+ b(C.darkWood,-5,18,42,10);b(C.wood,-4,19,40,8);b(C.sawn,-3,19,38,2);
+ for(let j=0;j<4;j++)b(j%2?C.lightWood:C.darkWood,-2,21+j*2,36);
+ for(const x of [1,29]){b(C.umber,x,20,2,8);b(C.plaster,x,21,1);}
+ b(C.umber,-6,16,43,3);b(C.sawn,-6,15,43,2);
+ for(let y=-10;y<=7;y++){
+  const inset=Math.max(0,Math.floor((-y+2)/4));
+  for(let x=-5+inset;x<=36-inset;x++){
+   if(y===7&&((x+5)%8===0||(x+6)%8===0))continue;
+   const band=(x+5+Math.floor(y/5)+2)%8<4;
+   const ramp=y<-7?2:y<4?1:0;
+   b(band?[C.sand,C.cream,C.light][ramp]:[shadeColor,mid,lit][ramp],x,y);
+  }
  }
- b(C.clay[0],-2,0,36,8);b(C.clay[3],-2,-3,36,6);b(C.clay[1],-2,3,36,2);
- for(const x of [1,11,21,31]){
-  b(C.cream,x,-2,4,8);b(C.light,x,-3,3,2);b(C.sand,x,5,4);
+ b(shadeColor,-3,4,36);ln(lit,2,-9,31,-9);
+ for(const x of [3,15,27]){
+  if(goods==='loza'){
+   el(C.aqua[0],x,13,4,3);el(C.light,x,12,3,2);
+   b(C.aqua[3],x-2,12,4);b(C.aqua[0],x-1,12,2);
+   b(C.aqua[1],x+4,11,3,4);b(C.aqua[4],x+4,10,3);b(C.light,x+4,12,1,2);
+  }else{
+   b(C.darkWood,x-4,10,10,6);b(C.sawn,x-4,14,10,2);b(C.wood,x-3,15,8);
+   for(const [j,dy] of [[-2,0],[1,-1],[4,0]]){
+    const c=goods==='fruta'?(x===15?['#bc4e45','#f68863']:['#c76628','#ffae4f']):(x===15?['#67486d','#b180aa']:['#356339','#93b65e']);
+    el(c[0],x+j,11+dy,1,1);b(c[1],x+j-1,10+dy);b('#476843',x+j,9+dy);
+   }
+  }
  }
- for(let x=-2;x<34;x+=5)b(C.clay[0],x,7,3);
- b(C.darkWood,-1,15,34,8);b(C.wood,0,16,32,8);b(C.lightWood,0,18,32,4);
- b(C.sawn,0,15,33,2);b(C.wood,1,22,30);
- for(const x of [4,16,26]){
-  b(C.darkWood,x-2,12,8,3);b(C.wood,x-1,13,7,2);
-  b(C.clay[2],x,10,4,3);b(C.clay[4],x,10,2);b('#82945c',x+3,10,3);
- }
- b(C.aqua[0],20,18,8,4);b(C.aqua[2],20,18,7,3);b(C.cream,21,19,4);
- ln(C.wood,3,24,8,19);ln(C.wood,28,21,30,24);
+ if(goods==='loza') {b(C.cream,13,20,10,5);b(C.aqua[2],13,22,10);b(C.aqua[0],17,21,2,4);}
+ else {b(C.cream,20,20,8,4);b(mid,21,21,5);b(C.darkWood,23,22,3);}
 }
 function table(p,work){
  const {b,ln}=p;
@@ -179,7 +198,9 @@ function mode(k,x,y,o){
  if(k==='fountain')return k;
  if(k==='bed')return k;
  if(k==='table'&&o.map==='town'){
-  if(o.market||o.id==='town_table_23_16'||x===736&&y===512)return 'stall';
+  if(o.id==='town_table_27_17'||x===864&&y===544)return 'stall-verdura';
+  if(o.id==='town_table_29_17'||x===928&&y===544)return 'stall-loza';
+  if(o.market||o.id==='town_table_23_16'||x===736&&y===512)return 'stall-fruta';
   return 'cafe';
  }
  if(k==='table'&&(o.map==='house'||/trabajo/i.test(o.label||'')))return 'work';
@@ -199,7 +220,7 @@ function draw(p,m,season){
   case 'bed':bed(p);break;
   case 'board':board(p);break;
   case 'bench':bench(p,season===3);break;
-  case 'stall':stall(p);break;
+  case 'stall-fruta':case 'stall-verdura':case 'stall-loza':stall(p,stalls[m]);break;
   case 'work':table(p,true);break;
   case 'cafe':table(p,false);break;
  }

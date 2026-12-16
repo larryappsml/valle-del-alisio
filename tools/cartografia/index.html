@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesa cartográfica · Valle del Alisio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#201b25;color:#faedce;font:16px system-ui}header{background:#302735;padding:1rem 1.4rem}h1{font-size:1.55rem;margin:0}p{margin:.5rem 0}main{display:grid;grid-template-columns:280px 1fr;gap:14px;padding:14px}aside{background:#302735;padding:14px;border:1px solid #695663}label{display:block;margin:.65rem 0}input,select,button{accent-color:#db8e50;font:inherit;max-width:100%}select,input[type=text]{width:100%}button{padding:.35rem .65rem;margin:3px 4px 3px 0;background:#f1d2aa;color:#29202b;border-radius:4px;border:1px solid #f1d2aa;cursor:pointer}button:focus-visible,canvas:focus-visible{outline:2px solid #ffe886}small{color:#ecd1b6}#viewport{overflow:auto;background:#18151c;min-height:320px;max-height:calc(100vh - 180px)}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:crosshair}#status{min-height:3em;font-size:.92em}fieldset{border:1px solid #695663;padding:.4rem .65rem;margin:.75rem 0}@media(max-width:800px){main{grid-template-columns:1fr}#viewport{max-height:70vh}}
+</style>
+<header><h1>Mesa cartográfica</h1><p>Valle del Alisio · referencia 1536 × 1024 · trazado independiente del juego</p></header>
+<main><aside>
+<label>Cuadrícula <select id="grid"><option value="0">Oculta</option><option value="16" selected>Cada 16 casillas</option><option value="32">Cada 32 casillas</option><option value="64">Cada 64 casillas</option></select></label>
+<label>Zoom <input id="zoom" type="range" min="100" max="300" step="25" value="100"></label>
+<label>Comparativa 3:2 <input id="overlay" type="file" accept="image/png,image/webp,image/jpeg"></label>
+<label>Opacidad de la comparativa <input id="alpha" type="range" min="0" max="100" value="50"></label>
+<label>Ficha <select id="features"><option value="">Nueva ficha</option></select></label>
+<label>Tipo <select id="kind"><option value="hito">Hito</option><option value="camino">Camino</option><option value="agua">Agua</option><option value="relieve">Relieve</option><option value="edificio">Edificio</option><option value="conexion">Conexión</option><option value="region">Región</option></select></label>
+<label>Nombre <input id="label" type="text" maxlength="100"></label>
+<label>Cota relativa <input id="level" type="number" step="1" min="-9" max="20"></label>
+<fieldset><legend>Conexiones</legend><label>Desde <select id="from"></select></label><label>Hasta <select id="to"></select></label></fieldset>
+<small>Clic en el mapa para añadir puntos. Arrastra un vértice para corregirlo. En edificios y regiones usa dos esquinas.</small>
+<div><button id="undo">Quitar punto</button><button id="apply">Guardar ficha</button><button id="remove">Borrar ficha</button></div>
+<div><button id="download">Exportar JSON</button><label>Abrir trazado JSON <input id="import" type="file" accept=".json,application/json"></label></div>
+</aside><section><p id="status" role="status">Cargando plano…</p><div id="viewport"><canvas id="canvas" width="1536" height="1024" tabindex="0" aria-label="Plano de referencia editable"></canvas></div></section></main>
+<script type="module" src="./editor.mjs"></script>
+</html>

@@ -1,0 +1,10 @@
+# Pendientes | Atlas del Alisio
+
+- [ ] Completar el inventario visual de la plaza; segmentar cuatro edificios, plaza, jardines, vías, faroles, accesos, escaleras y franjas de altura.
+- [ ] Reconstruir las fachadas y el bloque de escalinatas en el juego, revisar desde posición de paseo y con una panorámica local; mantener puertas y rutas.
+- [ ] Ajustar la paleta con muestras de materiales tomadas de recortes, no por frecuencia global. Ensayar cada textura a escala 1×.
+- [ ] Corregir distancias de camino y nivel de los subsectores. Medir tiempos de recorridos antes de decidir tamaño final.
+- [ ] Trazar las costas, perímetros, caminos, montañas y edificios que faltan. Los contornos iniciales incluyen secciones incompletas.
+- [ ] Diseñar migración del atlas conservando partidas y 44 residentes. Verificar todas las puertas y reentradas.
+- [ ] Añadir interacciones por región, animaciones, transiciones naturales y revisión de iluminación de día y noche.
+- [ ] Validar a pie, con ratón, después de recargar partida y a 2×/4×. Comparar cada región ensamblada con el original antes de publicar.
