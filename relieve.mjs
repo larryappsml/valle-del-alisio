@@ -24,20 +24,70 @@ const pond=polygon([[261,42],[266,38],[276,37],[282,41],[280,46],[272,48],[264,4
 const spring=polygon([[65,33],[73,30],[87,29],[96,32],[94,38],[82,41],[71,40]]);
 const field=polygon([[203,14],[218,13],[219,28],[212,43],[204,43]]);
 const area=(k,d=3)=>({k,d});
+// Centre lines in world tiles. Bin by 8-tile blocks so only local paths are sampled.
+const trails=new Map();
+for(const line of [
+ [[18.5,33.5],[18.5,36],[21,38],[23,41],[29,42],[36,42],[41,44]],
+ [[14,41],[16,41],[21,38],[26,39],[28,39]],
+ [[8.5,35],[11,37],[16,37],[18.5,36]],
+ [[153.5,75],[153.5,78.5],[158,79],[162,82.8],[189,82.8]],
+ [[148,72],[153,71],[158,72],[159,76],[158,79]],
+ [[148,72],[147,75],[148,78],[150,78.5],[153.5,78.5]],
+ [[147,122],[161,120],[180,124],[191,131],[197,138],[210,139],[223,139],[239,132],[249,125],[265,120]],
+ [[146,138],[161,141],[172,150],[186,149],[197,138]],
+ [[141,152],[158,154],[172,150],[179,163],[186,170],[187,183]],
+ [[210,135],[210,139],[212,149],[221,155],[239,158],[251,151],[272,144],[277,139]],
+ [[221,155],[216,167],[207,175],[187,183]],
+ [[216,167],[227,176],[238,177],[253,177],[268,174],[276,160],[272,144]],
+ [[239,132],[241,122],[234,113],[217,109],[207,100]],
+ [[239,158],[242,170],[238,177]],
+ [[116,121],[103,116],[95,115],[82,118],[74,130]],
+ [[48,117],[46,123],[49,131]],
+ [[19,160],[19,166],[14,167],[15,164]]
+]){
+ for(let i=1;i<line.length;i++){
+  const [a,b]=line[i-1],[c,d]=line[i],u=c-a,v=d-b;
+  for(let j=(Math.min(b,d)-4)>>3;j<=(Math.max(b,d)+4)>>3;j++)
+  for(let k=(Math.min(a,c)-4)>>3;k<=(Math.max(a,c)+4)>>3;k++){
+   const key=j*40+k;
+   if(!trails.has(key))trails.set(key,[]);
+   trails.get(key).push({a,b,u,v,inv:1/(u*u+v*v)});
+  }
+ }
+}
+function trail(x,y){
+ let d=16;
+ for(const {a,b,u,v,inv} of trails.get((y>>3)*40+(x>>3))||[]){
+  const t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)*inv));
+  d=Math.min(d,(x-a-u*t)**2+(y-b-v*t)**2);
+ }
+ const w=Math.sqrt(d)-1.25;
+ return w<0?area('path',-w):area('grass',w);
+}
 export function terrainAt(x,y){
- x+=.19*Math.sin(y*2.7)+.12*Math.cos(y*4+x);
- y+=.17*Math.sin(x*1.9)+.09*Math.cos(x*3+y);
+ x+=.16*Math.sin(y*1.7)+.065*Math.cos(y*3+x);
+ y+=.135*Math.sin(x*1.5)+.055*Math.cos(x*3+y);
+ // A continuous channel from the lake to the falls. Blend the two banks at the fork.
+ if(x>108&&x<155&&y>109){
+  const u=128+10*Math.sin((Math.min(y,151)-124)*.072)-Math.max(0,y-151)*.065+1.6*Math.sin((y-151)*.23);
+  const width=4+6*Math.max(0,Math.min(1,(154-y)/10));
+  const d=Math.min(width-Math.abs(x-u),y-109);
+  if(d>0)return area('water',y<122?Math.max(d,lake(x,y)):d);
+  if(y>121&&x>=119)return trail(x,y);
+ }
  if(x<119&&y>=119){
   const d=Math.min(bay(x,y),-cape(x,y));
   if(d>0)return area('water',d);
-  if(d>-1.2&&x<70)return area('rock',-d);
+  if(y<152&&x>16&&x<73&&y>143&&d>-.8)return area('quay',-d);
+  if(d>-1.2&&(x<12||y>153&&x<50))return area('rock',-d);
   const a=town(x,y);if(a>0)return area('pave',Math.min(a,-d));
   if(x>=73&&y>147&&d>-6)return area('sand',-d);
-  if(x<45&&y>153)return area('grass',-d);
+  return trail(x,y);
  }
  if(x>110&&x<195&&y>=50&&y<=121){
   const d=Math.min(lake(x,y),-island(x,y),-quay(x,y));
   if(d>0)return area('water',d);
+  if(island(x,y)>0)return trail(x,y);
   if(d>-1.3)return area('grass',-d);
  }
  if(x<121&&y>49&&y<119){
@@ -53,14 +103,18 @@ export function terrainAt(x,y){
  if(y>26&&y<43&&x>62&&x<99){
   const d=spring(x,y);if(d>0)return area('water',d);
  }
- if(x>113&&x<155&&y>116){
-  const u=128+10*Math.sin((y-124)*.072),width=y<147?10:4;
-  const d=width-Math.abs(x-u);
-  if(d>0)return area('water',d);
-  if(d>-1.2)return area('grass',-d);
+ if(x>202&&x<218&&y>129&&y<140){
+  const plaza=5.6-Math.hypot(x-210.5,(y-134.4)*1.6);
+  if(plaza>0)return area('pave',plaza);
+ }
+ if(x>=155&&y>111&&!(x>249&&y<128)&&!(x>266&&y<146))return trail(x,y);
+ if(x>6&&x<42&&y>33&&y<45){
+  const k=trail(x,y);
+  if(k.k==='path')return k;
+  if(material(x/1.2,y/1.2).k==='path')return k;
  }
  const m=material(x/1.2,y/1.2);
- if(m.k==='water'&&(y>48&&y<117||x<113&&y>124||x>181||x<55||x>64&&y<44))return area('grass');
+ if(m.k==='water'&&(y>115||y>48&&y<117||x<113&&y>124||x>181||x<55||x>64&&y<44))return area('grass');
  if(m.k==='rock'&&y>117&&x<158&&x>110)return area('grass');
  if(m.k==='rock'&&y>53&&y<103&&x<117)return area('grass');
  if(m.k==='field'&&x>=190)return area('grass');

@@ -65,7 +65,8 @@ function pathPx(x,y,d){
  const m=vnoise(x,y,14,6)+(hash(x,y,8)-.5)*.1;
  let c=PATH[m<.4?2:3];
  if(hash(x>>1,y>>1,5)>.97)c=PATH[1];
- if(d<.09)c=PATH[0];else if(d<.17)c=PATH[1];
+ const rim=d*16+hash(x>>1,y>>1,42);
+   if(rim<1.15)c=[137,111,51];else if(rim<2.5)c=PATH[0];else if(rim<4)c=PATH[1];
  if(hash(x>>1,y>>1,7)>.985)c=PAVE[1];   // guijarros
  return c;
 }
@@ -80,17 +81,19 @@ function pavePx(x,y,d){
  return c;
 }
 function rockPx(x,y,d){
- // Peña del plano: bloques redondeados alargados en vertical, luz arriba a la izquierda.
- const cw=9,ch=15,col=Math.floor(x/cw),off=hash(col,0,11)*ch,row=Math.floor((y+off)/ch);
- const u=(x-col*cw)/cw-.5,v=((y+off)-row*ch)/ch-.5,r=u*u*1.6+v*v;
- const t=hash(col,row,13);
- let c;
- if(r>.27)c=ROCK[0];
- else{const lit=-u-v*.8+(t-.5)*.3;c=ROCK[lit>.35?4:lit>.05?3:lit>-.25?2:1];}
- if(r>.22&&r<=.27)c=ROCK[1];
- if(hash(x>>1,y>>1,15)>.985)c=ROCK[0];
- if(d<.12)c=ROCK[0];else if(d<.19)c=ROCK[3];
- return c;
+ // Stagger the strata. A broken lip catches the sun, then splits into facets.
+ const j=y+Math.floor(2*Math.sin(x*.087)+Math.sin(x*.31)),row=Math.floor(j/13);
+ const v=j-row*13,shift=Math.floor(hash(row,7,9)*19)+Math.floor((13-v)/5);
+ const col=Math.floor((x+shift)/18),u=x+shift-col*18;
+ const n=hash(col,row,11),cut=2+Math.floor(n*4);
+ const ridge=Math.abs(u-8)+Math.max(0,4-v);
+ let k=v<2?4:u<cut?3:u<11-n*3?2:1;
+ if(v>9+n*2||ridge>10)k=1;
+ if(v===12||u===0||ridge>=12||v>6&&u===12+(v>>2)&&n>.62)k=0;
+ if(v===3&&u>cut+2&&u<12&&n>.35)k=3;
+ if(d<.09)k=0;
+ else if(d<.2)k=3;
+ return ROCK[k];
 }
 function sandPx(x,y,d){
  const n=hash(x,y,16);let c=SAND[n<.2?1:n<.85?2:3];
@@ -106,15 +109,29 @@ function fieldPx(x,y,d){
  if(d<.1)c=SOIL[0];
  return c;
 }
-function waterPx(x,y,d,t=0){
- const depth=Math.min(1,d/2.2),wave=Math.sin(x*.08+y*.93+Math.sin(y*.37)*2+t);
- let c=mix(WATER[4],WATER[1],depth);
- if(depth>.6)c=mix(c,WATER[0],(depth-.6));
- if(y>2350&&x<2200)c=mix(c,d<2.6?[22,206,201]:[0,66,119],.55);
- if(y<800)c=mix(c,[25,153,167],.35);
- if(wave>.98&&hash(x>>2,y,20)>.5)c=WATER[5];
- if(d<.08)c=WATER[5];else if(d<.16)c=WATER[4];
- return c;
+const coast=ramp(['#064472','#07578a','#056e9c','#008cb0','#0baabb','#35c3bf','#81e6d5','#e3ffff']);
+const lakeBlue=ramp(['#064268','#07577f','#076996','#1286a2','#239fae','#56bcb6','#99d6bf','#e3ffff']);
+function waterPx(x,y,d){
+ const sea=y>2080&&x<1890,p=sea?coast:lakeBlue;
+ const band=hash(x>>3,y>>1,80),wave=hash(x>>3,y,18);
+ const depth=d+(band-.5)*.24;
+ let k=depth<.38?5:depth<.78?4:depth<1.6?3:depth<2.8?2:1;
+ if(wave>.95&&x%8<5)k=Math.min(6,k+2);
+ else if(wave<.09)k--;
+ if(sea){
+  if(d<.09||d<.2&&band>.58||Math.abs(d-.45)<.04&&wave>.52)return coast[7];
+  if(d<.26)return coast[6];
+ }else{
+  // Bank profile measured in native pixels, continuous at chunk boundaries.
+  const h=d*16,lip=hash(x>>2,y>>2,41);
+  if(h<1.25)return [89,117,43];
+  if(h<2.4)return [212,167,88];
+  if(h<4+lip*2)return lip>.7?ROCK[2]:[127,83,56];
+  if(h<6.5)return [51,61,65];
+  if(h<8)return p[2];
+  if(h<9&&wave>.42)return p[6];
+ }
+ return p[k];
 }
 /** Pinta el suelo de una zona de casillas en un ImageData (16 px por casilla). */
 export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=null){
@@ -123,6 +140,11 @@ export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=n
   const wx=tx0*PX+i,wy=ty0*PX+j,u=(wx+.5)/PX,v=(wy+.5)/PX,{k,d}=override?.(u,v)??material(u/scale,v/scale);
   let c;
   switch(k){
+   case 'quay':{
+    const j=Math.floor(d*16),col=(wx+(j<6?0:8))%16;
+    c=j===0||j===6||col===0?ROCK[0]:j<3?ROCK[1]:j===5||j===12?PAVE[4]:j<6?ROCK[2]:PAVE[2];
+    break;
+   }
    case 'water':c=waterPx(wx,wy,d);break;
    case 'path':c=pathPx(wx,wy,d);break;
    case 'pave':c=pavePx(wx,wy,d);break;
@@ -133,7 +155,7 @@ export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=n
    default:c=grassPx(wx,wy,season,d);
   }
   // Sombra de contacto: la hierba se oscurece junto a peñas y agua.
-  if(k==='grass'&&d<.25){const near=Math.max(capa('rock',u/scale,v/scale),capa('water',u/scale,v/scale));if(near>-.25)c=mix(c,[30,40,20],.25);}
+  if(k==='grass'&&d<.18)c=PAL[season]?.grass[d<.07?0:1]||c;
   const o=(j*W+i)*4;px[o]=c[0];px[o+1]=c[1];px[o+2]=c[2];px[o+3]=255;
  }
  return img;

@@ -9,6 +9,7 @@ const gardens=[
  [150,76,1.4,.8],[156,76,1.4,.8],[145,80,2,1],[162,81,2,1],
  [166,16,2,1],[180,20,2,1],[133,30,2,1],[157,30,2,1]
 ];
+export const nearBed=(x,y)=>gardens.some(([u,v,w,h])=>Math.abs(x-u)<=w+1&&Math.abs(y-v)<=h+1);
 function bed(g,x,y,w,h,s){
  const ink=(i,j,a,b,c)=>draw(g,x+i,y+j,a,b,c);
  for(let j=-h;j<=h;j++){
@@ -155,9 +156,7 @@ export function wildlife(g,box,time,get){
    draw(g,u+i+4,v+j+6,7,3,'#003b6277');draw(g,u+i+1,v+j+5+f%2,3,4,'#003b6266');
    draw(g,u+i+6,v+j+6,3,1,'#75dee799');
   }
-  if(get(x,y-1)?.ground==='sand'||get(x,y-1)?.ground==='rock'){
-   for(let i=0;i<16;i+=2)draw(g,u+i,v+2+Math.sin((u+i+f)*.3)*2,2,1+(i%3===0),'#e3ffffcc');
-  }
+
  }
  g.restore();
 }

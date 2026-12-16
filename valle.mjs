@@ -1,9 +1,8 @@
 import {tiles} from './azulejos.mjs';
-import {courtyard,accents,wildlife} from './primavera.mjs';
+import {nearBed,courtyard,accents,wildlife} from './primavera.mjs';
 import {arbolPixel} from './arbolado.mjs';
 import atlas from './piezas.mjs';
 import {terrainAt} from './relieve.mjs';
-import {crown} from './copas.mjs';
 import {paintGround} from './plano-suelo.mjs';
 import {PLANO_ARBOLES,PLANO_ESCALERAS} from './plano-datos.mjs';
 const W=288,H=192,S=1.2;
@@ -25,7 +24,12 @@ function district(x,y){
 }
 const grid=[],rows=Array.from({length:H},()=>[]),spots=new Map(),placed=new Map(),index=(x,y)=>x+y*W;
 const get=(x,y)=>x>=0&&x<W&&y>=0&&y<H?grid[index(x,y)]:null;
-const seed=(x,y)=>((Math.imul(x+109,163729)^Math.imul(y+57,298711))>>>0);
+function seed(x,y){
+ let n=Math.imul(x+109,163729)^Math.imul(y+57,298711);
+ n=Math.imul(n^(n>>>16),0x7feb352d);
+ n=Math.imul(n^(n>>>15),0x846ca68b);
+ return (n^(n>>>16))>>>0;
+}
 function owner(c,map){
  c.map=map;c.x=c.wx-ORIGINS[map].x;c.y=c.wy-ORIGINS[map].y;
 }
@@ -55,19 +59,20 @@ for(const [x,y,w,gaps] of [[11,72,93,[32,61,87]],[10,94,50,[38]],[35,105,66,[43,
  for(let i=x;i<x+w;i++){
   const steps=gaps.some(z=>Math.abs(i-z)<=2);
   surface(i,y,steps?'stair':'rock');
-  if(!steps&&i%3===0)place(164,i,y,'deck');
+
  }
 }
 
 for(const [x,y,w,h] of PLANO_ESCALERAS){
  const a=Math.round(x*S),b=Math.round(y*S);
+ if(a===201||a===193||a===233||a===242||a===197)continue;
  rect(a,b,Math.round(w*S),Math.round(h*S),(u,v)=>surface(u,v,'stair'));
 }
-for(const [x,y,w,h] of [[167,82,24,2],[102,121,49,2],[116,137,37,2],[120,151,46,2],[15,148,3,13],[25,150,29,2],[45,150,2,13],[59,149,3,8],[134,105,22,2],[139,105,2,8],[82,32,2,6]]){
- rect(x,y,w,h,(u,v,c)=>{if(c.ground==='water'||y===82||y>=148&&x<80)surface(u,v,'bridge')});
+for(const [x,y,w,h] of [[167,82,24,2],[102,121,49,2],[116,137,37,2],[120,151,46,2],[15,148,3,13],[25,150,36,2],[25,146,3,7],[45,150,2,13],[59,149,3,8],[60,149,11,2],[134,103,22,4],[139,105,2,8],[82,32,2,6]]){
+ rect(x,y,w,h,(u,v,c)=>{if(c.ground==='water'||y===103||y===82||y>=148&&x<80)surface(u,v,'bridge')});
 }
 // Continuous decks across the traced river, and the landings of the fish market.
-for(const [x,y,w,h,k] of [[121,121,26,2,'bridge'],[121,137,29,2,'bridge'],[130,151,27,2,'bridge'],[56,145,5,6,'pave'],[60,149,10,2,'bridge'],[69,145,3,6,'pave'],[13,146,6,6,'bridge'],[22,30,2,6,'stair'],[8,30,2,6,'stair'],[58,147,2,9,'bridge']]){
+for(const [x,y,w,h,k] of [[121,121,26,2,'bridge'],[121,137,29,2,'bridge'],[130,151,27,2,'bridge'],[13,146,6,6,'bridge'],[22,30,2,6,'stair'],[8,30,2,6,'stair']]){
  rect(x,y,w,h,(u,v)=>surface(u,v,k));
 }
 for(const [x,y] of [[57,20],[57,24],[57,28],[136,187],[136,191]])place(170,x,y,'falls');
@@ -75,12 +80,12 @@ for(const id of [0,...range(8,17),228,241, ...range(262,277),243,54,73,74,75,78,
  const custom={73:[235,23],74:[250,25],75:[269,32],0:[15,165],265:[49,71],263:[38,61],264:[51,59],118:[145,28],228:[48,143],12:[46,133],85:[205,65],89:[201,76],88:[222,74],90:[212,81],91:[225,83],92:[237,76],79:[253,85]};
  place(id,...(custom[id]||[undefined,undefined]),'house');
 }
-for(const id of [1,...range(2,7),...range(18,34),41,...range(55,59),61,62,63,64,65,66,68,71,72,76,77,80,81,82,83,84,93,94,95,104,105,106,111,112,113,114,115,125,127,128,132,133,135,140,141,143,144,230,233,234,235,236,237,238,239,240,251,252,254,279,280,282,283,284,286,293,294,295,296,297,298,299,300,301,305,306,309,315,316,317,318,319,321,322,323,327,328,329])place(id);
-for(const [id,x,y] of [[255,74,88],[136,134,122],[137,143,152],[138,173,83],[139,135,139]])place(id,x,y,'deck');
+for(const id of [1,5,6,7,...range(21,26),29,30,33,34,41,...range(55,59),61,62,63,64,65,66,68,71,72,76,77,80,81,82,83,84,93,94,95,104,105,106,111,112,113,114,115,125,127,128,132,133,140,141,143,144,235,236,237,239,240,251,252,254,279,280,282,283,284,286,293,294,295,296,297,298,299,300,301,306,309,315,316,317,318,319,321,322,323,327,328,329])place(id);
+for(const [id,x,y] of [[255,74,88],[2,42,155],[3,33,157],[4,69,156],[233,53,158],[234,49,154],[230,31,145],[27,26,151],[28,26,152],[31,78,152],[32,58,150]])place(id,x,y,'deck');
 for(let x=115;x<193;x+=2)place(124,x,33,'deck');
 for(let x=117;x<193;x+=9)place(125,x,31);
 for(let x=1;x<94;x+=5)place(163,x,4+seed(x,0)%4);
-for(const [x,y] of [[35,80],[61,82],[85,87],[64,98],[77,97],[99,105],[41,91],[118,69],[183,66],[61,143],[39,147],[99,143],[201,94],[242,162]])place(244,x,y);
+for(const [x,y] of [[35,80],[61,82],[85,87],[64,98],[77,97],[99,105],[41,91],[118,69],[183,66],[57,143],[39,147],[99,143],[201,94],[242,162]])place(244,x,y);
 for(const [x,y,w,h,id] of [[204,15,12,25,287],[242,30,10,12,100],[200,91,20,13,102],[245,55,13,17,103],[273,55,13,20,103],[207,17,10,10,101]]){
  for(let j=y;j<y+h;j+=2)for(let i=x;i<x+w;i+=2)if(!get(i,j)?.solid)place(id===103?id:[100,101,102,288,289,290,291][Math.floor(j/5)%7],i,j);
 }
@@ -93,11 +98,11 @@ for(const [x,y] of [[61,109],[46,112],[78,112],[55,107],[85,105],[240,24]])place
 for(let x=44;x<81;x+=2)if(x<59||x>64)for(const y of [107,116])place(538,x,y);
 const protectedPlot=(x,y)=>x>=221&&x<=242&&y>=18&&y<=42;
 const crowns=new Set();
-for(const [id,x,y] of [[35,16,85],[36,25,82],[37,32,80],[38,54,79],[39,42,79],[40,66,81],[42,102,65],[43,86,80],[45,101,82],[49,23,60],[50,61,60],[46,18,104],[229,76,144],[260,34,132],[230,51,146],[261,58,66],[242,83,82],[119,131,29],[120,160,29],[251,77,114],[57,54,147],[55,38,86],[56,28,87],[64,78,94],[254,70,94],[316,245,181],[316,234,181],[319,246,174],[141,180,185],[143,192,185],[327,260,118],[327,267,118]])place(id,x,y,(id<51||id===229||id===260)?'house':'prop');
+for(const [id,x,y] of [[35,16,85],[36,25,82],[37,32,80],[38,54,79],[39,42,79],[40,66,81],[42,102,65],[43,86,80],[45,101,82],[49,23,60],[50,61,60],[46,18,104],[229,76,144],[260,34,132],[230,51,146],[261,58,66],[242,83,82],[119,131,29],[120,160,29],[251,77,114],[57,42,146],[55,38,86],[56,28,87],[64,78,94],[254,70,94],[316,245,181],[316,234,181],[319,246,174],[141,180,185],[143,192,185],[327,260,118],[327,267,118]])place(id,x,y,(id<51||id===229||id===260)?'house':'prop');
 for(let x=22;x<110;x+=3)for(let y of [55,74,108])if(!get(x,y).solid&&!get(x,y).apron&&seed(x,y)%4)place([156,551,552,157][seed(x,y)%4],x,y);
-for(const [x,y] of [[20,74],[44,64],[56,72],[70,72],[89,68],[107,77],[96,89],[113,101],[39,103],[67,114],[42,115],[51,115],[89,115],[33,109],[31,149],[75,141],[54,135],[91,148],[58,142],[21,147],[101,147],[117,91],[115,68],[166,81],[145,73],[184,90],[143,114],[188,110]])if(!get(x,y).solid)place(146,x,y,'tree');
+for(const [x,y] of [[20,74],[44,64],[56,72],[70,72],[89,68],[107,77],[96,89],[113,101],[39,103],[67,114],[42,115],[51,115],[89,115],[33,109],[31,149],[75,141],[54,135],[91,148],[55,141],[21,147],[101,147],[117,91],[115,68],[165,78],[145,73],[184,90],[143,114],[188,110]])if(!get(x,y).solid)place(146,x,y,'tree');
 
-for(const [x,y] of [[12,76],[24,68],[33,64],[41,70],[57,66],[64,72],[78,64],[99,68],[105,65],[109,75],[26,89],[14,96],[34,102],[45,101],[57,102],[86,96],[93,86],[83,109],[39,112],[78,113],[103,102],[19,140],[51,137],[89,142],[109,141],[140,78],[163,76],[153,69],[249,28],[246,19]]){
+for(const [x,y] of [[12,76],[24,68],[33,64],[41,70],[57,66],[64,72],[78,64],[99,68],[105,65],[109,75],[26,89],[14,96],[34,102],[45,101],[57,102],[86,96],[93,86],[83,109],[39,112],[78,113],[103,102],[19,140],[51,137],[89,142],[109,141],[140,78],[163,76],[153,69],[255,27],[246,19]]){
  if(!get(x,y).solid)place(146,x,y,'tree');
 }
 for(let x=14;x<110;x+=7)for(let y of [74,106,115])if(!get(x,y).solid&&!get(x,y).apron)place(156,x,y);
@@ -107,7 +112,7 @@ for(let x=236;x<285;x+=2)for(let y=54;y<76;y+=2)if(x>242&&!(x<272&&x>258&&y<70))
 for(let x=242;x<255;x+=2)for(let y=31;y<44;y+=2)place([287,289,290,101][Math.floor(y/4)%4],x,y);
 for(let x=14;x<105;x+=6)for(let y of [77,104])if(!get(x,y).solid&&!get(x,y).apron)place(151,x,y);
 for(let x=9;x<89;x+=9)if(x!==54)place(244,x,147);
-for(const [id,x,y] of [[25,56,146],[26,68,149],[27,59,152],[28,61,155],[32,71,149],[31,76,151],[3,53,155],[233,66,156],[29,54,154],[29,70,152],[30,57,149],[4,38,158],[28,45,158],[25,32,151],[26,19,151],[230,84,144],[235,96,173],[234,24,155],[238,104,168],[21,109,175],[33,98,169],[278,227,17],[284,229,24],[283,222,25],[156,231,24],[552,230,25],[155,241,24],[105,258,33],[104,263,36],[106,260,37],[106,258,38],[106,264,37],[155,240,26],[280,223,35],[298,57,39],[297,13,35],[132,31,42],[113,24,43]])place(id,x,y);
+for(const [id,x,y] of [[25,56,146],[26,68,149],[27,59,152],[28,61,155],[32,73,147],[29,54,154],[29,70,152],[30,57,149],[4,38,158],[28,45,158],[25,32,151],[26,19,151],[230,84,144],[235,96,173],[234,24,155],[238,104,168],[21,109,175],[33,98,169],[278,227,17],[284,229,24],[283,222,25],[156,232,23],[552,227,23],[155,242,23],[105,258,33],[104,263,36],[106,260,37],[106,258,38],[106,264,37],[155,243,22],[298,57,39],[297,13,35],[132,31,42],[113,24,43]])place(id,x,y);
 for(const x of [221,225,229,233,237,241,245])place(147,x,13,'tree');
 for(let x=216;x<245;x+=2)if(x!==220)place(96,x,16);
 for(let y=29;y<=41;y+=2)place(552,240,y);
@@ -117,8 +122,9 @@ for(const [x,y] of [[26,91],[81,83],[62,90],[31,85],[72,70],[50,88],[95,102],[91
 function plant(x,y,id){
  const c=get(x,y);
  if(y>101&&x>143&&[[210,136,18,12],[221,155,15,8],[252,177,24,12],[187,182,14,9],[253,117,11,10],[277,142,8,7],[173,151,8,8],[185,170,8,6]].some(([u,v,w,h])=>((x-u)/w)**2+((y-v)/h)**2<1))return;
+ if(x>=7&&x<=11&&y>=28&&y<=36||x>=21&&x<=24&&y>=28&&y<=36)return;
  if(x>=235&&y<15||x>198&&y>10&&y<47||x>162&&x<194&&y<19||x>130&&x<164&&y>26&&y<36)return;
- if(!c||protectedPlot(x,y)||c.solid||c.apron||c.ground!=='grass'||crowns.has(index(x,y)))return;
+ if(nearBed(x,y)||!c||protectedPlot(x,y)||c.solid||c.apron||c.ground!=='grass'||crowns.has(index(x,y)))return;
  rect(x-1,y-1,3,3,(i,j)=>crowns.add(index(i,j)));
  place(id,x,y,'tree');
 }
@@ -128,17 +134,18 @@ for(const [u,v,r,k] of PLANO_ARBOLES){
 }
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){
  const c=get(x,y),n=seed(x,y);
- if(c.solid||c.apron||protectedPlot(x,y))continue;
- if(x>193&&x<228&&y>125&&y<149&&n%4===0)place([537,551,554,552,157][n%5],x,y);
- if(x<112&&y<46&&c.ground==='rock'&&n%6===0)place(297,x,y);
+ if(c.solid||c.apron||nearBed(x,y)||protectedPlot(x,y))continue;
+ if(Math.abs(x-210)<=5&&y>=131&&y<=138||x>=153&&x<167&&y>=75&&y<=83)continue;
+ if(c.ground==='grass'&&x>193&&x<228&&y>125&&y<149&&n%17===0)place([537,551,554,552,157][n%5],x,y);
+ if(x<112&&y<16&&c.ground==='rock'&&n%21===0)place(297,x,y);
  if(x>192&&x<220&&y>90&&y<105||x>243&&y>53&&y<76||x>=201&&x<219&&y>12&&y<45)continue;
  if(c.ground==='grass'){
   if((x>155&&y>108||y<14||x<11||x>190&&y<10||y>44&&y<54||x>105&&x<124||x>185&&x<202)&&n%3===0)plant(x,y,[145,148,146,153,557,198][n%6]);
   else if(n%8===1)place([154,155,156,157,158,159,160,551,552,553,554,559][n%13%12],x,y);
  }else if(c.ground==='water'){
   if(n%11===1)place(333,x,y,'wave');
-  if(n%3===0&&[get(x+1,y),get(x-1,y),get(x,y+1),get(x,y-1)].some(t=>t&&t.ground!=='water'&&t.ground!=='bridge'))place(y>149&&x<125?533:[324,325,331,332,161][n%5],x,y);
-  else if(y>167&&x<110&&n%55===4)place(236,x,y);
+  if(n%8===0&&y<148&&[get(x+1,y),get(x-1,y),get(x,y+1),get(x,y-1)].some(t=>t&&t.ground!=='water'&&t.ground!=='bridge'))place([325,331,332][n%3],x,y);
+  else if(y>170&&x<110&&n%117===4)place(236,x,y);
   else if(x>116&&y>53&&y<146&&n%37===1)place(332,x,y);
  }
 }
@@ -161,7 +168,7 @@ export const pins=[[18,34],[110,17],[145,29],[172,15],[235,26],[72,68],[74,91],[
 // schedules, quest IDs, return destinations and indoor triggers.
 const doors={'room-faro':0,'room-relics':107,'room-nora':117,'home-limonero':268,'store-alacena':270,'archive-elio':241,'hall-adrian':272,'home-alba':273,'inn-candil':271,'store-herreria':54,'clinic-gabriel':269,'home-mirador':276,'home-loma':277,'home-patio':274,'store-ines':275,'workshop-hugo':243};
 const site={cable:117,spa:126,clock:118,gazebo:335,boat:304,lighthouse:0,glass:74,stage:320,fire:144,tower:307,arch:309,horse:81,cow:83,chair:24,swing:61,export:16};
-const special={'ridge:cable':115,'ranch:mill':78,'ranch:barn':79,'farm:barn':75,'port:barn':17,'port:boat':19,'ruins:cave':310,'ranch:press':88,'station:inn':121,'lake:inn':304,'port:inn':13,'port:shopfront':10,'festival:tent':141,'ridge:tent':114,'river:tent':308,'ruins:inn':336};
+const special={'ridge:cable':115,'ranch:mill':78,'ranch:barn':79,'farm:barn':75,'port:barn':17,'port:boat':4,'ruins:cave':310,'ranch:press':88,'station:inn':121,'lake:inn':304,'port:inn':13,'port:shopfront':10,'festival:tent':141,'ridge:tent':114,'river:tent':308,'ruins:inn':336};
 const anchors={home:73,mine:108,'city-train':118};
 const points={repair:[105,118],umbriaGate:[241,122],umbriaShrine:[261,115],umbriaCache:[277,135],'farm-cave-door':[252,17],shipping:[233,25],mill:[258,35],'farm-terrace':[225,24]};
 const active={bridge:true,umbriaOpen:true};
@@ -231,7 +238,7 @@ export function refreshPeople(maps,visible){
  for(const [map,m] of Object.entries(maps))for(const o of m.objects){
   if(!o.npc||!visible(o,map))continue;
   const p=toWorld(map,o.x,o.y);
-  const c=nearest(p.x,p.y,active,t=>connected.has(index(t.wx,t.wy))&&t.map===map&&!t.resource&&!busy.has(index(t.wx,t.wy))&&!actors.has(index(t.wx,t.wy))&&!protectedPlot(t.wx,t.wy));
+  const c=nearest(p.x,p.y,active,t=>connected.has(index(t.wx,t.wy))&&t.map===map&&!nearBed(t.wx,t.wy)&&t.ground!=='stair'&&!t.resource&&!busy.has(index(t.wx,t.wy))&&!actors.has(index(t.wx,t.wy))&&!protectedPlot(t.wx,t.wy));
   register(o,c,'npc',true);
  }
 }
@@ -253,10 +260,14 @@ const cache=new Map();
 function ground(x,y){
  const c=get(Math.floor(x),Math.floor(y));
  if(!c?.paint){
-  if(c&&c.base.d>1.3&&c.ground!=='water')return c.base;
+  // Use only uniform interiors. Never flatten depth gradients at chunk boundaries.
+  if(c&&c.base.d>1.8&&['grass','pave','sand','field'].includes(c.base.k)
+    &&get(c.wx+1,c.wy)?.ground===c.ground&&get(c.wx-1,c.wy)?.ground===c.ground
+    &&get(c.wx,c.wy+1)?.ground===c.ground&&get(c.wx,c.wy-1)?.ground===c.ground)return c.base;
   return terrainAt(x,y);
  }
- const k=c.paint==='bridge'?'water':c.paint==='stair'?'pave':c.paint;
+ if(c.paint==='bridge')return terrainAt(x,y);
+ const k=c.paint==='stair'?'pave':c.paint;
  return {k,d:1};
 }
 function remember(key,image){
@@ -300,26 +311,57 @@ function chunk(cx,cy,season){
  courtyard(g,cx,cy,season);
  for(let v=0;v<16;v++)for(let u=0;u<16;u++){
   const c=get(cx*16+u,cy*16+v);
-  if(!c||!['bridge','stair'].includes(c.ground))continue;
-  const stone=c.ground==='stair';
-  const edge=(dx,dy)=>get(c.wx+dx,c.wy+dy)?.ground!==c.ground;
-  for(let i=0;i<16;i+=4){
-   g.fillStyle=stone?'#786062':'#6a3728';g.fillRect(u*16,v*16+i,16,4);
-   g.fillStyle=stone?'#c5ac96':'#be7941';g.fillRect(u*16,v*16+i,15,3);
-   g.fillStyle=stone?'#ffeac9':'#ffbf6b';g.fillRect(u*16,v*16+i,15,1);
-   g.fillStyle='#50404a';if(!stone)g.fillRect(u*16+2,v*16+i+1,1,1);
-   if(!stone){
-    g.fillStyle=(u+v+i)%3?'#d5904c':'#92502e';g.fillRect(u*16+(i+v)%6,v*16+i+2,5,1);
+  if(c?.paint==='rock'){
+   const bar=(i,j,w,h,color)=>{g.fillStyle=color;g.fillRect(u*16+i,v*16+j,w,h)};
+   bar(0,0,16,16,'#614957');
+   for(let j=0;j<3;j++){
+    const start=j===1?-8:0;
+    for(let i=start;i<16;i+=16){
+     const n=seed(c.wx+(i<0?-1:0),c.wy+j);
+     const left=Math.max(0,i),width=i===0?15:i<0?7:8;
+     bar(left,j*5,width,4,['#94787a','#a68480','#92777b'][n%3]);
+     bar(left,j*5,width,1,'#c6a592');
+     if(i>=0)bar(left,j*5+1,1,2,'#d7b29a');
+    }
    }
+   bar(0,0,16,1,'#ffdea6');bar(0,1,16,1,'#d7b08a');
+   bar(0,14,16,2,'#563843');
+   continue;
+  }
+  if(!c||!['bridge','stair'].includes(c.ground))continue;
+  const edge=(dx,dy)=>get(c.wx+dx,c.wy+dy)?.ground!==c.ground;
+  const stone=c.ground==='stair';
+  if(!stone){
+   const X=u*16,Y=v*16;
+   const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(X+x,Y+y,w,h)};
+   const horizontal=c.wx>110||c.wy===150||c.wy===151||c.wy===149&&c.wx>=59;
+   for(let i=0;i<16;i+=4){
+    const n=seed(c.wx*16+i,c.wy);
+    const plank=(a,b,w,h,color)=>horizontal?box(i+a,b,w,h,color):box(b,i+a,h,w,color);
+    plank(0,0,4,16,'#633637');plank(0,0,3,15,['#b86a3f','#c07b49','#ca8550'][n%3]);
+    plank(0,0,1,15,'#edac68');plank(2,3+n%5,1,4,'#a3573a');
+    for(const j of [2,13])plank(1,j,1,1,'#563539');
+   }
+   for(const d of [-1,1]){
+    if(edge(0,d)){
+     const y=d<0?0:11;
+     box(0,y,16,5,'#4e2c32');box(0,y+1,16,2,'#ac5934');box(0,y,16,1,'#ffc177');
+     if(c.wx%2===0){box(2,y,6,5,'#502f31');box(3,y,4,3,'#da8850');box(3,y,4,1,'#ffe095')}
+    }
+    if(edge(d,0)&&get(c.wx+d,c.wy)?.ground==='water'){
+     const x=d<0?0:13;box(x,0,3,16,'#663437');box(x,0,1,16,'#fdb369');
+    }
+   }
+   continue;
+  }
+  for(let i=0;i<16;i+=4){
+   g.fillStyle='#786062';g.fillRect(u*16,v*16+i,16,4);
+   g.fillStyle='#c5ac96';g.fillRect(u*16,v*16+i,16,3);
+   g.fillStyle='#ffeac9';g.fillRect(u*16,v*16+i,16,1);
   }
   for(const d of [-1,1])if(edge(d,0)){
-   g.fillStyle=stone?'#77695d':'#56362c';g.fillRect(u*16+(d<0?0:13),v*16,3,16);
-   g.fillStyle=stone?'#fff5cd':'#edb573';g.fillRect(u*16+(d<0?1:14),v*16,1,15);
-  }
-  if(!stone)for(const d of [-1,1])if(edge(0,d)){
-   const a=u*16,b=v*16+(d<0?0:12);
-   g.fillStyle='#623d34';g.fillRect(a,b,16,4);g.fillStyle='#ffd38d';g.fillRect(a,b,16,1);
-   g.fillStyle='#472c32';g.fillRect(a+2,b,5,4);g.fillStyle='#da9256';g.fillRect(a+3,b,3,2);
+   g.fillStyle='#77695d';g.fillRect(u*16+(d<0?0:13),v*16,3,16);
+   g.fillStyle='#fff5cd';g.fillRect(u*16+(d<0?1:14),v*16,1,15);
   }
  }
  remember(key,a);return a;
@@ -334,17 +376,21 @@ export function piece(g,o,time,hero={}){
  if((o.type==='tree'||o.type==='house')&&hero.x*16+8>=x&&hero.x*16+8<x+a.w&&hero.y<o.y&&hero.y*16+12>=y)g.globalAlpha=.5;
  if(o.type==='tree'||o.type==='house'){
   g.fillStyle='#28183045';
-  g.fillRect(x+6,o.y*16+10,a.w-9,6);g.fillRect(x+11,o.y*16+16,a.w-21,2);
+  const w=o.type==='tree'?15:Math.floor(a.w/2)-3;
+  for(let i=-4;i<=4;i++){
+   const r=w-Math.floor(w*i*i/32);
+   g.fillRect(o.x*16+11-r,o.y*16+14+i,r*2,1);
+  }
  }
  const variant=(o.x*7+o.y*19)%9;
- if(o.id===151||o.type==='tree'&&o.id!==147&&(variant<6||o.id===148)){
+ if(o.id===151||o.type==='tree'&&o.id!==147){
   const kind=o.id===151?'cypress':o.id===148?'pine':o.id===146?'cherry':'leafy';
   const tree=arbolPixel(kind,1.65+variant*.08,variant,hero.season);
   g.drawImage(tree.img,o.x*16+8-tree.ox,o.y*16+14-tree.oy);
  }else{
   const bob=o.id>=1&&o.id<=7?[0,1,1,0,-1,-1][(f+o.id)%6]:0;
   g.drawImage(img,a.x,a.y,a.w,a.h,x,y+bob,a.w,a.h);
-  if(o.type==='tree')crown(g,o,hero.season);
+
  }
 
  if(o.type==='house'&&o.id!==108&&o.id!==310&&o.id!==335&&o.id!==74&&o.id!==78&&o.id!==320){
