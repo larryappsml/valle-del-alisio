@@ -37,7 +37,7 @@ const S=[240,160];
 const scale=poly=>poly.map(([x,y])=>[x*S[0],y*S[1]]);
 // Costa sur ajustada a la nueva posición del puerto y de la cala.
 // La ensenada de la cala recibe el río de los humedales y se cierra al este (plano: costa-sur hasta x≈0,54).
-export const SEA=Object.freeze([[0,103],[11,110],[11,139],[58,139],[62,137],[63,157],[90,158],[92,121],[100,119],
+export const SEA=Object.freeze([[0,103],[11,110],[13,124],[14,138],[58,138],[62,137],[63,157],[90,158],[92,121],[100,119],
  [112,118],[121,116],[129,119],[131,128],[127,140],[124,151],[128,160],[0,160]]);
 export const LAKES=Object.freeze([
  scale([[0.396,0.319],[0.432,0.298],[0.469,0.291],[0.509,0.279],[0.548,0.279],[0.586,0.296],[0.62,0.3],[0.649,0.328],[0.665,0.358],
