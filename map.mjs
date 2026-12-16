@@ -78,8 +78,8 @@ for(const x of [11,12,13,21,22,23])obj(farm,'fence',x,7,{opts:{seed:x*21}});
 for(const y of [11,12,15,16,19,20])obj(farm,'fence',5,y,{opts:{dir:'down'}});
 const farmSigns=[
  {id:'farm-sign-yard',x:12,y:9,label:'Patio y molino',notice:'Al norte quedan la casa, el pozo y el molino. Las tierras de labor se abren al sur.'},
- {id:'farm-sign-town',x:30,y:10,label:'Villa de la Sal →',notice:'Sigue el camino hacia levante para llegar a la plaza de la Villa de la Sal.'},
- {id:'farm-sign-river',x:25,y:25,label:'↓ Ribera de los Álamos',notice:'La senda baja hacia el río. Rodea el estanque por el lado del sendero.'}
+ {id:'farm-sign-town',x:30,y:10,label:'← Estación y villa',notice:'Ve al oeste hasta la estación y baja por los huertos hacia el lago.'},
+ {id:'farm-sign-river',x:25,y:25,label:'↓ Aldea de las Viñas',notice:'La senda baja al rancho. El molino queda junto a las viñas.'}
 ];
 for(const {x,y,id,label,notice} of farmSigns)obj(farm,'sign',x,y,{id,label,notice,action:'notice',opts:{signpost:true}});
 // Wild trunks are pale oak and dark stone pine; orchard fruit is never placed by the map.
@@ -107,8 +107,6 @@ building(town,'shop',14,8,3,2,'La Alacena • Comprar','shop');
 building(town,'shop',23,8,3,2,'Herrería • Herramientas y minerales','upgrade');
 obj(town,'sign',13,11,{action:'quests',label:'Tablón de la plaza'});
 actor(town,'vera',14,10,'Vera');
-actor(town,'maia',23,10,'Maia');
-actor(town,'elio',21,16,'Elio');
 scatter(town,'bench',[[15,13],[21,13],[9,17],[23,15]]);
 scatter(town,'flower',[[11,11],[12,10],[15,10],[15,16],[19,16],[21,11],[23,11],[24,13],[24,15],[22,17],[23,17],[9,16],[10,14],[10,18],[29,14],[28,17],[5,12],[6,12]]);
 scatter(town,'tree',[[3,8],[7,7],[9,9],[26,8],[29,8],[31,10],[3,20],[8,22],[27,23],[34,18],[32,8],[34,8]],true);
@@ -135,7 +133,6 @@ obj(river,'bridgeRepair',24,15,{action:'repair',label:'Puente de madera',opts:{f
 spot(river,18,8,'river','Pescar en la ribera');
 spot(river,18,21,'river','Pescar desde el embarcadero');
 spot(river,25,11,'river','Pescar en la orilla este');
-actor(river,'nil',16,18,'Nil');
 scatter(river,'bench',[[16,7],[16,20],[29,13]]);
 scatter(river,'tree',[[15,6],[11,5],[13,8],[9,9],[6,10],[14,11],[12,18],[15,20],[16,23],[12,24],[6,25],[29,15],[30,17],[35,14],[35,21]],true);
 scatter(river,'pine',[[6,8],[4,12],[9,20],[6,21],[16,26],[28,5],[35,8]],true);
@@ -152,7 +149,6 @@ path(ridge,[[0,13],[7,13],[11,15],[15,15],[21,13]],2);
 rect(ridge,'stone',26,7,4,3);
 obj(ridge,'portal',28,8,{action:'mine',id:'mine',label:'Mina Bermeja'});
 obj(ridge,'sign',27,10,{action:'mine',label:'Entrada a la mina'});
-actor(ridge,'maia',23,13,'Maia');
 scatter(ridge,'rock',[[25,5],[26,5],[27,5],[28,5],[29,5],[30,5],[31,5],[24,6],[28,6],[30,6],[31,6],[32,6],[25,7],[30,7],[31,7],[17,12],[20,10],[24,13],[32,13],[27,18],[33,19]],true);
 scatter(ridge,'ore',[[26,6],[30,8],[19,12],[21,8],[12,9]]);
 scatter(ridge,'pine',[[3,10],[6,10],[9,12],[16,12],[18,10],[22,10],[15,17],[18,17],[22,18],[17,21],[8,21],[5,21],[10,26],[6,26],[29,10],[32,8]],true);
@@ -193,13 +189,12 @@ building(farm,'mill',21,6,3,2,'Molino del Alisio','mill')
 export const MAPS=Object.freeze({farm,town,river,ridge,beach,house})
 actor(town,'alba',11,17,'Alba');
 actor(river,'bruna',10,13,'Bruna');
-actor(beach,'simon',15,16,'Simón');
 const homes=[]
 for(const m of Object.values(MAPS))for(const o of m.objects.filter(o=>o.npc))homes.push({o,m,x:o.x,y:o.y})
 export function schedule(minute){
  const late=minute>=840
  for(const {o,m,x,y} of homes){
-  o.away=o.npc==='maia'&&((m===town)===late)
+  o.away=false
   const dest={vera:[16,16],elio:[18,10],nil:[17,21],alba:[24,18],bruna:[14,17],simon:[24,16]}[o.npc]
   ;[o.x,o.y]=late&&dest?dest:[x,y]
  }

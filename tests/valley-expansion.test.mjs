@@ -22,9 +22,9 @@ test('The valley really has two intervening traversable districts, not teleports
   }
   return Infinity;
  }
- for(const [a,b] of [['farm','town'],['town','ridge']]){
-  const n=length(toWorld(a,39,12),toWorld(b,0,13));
-  assert.ok(n>=40&&n<60,n);
+ for(const [a,b] of [['farm','town'],['town','ridge'],['farm','lake']]){
+  const n=length(toWorld(a,17,9),toWorld(b,18,12));
+  assert.ok(n>=80&&n<330,n);
  }
 });
 test('Nora is reachable; buying the annex adds matching walkable floor and one meal per day',()=>{

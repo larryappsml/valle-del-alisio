@@ -57,7 +57,7 @@ test('El trigo restaura el molino y alimenta la receta de pan',()=>{
  assert(!E.mill(copy).ok)
 })
 
-test('Los vecinos tienen destinos transitables y Maia solo aparece en un distrito',()=>{
+test('Los vecinos tienen destinos transitables y Mateo solo aparece en un distrito',()=>{
  const districts=Object.fromEntries(Object.entries(OUTDOOR_MAPS).map(([id,m])=>[id,{...m,objects:[...m.objects]}]));
  installRouteResidents(districts);
  const albor=Object.fromEntries(Object.entries(CITY_MAPS).map(([id,m])=>[id,{...m,objects:[...m.objects]}]));
@@ -77,9 +77,9 @@ test('Los vecinos tienen destinos transitables y Maia solo aparece en un distrit
 
 test('La escena del primer corazón se guarda y las patas consumen su ración',()=>{
  const s=E.newGame()
- s.friendship.nil.points=39
- assert(E.talk(s,'nil').scene)
- assert(!E.talk(E.loadGame(s),'nil').scene)
+ s.friendship.rodrigo.points=39
+ assert(E.talk(s,'rodrigo').scene)
+ assert(!E.talk(E.loadGame(s),'rodrigo').scene)
  Object.assign(s,{money:700,coop:{birds:1,lastFed:0,eggs:0}})
  s.inventory.grain=2
  assert(E.buyDuck(s).ok)

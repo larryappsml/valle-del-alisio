@@ -2,6 +2,8 @@
  * Landscape, pathfinding, fishing economy, and old saves remain unchanged. */
 const NEIGHBORS=[[0,1],[1,0],[0,-1],[-1,0]];
 export const FISHABLE=Object.freeze({
+ lake:{spot:'lake',label:'Pescar en el lago'},
+ port:{spot:'sea',label:'Pescar en el puerto'},
  farm:{spot:'lake',label:'Pescar en el estanque'},
  river:{spot:'river',label:'Pescar en la ribera'},
  beach:{spot:'sea',label:'Pescar en el mar'},

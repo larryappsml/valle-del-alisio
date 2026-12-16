@@ -2,7 +2,6 @@
 export const CITY_PASS=Object.freeze({quests:4,level:3,cost:240});
 export const ALBOR_RESIDENTS=Object.freeze({
  'albor-gallery':Object.freeze({id:'celia',npc:'celia',kind:'npc',x:22,y:16,action:'talk',label:'Celia'}),
- 'puerto-albor':Object.freeze({id:'julian',npc:'julian',kind:'npc',x:11,y:12,action:'talk',label:'Julián'})
 });
 export function installAlborResidents(maps){
  for(const [id,npc] of Object.entries(ALBOR_RESIDENTS))if(maps[id]&&!maps[id].objects.some(o=>o.id===npc.id))maps[id].objects.push({...npc});

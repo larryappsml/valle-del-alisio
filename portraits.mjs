@@ -1,3 +1,4 @@
+import {residents,costumeBases} from './valley-life.mjs';
 /** Original portrait illustrations for the residents of Valle del Alisio.
  * Integer scanlines produce deliberately clustered pixels, not filtered sprites.
  */
@@ -410,13 +411,21 @@ function headdress(o,p){
  if(t==='bun'){jewel(18,26,p.pin);r(17,27,1,2,'#8ca17c');r(14,35,2,2,p.pin);}
  if(t==='sea'){line(l,[[22,19],[28,17],[41,17]],1);jewel(34,13,p.pin);}
 }
-/** Draws an original, full-bleed pixel bust in a crisp woven frame. */
+const portraitModels=Object.keys(locals);
+for(const {id,index} of residents){
+ if(locals[id])continue;
+ const base=costumeBases[index];
+ const accent=locals[portraitModels[(index*3+1)%portraitModels.length]];
+ const hair=locals[portraitModels[(index*5+Math.floor(index/7))%portraitModels.length]];
+ locals[id]={...locals[base],hair:hair.hair,cloth:accent.cloth,scene:hair.scene,pin:accent.pin,dx:index%3-1};
+}
+ /** Draws an original, full-bleed pixel bust in a crisp woven frame. */
 export function drawPortrait(ctx,id,x=0,y=0,{scale=1,expression='neutral',framed=true}={}){
  if(!Object.hasOwn(locals,id)||!ctx||!Number.isFinite(scale)||scale<=0)return false;
  const p=locals[id];ctx.save();ctx.translate(Math.round(x),Math.round(y));
  if(scale!==1)ctx.scale(scale,scale);
  const o=primitive(ctx);
- scene(o,p,framed);hairBack(o,p);clothing(o,p);face(o,p,moodFor(expression),features[id]);headdress(o,p);
+ scene(o,p,framed);hairBack(o,p);clothing(o,p);face(o,p,moodFor(expression),features[id]??features[costumeBases[residents.find(n=>n.id===id)?.index]]);headdress(o,p);
  if(framed){o.r(2,61,60,1,p.scene[2]);o.r(0,0,2,2,'#413340');o.r(62,0,2,2,'#413340');
  o.r(0,62,2,2,'#413340');o.r(62,62,2,2,'#413340');}
  ctx.restore();return true;

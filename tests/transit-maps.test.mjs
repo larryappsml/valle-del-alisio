@@ -42,8 +42,8 @@ test('Every marked route and each side-path crosses its boundary on foot, withou
 });
 test('The bridge unlocks the coast with neither gap bypass nor hidden forest wall',()=>{
  const start=toWorld('farm',SPAWN.x,SPAWN.y),before=walk(start,false),after=walk(start,true);
- assert.deepEqual(before.maps,new Set(['farm','orchard-road','town','pine-pass','ridge','trail','river','villa-alta']));
- assert.deepEqual(after.maps,new Set([...before.maps,'beach']));
+ assert.deepEqual(before.maps,new Set(['farm','orchard-road','town','pine-pass','ridge','trail','river','villa-alta','station','lake','ranch','ruins','festival']));
+ assert.deepEqual(after.maps,new Set([...before.maps,'beach','port']));
  assert(after.seen.size-before.seen.size>900);
  const trunks=new Set(TRAIL_SCENERY.filter(o=>o.solid).map(o=>key(o.x,o.y)));
  for(const pos of before.seen){

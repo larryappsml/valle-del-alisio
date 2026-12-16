@@ -1,3 +1,4 @@
+import {residents,costumeBases} from './valley-life.mjs';
 /* Coherent 16×32 body lattice. Costume textures and tools are original texels. */
 import {actorFrame,actorBrush,CHARACTER_PIXEL,paintActorExpression,actorFaceMood} from './hero-art.mjs';
 const ink='#4c4554', boot=['#57505b','#8c695a'], bright='#ecd19c';
@@ -216,7 +217,9 @@ function ruralFace(p,id,{x,y,side,blink,mood,skin}){
  else{b(lip,u,y+4,id==='ines'?1:2);b(mid,u+2,y+4);}
 }
 function person(p,id,dir,n,mood=''){
- const c=cast[id],y0=c.d,dy=wave[n],side=dir==='right'||dir==='left',up=dir==='up',x=side?-1:0;
+ const c=cast[id];
+ id=tailoring[id]||id;
+ const y0=c.d,dy=wave[n],side=dir==='right'||dir==='left',up=dir==='up',x=side?-1:0;
  const waist=-20+y0+dy,dyH=-31+y0+dy+(['alba','bruna','irene','simon'].includes(id)?2:['nil','maia','dario'].includes(id)?1:0);
  const {b,rows,line}=p;
  for(const u of side?[-2,2]:[-3,2]){
@@ -232,6 +235,16 @@ function person(p,id,dir,n,mood=''){
  line(c.body[0],x-4,waist+2,x-6,waist+6,2);line(c.body[1],x-4,waist+3,x-6,waist+6);line(c.skin[0],x-6,waist+7,x-6,waist+9+wrist,2);b(c.skin[1],x-6,waist+8+wrist);
  line(c.body[0],x+4,waist+2,x+5,waist+5,2);line(c.body[1],x+4,waist+3,x+5,waist+5);line(c.skin[0],x+5,waist+6,x+5,waist+9-wrist,2);b(c.skin[2],x+5,waist+8-wrist);
  costume(p,id,c,side,up,waist,wrist);head(p,id,c,dyH,side,up,n===7,mood||(!up&&n===3&&['vera','alba','irene','nil','mateo'].includes(id)?'smile':!up&&n===5&&['bruna','elio','ines'].includes(id)?'curious':''));
+}
+const tailoring={};
+const models=Object.keys(cast);
+for(const {id,index} of residents){
+ if(cast[id])continue;
+ const base=costumeBases[index];
+ tailoring[id]=base;
+ cast[id]={...cast[base],body:cast[models[(index*3+1)%models.length]].body,
+  hair:cast[models[(index*5+Math.floor(index/7))%models.length]].hair,
+  under:cast[models[(index+3)%models.length]].under};
 }
 const clip=new Map();
 export function paintNeighbor(g,name,x,y,dir,frame,mood=''){

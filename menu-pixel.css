@@ -281,3 +281,12 @@
  }
  #panel input[type="checkbox"]{appearance:auto;-webkit-appearance:auto;}
 }
+
+#panel .valley-picture{position:relative;width:min(100%,84vh);margin:auto;border:3px solid #735336;background:#355748}
+#panel .valley-picture img{display:block;width:100%;height:auto;aspect-ratio:3/2}
+#panel .valley-picture button{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;min-width:0;min-height:0;padding:0;border:3px solid #ffedba;border-radius:50%;box-shadow:0 1px 0 2px #503630;background:#457569}
+#panel .valley-picture button.here{background:#c94c36}
+#panel .valley-picture button:is(:hover,:focus-visible,[aria-pressed=true]){outline:3px solid #ffd23f;outline-offset:3px;z-index:1}
+#panel .atlas-actions{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0}
+#panel .atlas-actions select{width:auto;max-width:100%}
+#panel .real-atlas[hidden],#panel .valley-picture[hidden]{display:none}

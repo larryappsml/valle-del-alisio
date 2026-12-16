@@ -15,7 +15,7 @@ const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const rgba=(rgb,a=1)=>'rgba('+rgb.join(',')+','+a+')';
 const isWet=id=>id==='water'||id==='deepWater'||id==='bridge';
 const store=new Map(), FMAX=9;
-const WATER_DISTRICTS=new Set(['farm','river','beach','pond','orchard-road','pine-pass','umbria','villa-alta']);
+const WATER_DISTRICTS=new Set(['lake','port','station','farm','river','beach','pond','orchard-road','pine-pass','umbria','villa-alta']);
 const seeds=(x,y,n=0)=>{let z=Math.imul(x+123,1597334677)^Math.imul(y+71,3812015801)^Math.imul(n+9,122949829);z=Math.imul(z^(z>>>16),73244475);return ((z^(z>>>16))>>>0)/4294967296};
 
 function blur(source,out,r,vertical){
@@ -125,7 +125,7 @@ function painter(f,p,g){
  // that can be shown, then composite original detail on that same grid.
  scene.width=U;scene.height=V;
  const img=c.createImageData(U,V),pix=img.data,toned=ramps(p);
- const sea=f.map==='beach',river=f.map==='river';
+ const sea=(f.map==='beach'||f.map==='port'),river=f.map==='river';
  for(let v=0;v<V;v++){
   const y=v*S+1,row=f.ids[v>>4];
   for(let u=0;u<U;u++){
@@ -232,7 +232,7 @@ export function animateWater(g,land,season,mapId,now,bounds={},weather={}){
  if(!now)return;
  const f=surface(land,mapId);
  if(!f)return;
- const p=colors(season),sea=mapId==='beach',river=mapId==='river',rain=weather.rain===true;
+ const p=colors(season),sea=mapId==='beach'||mapId==='port',river=mapId==='river',rain=weather.rain===true;
  const l=(bounds.left??0)*TILE,r=((bounds.right??39)+1)*TILE,top=(bounds.top??0)*TILE,b=((bounds.bottom??29)+1)*TILE;
  const t=Math.floor(now/140);
  const visible=(x,y)=>x>=l-8&&x<r+8&&y>=top-8&&y<b+8;

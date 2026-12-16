@@ -1,3 +1,4 @@
+import {residents} from './valley-life.mjs';
 import {canPlantTerrace,loadFarmExpansion,registerFarmExpansionItems} from './farm-expansion.mjs';
 /** Simulación original de Valle del Alisio. Coordenadas de casilla, días enteros y moneda «soles». */
 export const WIDTH=40,HEIGHT=30,DAY_LENGTH=1440,DAYS_PER_SEASON=28,FARM={x1:6,y1:10,x2:21,y2:24};
@@ -22,20 +23,14 @@ export const CROPS=Object.fromEntries(Object.entries(crops).map(([id,[name,harve
 export const TOOLS={clear:{name:'Desbrozar',energy:2},hoe:{name:'Azada',energy:2},water:{name:'Regadera',energy:1},plant:{name:'Sembrar',energy:1},harvest:{name:'Recoger',energy:0},build:{name:'Colocar',energy:1},pickaxe:{name:'Pico',energy:2},sword:{name:'Espada',energy:2},rod:{name:'Caña',energy:2}};
 export const NPCS=[
  {id:'celia',name:'Celia',role:'Conservadora del puerto',location:'albor-gallery',likes:['quartz','inkfish','wheat'],lines:['La primera vez que vi el estuario fue desde un tren. Ahora cuido los planos que hicieron posible ese viaje.','A veces miro el reverso de los mapas. Tiene las huellas de manos que nunca salieron en la foto.','A la galería le queda mucho por contar. Sobre todo de los lugares que parecían quedar demasiado lejos.']},
- {id:'julian',name:'Julián',role:'Impresor de Puerto Albor',location:'puerto-albor',likes:['wood','fiber','loaf'],lines:['Soy Julián. Si ves una mancha de tinta en un cartel, probablemente lleva mi firma.','Los avisos de la feria son más fáciles de imprimir que de leer. Le pongo dibujos para que nadie se pierda.','Todos me piden el nombre en grande. Casi nadie trae uno que quepa en la prensa.']},
 
  {id:'nora',name:'Nora',role:'Carpintera y constructora',location:'room-nora',likes:['wood','copper_bar','beet'],lines:['Si la casa se te queda pequeña, tráeme madera y piedra. También fabrico un horno que no encontrarás en la villa.','El horno de tiro largo usa el mismo calor dos veces. El truco no era avivarlo, sino dejar de desperdiciar lo que ya tenía.','Dibujo una estrella en el borde de cada plano. Es el rincón donde me habría sentado de niña.']},
  {id:'mateo',name:'Mateo',role:'Cuida el camino y los olivos',location:'orchard-road',likes:['fig','wheat','loaf'],lines:['Esta senda iba por un atajo. Luego plantamos los olivos y decidimos que era mejor pasar despacio.','El agua del manantial se oye antes de verse. Si te pierdes, quédate quieto y escucha.','Nunca tuve prisa por salir de aquí. Los olivos llevan cien años sin dar un paso y se enteran de todo.']},
  {id:'ines',name:'Inés',role:'Naturalista de la costa',location:'beach',likes:['shell','minnow','flowerpot'],lines:['Cuando baja la marea quedan tres pozas en la cala. Al principio parece que no hay nada. Agáchate y espera a que se calme el agua.','No te lleves todas las conchas si el agua aún cubre la roca. Yo dibujo las que no puedo recoger.','Hay días en que sé qué hora es por el agua antes de mirar el reloj. Eso solo me pasa aquí.']},
 
  {id:'vera',name:'Vera',role:'Semillería',location:'town',likes:['turnip','berry','pumpkin'],lines:['La tierra recuerda lo que le das. Empieza por dos o tres surcos.','No te preocupes si un cultivo falla. Aquí cada estación trae otra oportunidad.','El granero parece otro desde que llegaste; ¿te cuento un truco para que cundan las semillas?']},
- {id:'nil',name:'Nil',role:'Pescador',location:'river',likes:['trout','carp','smelt'],lines:['Si el corcho se hunde, espera un latido antes de recoger.','La corriente suave suele esconder buenas carpas.','Un día de lluvia a orillas del Alisio me arregla la semana.']},
- {id:'maia',name:'Maia',role:'Cantera y herramientas',location:'mine',likes:['copper','quartz','amber'],lines:['Los brillos cálidos suelen señalar cobre. Baja con energía de sobra.','Las cuevas tienen sus propios vecinos. Dale espacio a las criaturas y no corras a oscuras.','Cuando encuentre la veta de cristal que busco te enseñaré un atajo.']},
- {id:'elio',name:'Elio',role:'Biblioteca',location:'town',likes:['quartz','snowpea','inkfish'],lines:['Estoy reconstruyendo el archivo del valle con las aportaciones de todos.','A veces se entiende mejor un lugar por lo que la gente cultiva que por sus mapas.','Ya guardé algunas de tus historias junto a los viejos diarios.']},
  {id:'alba',name:'Alba',role:'Jardinera de la plaza',location:'town',likes:['flowerpot','bean','beet'],lines:['La plaza no necesita flores perfectas. Basta con que alguien se acuerde de regarlas.']},
  {id:'bruna',name:'Bruna',role:'Apicultora de la ribera',location:'river',likes:['berry','flowerpot','wild'],lines:['Si ves una abeja en una flor del camino, déjala terminar. Yo hago lo mismo.']},
- {id:'simon',name:'Simón',role:'Cuidador de la costa',location:'beach',likes:['smelt','inkfish','eggplant'],lines:['Si vas a pescar desde las rocas, te recomiendo el tramo seco. Es el único que no sabe nadar.']},
- {id:'irene',name:'Irene',role:'Panadera del Limonero',location:'home-limonero',likes:['wheat','flour','egg'],lines:['Cuando huele a pan hecho, apago el horno. Cuando huele a pan quemado, también, pero con más prisa.']},
  {id:'dario',name:'Darío',role:'Carpintero del Patio',location:'home-patio',likes:['wood','fence','lantern'],lines:['Si te vas a sentar en ese banco, empieza por el lado que no se mueve. Lo he arreglado hasta la mitad.']},
 ];
 export const ORCHARD=Object.freeze({
@@ -44,7 +39,7 @@ export const ORCHARD=Object.freeze({
  sapling_persimmon:{name:'Caqui',fruit:'persimmon',fruitName:'Caqui',season:'autumn',days:13,price:140,sell:60,qty:2},
  sapling_lemon:{name:'Limonero',fruit:'lemon',fruitName:'Limón de invierno',season:'winter',days:12,price:132,sell:51,qty:2},
 });
-const materials={shell:['Concha de nácar',22],flour:['Harina tostada',48],loaf:['Pan de campo',113],duckegg:['Huevo de pata',53],lantern:['Farol de cobre',36],egg:['Huevo de corral',31],grain:['Mezcla para gallinas',5,9],chick:['Gallina joven',0,120],fiber:['Fibra',3],wood:['Madera',5],stone:['Piedra',4],coal:['Carbón',8],copper:['Cobre bruto',18],quartz:['Cuarzo lechoso',29],amber:['Ámbar del Alisio',54],gem:['Calcita celeste',85],moss:['Musgo de cueva',12],trout:['Trucha de luna',38],carp:['Carpa de río',30],smelt:['Pejerrey de corriente',48],inkfish:['Pez tinta',72],minnow:['Alevín plateado',15],eel:['Anguila de niebla',56],snack:['Pan de romero',14,25],bait:['Cebo de lino',3,7],fence:['Valla de castaño',4,11],path:['Losa clara',3,8],flowerpot:['Maceta de brezo',11,25],fertilizer:['Compost suave',4,12],copper_bar:['Lingote de cobre',47]};
+const materials={honey:['Miel del valle',48],grape:['Uva de parra',24],must:['Mosto',66],milk:['Leche de Canela',34],fossil:['Ammonites',84],shell:['Concha de nácar',22],flour:['Harina tostada',48],loaf:['Pan de campo',113],duckegg:['Huevo de pata',53],lantern:['Farol de cobre',36],egg:['Huevo de corral',31],grain:['Mezcla para gallinas',5,9],chick:['Gallina joven',0,120],fiber:['Fibra',3],wood:['Madera',5],stone:['Piedra',4],coal:['Carbón',8],copper:['Cobre bruto',18],quartz:['Cuarzo lechoso',29],amber:['Ámbar del Alisio',54],gem:['Calcita celeste',85],moss:['Musgo de cueva',12],trout:['Trucha de luna',38],carp:['Carpa de río',30],smelt:['Pejerrey de corriente',48],inkfish:['Pez tinta',72],minnow:['Alevín plateado',15],eel:['Anguila de niebla',56],snack:['Pan de romero',14,25],bait:['Cebo de lino',3,7],fence:['Valla de castaño',4,11],path:['Losa clara',3,8],flowerpot:['Maceta de brezo',11,25],fertilizer:['Compost suave',4,12],copper_bar:['Lingote de cobre',47]};
 export const ITEMS=Object.fromEntries(Object.entries(materials).map(([id,[name,sell,price]])=>[id,{id,name,sell,price:price||0,kind:['fence','path','flowerpot','lantern'].includes(id)?'decoration':'material'}]));
 for(const c of Object.values(CROPS)){
  ITEMS[c.id]={id:c.id,name:'Semillas de '+c.name.toLowerCase(),price:c.price,sell:Math.floor(c.price/2),kind:'seed'};
@@ -70,6 +65,11 @@ export const QUESTS=[
 ];
 registerFarmExpansionItems(ITEMS);
 export const SELL_TYPES=Object.keys(ITEMS);
+for(const n of residents){
+ const original=NPCS.find(person=>person.id===n.id);
+ if(original)Object.assign(original,{role:n.role,likes:[...new Set([...original.likes,...n.likes])]});
+ else NPCS.push(n);
+}
 const NPC=Object.fromEntries(NPCS.map(x=>[x.id,x]));
 const stats0=()=>({planted:0,harvested:0,shipped:0,fished:0,mined:0,creatures:0,hearts:0,depth:0,built:0,farmShip:0});
 const plain=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -92,7 +92,7 @@ function hash(a,b,c=0){
  h=Math.imul(h^(h>>>16),0x45d9f3b);return ((h^(h>>>16))>>>0)/4294967296;
 }
 export function itemCount(s,id){return s.inventory[id]||0;}
-function add(s,id,n){if(!Object.hasOwn(ITEMS,id))return;s.inventory[id]=(s.inventory[id]||0)+n;if(s.inventory[id]<=0)delete s.inventory[id];}
+export function add(s,id,n){if(!Object.hasOwn(ITEMS,id))return;s.inventory[id]=(s.inventory[id]||0)+n;if(s.inventory[id]<=0)delete s.inventory[id];}
 function xp(s,skill,n){s.skills[skill]=(s.skills[skill]||0)+n;}
 export const level=(s,skill)=>Math.min(10,1+Math.floor(Math.sqrt((s.skills[skill]||0)/18)));
 const freshTile=()=>({debris:null,debrisHP:null,tilled:false,watered:false,crop:null,age:0,decor:null,compost:false});
@@ -334,20 +334,14 @@ export function talk(s,npc){
   s.scenes[npc]=true
   const [line,item]={
    celia:['Celia gira una caja de cartón donde dice «Duplicados». «Esto estaba en el vagón de correo. Si lo sacas al sol parece agua quieta».','quartz'],
-   julian:['Julián pasa un trapo por una tabla. «Es del marco de mi primera prensa. No ha quedado fina, pero la madera aún vale».','wood'],
    nora:['Nora alisa con el pulgar una caja de tornillos. «Sobró un lingote del primer horno. Mejor en tu casa que cogiendo polvo aquí».','copper_bar'],
    mateo:['Mateo te alcanza un cuenco de harina. «La gente habla mucho del trigo. Yo creo que el molino también se acuerda de quien lo espera».','flour'],
    ines:['Inés abre su cuaderno con cuidado. «Esta concha no la dibujé. La encontré hace años y me acordé de ella cuando llegaste».','shell'],
    vera:['Vera abre una caja de lata. «Mi madre escondió aquí el último trigo del molino. ¿Lo sembramos otra vez?»','seed_wheat'],
-   nil:['Nil desata un nudo de su red. «Cuando el faro enciende su luz, las anguilas salen al río. Prueba con esto.»','bait'],
-   maia:['Maia deja un lingote aún tibio en el banco. «Mi primera colada salió torcida. Esta es para tu regadera.»','copper_bar'],
-   elio:['Elio despliega un plano del paseo. «Antes encendíamos un farol en cada curva. Pon este donde te haga falta.»','lantern'],
    alba:['Alba limpia una maceta con el delantal. «La vacié para trasplantar el brezo. Llévatela; no quiero verla criando polvo.»','flowerpot'],
    bruna:['Bruna rompe el nudo de un saquito. «Las hojas de debajo de las colmenas hacen buen compost. Prueba en un surco.»','fertilizer'],
-   simon:['Simón desenrolla una cuerda vieja. «La hebra buena va por dentro. Si quieres cebo, esta todavía tiene para un par de lances.»','bait'],
-   irene:['Irene envuelve un pan pequeño en un paño. «Este no lleva marca. Lo hago para que alguien se lo coma antes de llegar al puente.»','loaf'],
    dario:['Darío levanta un listón y sopla la viruta. «Este castaño ya está curado. Si lo necesitas en la finca, mejor eso a que me lo lleve a otro montón.»','wood']
-  }[npc]
+  }[npc]??[n.lines[2],n.give]
   add(s,item,1);return success(line+'  +1 '+ITEMS[item].name,{npc:n,scene:true})
  }
  return success(n.lines[Math.min(n.lines.length-1,idx)],{npc:n,hearts:Math.floor(f.points/40),points:f.points});

@@ -1,43 +1,54 @@
 
 /* Continuous exterior atlas. Seam crossings use visible terrain, not a whitelist. */
 import {MAPS,groundAt,canWalk} from './map.mjs';
-import {TRANSIT_MAPS,TRANSIT_ROUTES} from './transit-maps.mjs';
-import {UMBRIA_MAP,UMBRIA_ORIGIN,pineUmbria,umbriaPassable} from './umbria.mjs';
-import {HIGH_VILLA_ID,HIGH_VILLA_ORIGIN,makeHighVilla,terraceOldTown,villaCanStep} from './villa-relief.mjs';
+import {TRANSIT_MAPS} from './transit-maps.mjs';
+import {UMBRIA_MAP,pineUmbria,umbriaPassable} from './umbria.mjs';
+import {HIGH_VILLA_ID,makeHighVilla,terraceOldTown,villaCanStep} from './villa-relief.mjs';
 const highVilla=makeHighVilla();
 terraceOldTown(MAPS.town);
 const passWithNorth=pineUmbria(TRANSIT_MAPS['pine-pass']);
-export const OVERWORLD_IDS=Object.freeze(['farm','orchard-road','town','pine-pass','ridge','river','beach','umbria',HIGH_VILLA_ID]);
-export const OUTDOOR_MAPS=Object.freeze(Object.fromEntries(OVERWORLD_IDS.map(id=>[id,id===HIGH_VILLA_ID?highVilla:id==='umbria'?UMBRIA_MAP:id==='pine-pass'?passWithNorth:TRANSIT_MAPS[id]||MAPS[id]])));
-export const ORIGINS=Object.freeze(Object.fromEntries(Object.entries({
- farm:[0,0],'orchard-road':[40,0],town:[80,-1],'pine-pass':[120,-1],ridge:[160,-1],river:[16,36],beach:[56,37],umbria:[UMBRIA_ORIGIN.x,UMBRIA_ORIGIN.y],[HIGH_VILLA_ID]:[HIGH_VILLA_ORIGIN.x,HIGH_VILLA_ORIGIN.y]
-}).map(([id,[x,y]])=>[id,Object.freeze({x,y})])));
-export const WORLD_BOUNDS=Object.freeze({minX:-5,minY:-36,maxX:205,maxY:70,width:210,height:106});
+import {regions} from './districts.mjs';
+export const OUTDOOR_MAPS=Object.freeze({
+ ridge:MAPS.ridge,'pine-pass':passWithNorth,station:regions.station,farm:MAPS.farm,
+ [HIGH_VILLA_ID]:highVilla,lake:regions.lake,'orchard-road':TRANSIT_MAPS['orchard-road'],ranch:regions.ranch,
+ town:MAPS.town,river:MAPS.river,ruins:regions.ruins,umbria:UMBRIA_MAP,
+ port:regions.port,beach:MAPS.beach,festival:regions.festival
+});
+export const OVERWORLD_IDS=Object.freeze(Object.keys(OUTDOOR_MAPS));
+export const ORIGINS=Object.freeze(Object.fromEntries(OVERWORLD_IDS.map((id,i)=>
+ [id,{x:(i%4)*52,y:[0,40,70,112][Math.floor(i/4)]}])));
+export const WORLD_BOUNDS=Object.freeze({minX:-7,minY:-5,maxX:203,maxY:147,width:210,height:152});
 export const atlasMap=id=>OUTDOOR_MAPS[typeof id==='string'?id:id?.id]??null;
 export const isOverworld=map=>Object.hasOwn(ORIGINS,typeof map==='string'?map:map?.id);
 export function toWorld(map,x,y){
  const o=ORIGINS[typeof map==='string'?map:map?.id];return o?{x:o.x+x,y:o.y+y}:{x,y};
 }
-const gRoute=(id,lines)=>lines.map(([x,y])=>{const p=toWorld(id,x,y);return [p.x,p.y];});
-const orchard='orchard-road',pine='pine-pass';
-const createLink=(id,from,to,label,points)=>Object.freeze({id,from,to,label,points:Object.freeze(points)});
-export const ATLAS_LINKS=Object.freeze([
-  createLink('villa-acequia','farm',orchard,'Camino de la Acequia',[[39,11],...gRoute(orchard,TRANSIT_ROUTES.orchardRoad)]),
-  createLink('acequia-villa',orchard,'town','Camino de la Villa',[[79,11],[80,11]]),
-  createLink('huertos-norte','farm','town','Atajo por los olivares',[[39,5],...gRoute(orchard,TRANSIT_ROUTES.orchardNorth),[80,5]]),
-  createLink('huertos-sur','farm','town','Calzada de los huertos',[[39,21],...gRoute(orchard,TRANSIT_ROUTES.orchardSouth),[80,22]]),
-  createLink('villa-cal','town',HIGH_VILLA_ID,'Escalinata de la Cal',gRoute('town',[[18,11],[18,0]]).concat(gRoute(HIGH_VILLA_ID,[[18,29],[18,25]]))),
-  createLink('villa-acequia-alta','town',HIGH_VILLA_ID,'Subida de la Acequia',gRoute('town',[[31,6],[31,0]]).concat(gRoute(HIGH_VILLA_ID,[[31,29],[31,27]]))),
-  createLink('villa-campana',HIGH_VILLA_ID,HIGH_VILLA_ID,'Gradas de la Campana',gRoute(HIGH_VILLA_ID,[[26,18],[26,10]])),
-  createLink('villa-olivos',HIGH_VILLA_ID,HIGH_VILLA_ID,'Cuesta de los Olivos',gRoute(HIGH_VILLA_ID,[[8,17],[8,11]])),
-  createLink('villa-collado','town',pine,'Camino del Pinar',[[119,12],...gRoute(pine,TRANSIT_ROUTES.pineRoad)]),
-  createLink('collado-sierra',pine,'ridge','Senda de la Cantera',[[159,12],[160,12]]),
-  createLink('pinar-norte','town','ridge','Vuelta del Alto',[[119,4],...gRoute(pine,TRANSIT_ROUTES.pineNorth),[160,2]]),
-  createLink('pinar-sur','town','ridge','Senda de piedra',[[119,22],...gRoute(pine,TRANSIT_ROUTES.pineSouth),[160,22]]),
-  createLink('finca-ribera','farm','river','Senda de los Frutales',[[26,29],[26,36]]),
-  createLink('acequia-ribera',orchard,'river','Vuelta del Manantial',[[48,29],[48,32],[29,32],[29,36]]),
-  createLink('ribera-playa','river','beach','Camino de los Veleros',[[55,53],[56,53]])
-]);
+const link=(id,from,to,...points)=>({id,from,to,points});
+export const ATLAS_LINKS=[
+ link('pinar-sur','ridge','pine-pass',[39,13],[52,13]),
+ link('anden','pine-pass','station',[91,15],[104,15]),
+ link('finca','station','farm',[143,15],[149,15],[149,11],[156,11]),
+ link('refugio','pine-pass','lake',[72,29],[72,40]),
+ link('huertos-norte','station','orchard-road',[124,29],[124,40]),
+ link('establo','farm','ranch',[176,29],[176,40]),
+ link('expreso','station','farm',[143,15],[156,15]),
+ link('vinas','orchard-road','ranch',[143,62],[150,62],[150,55],[156,55]),
+ link('del-lago','villa-alta','lake',[39,58],[46,58],[46,55],[52,55]),
+ link('isla','lake','orchard-road',[91,15+40],[104,55]),
+ link('villa-cal','town','villa-alta',[18,81],[18,65]),
+ link('villa-acequia-alta','town','villa-alta',[31,76],[31,67]),
+ link('ribera','town','river',[39,83],[46,83],[46,85],[52,85]),
+ link('calzada','orchard-road','ruins',[124,69],[124,70]),
+ link('verbena','ruins','festival',[124,99],[124,112]),
+ link('cala','river','beach',[84,99],[84,105],[74,105],[74,112]),
+ link('lonja','beach','port',[52,128],[39,128])
+];
+highVilla.tiles[18][39]='slope';
+for(let x=0;x<40;x++){
+ if(x<8||x>12)regions.lake.tiles[29][x]='water';
+ regions.ranch.tiles[29][x]='cliff';
+}
+const forestLink=link('umbria','festival','umbria',[143,127],[176,127],[176,99]);
 const hash=(x,y,n=0)=>{let r=Math.imul(x+1009,1597334677)^Math.imul(y+1091,3812015801)^Math.imul(n+29,1284865837);r=Math.imul(r^(r>>>16),73244475);return ((r^(r>>>16))>>>0);};
 const key=(x,y)=>x+':'+y,inside=(x,y)=>x>=WORLD_BOUNDS.minX&&x<WORLD_BOUNDS.maxX&&y>=WORLD_BOUNDS.minY&&y<WORLD_BOUNDS.maxY;
 const grid=new Map(),corridors=new Map(),props=[],cardinal=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -50,7 +61,7 @@ function setTrail(wx,wy,d,i,n,link){
  const prev=corridors.get(k);
  if(!prev||prev.d>d)corridors.set(k,{d,link:link.id,owner:i<n/2?link.from:link.to});
 }
-for(const link of ATLAS_LINKS.filter(l=>['finca-ribera','acequia-ribera'].includes(l.id))){
+for(const link of [...ATLAS_LINKS,forestLink]){
  const route=[];
  for(let i=1;i<link.points.length;i++){
   const [a,b]=link.points[i-1],[u,v]=link.points[i],dx=Math.sign(u-a),dy=Math.sign(v-b),n=Math.abs(u-a)+Math.abs(v-b);
@@ -63,7 +74,7 @@ for(const link of ATLAS_LINKS.filter(l=>['finca-ribera','acequia-ribera'].includ
   }
  }
 }
-const fillerSea=(x,y)=>(y>=37&&x>=96)||(y>=67&&x>=80)||(y>=30&&x>=90&&x<122);
+const fillerSea=(x,y)=>y>=130&&x<94;
 const roadWithin=v=>v&&v.d<=2.65;
 for(let y=WORLD_BOUNDS.minY;y<WORLD_BOUNDS.maxY;y++)for(let x=WORLD_BOUNDS.minX;x<WORLD_BOUNDS.maxX;x++){
  const k=key(x,y);if(grid.has(k)||fillerSea(x,y)||roadWithin(corridors.get(k)))continue;
@@ -103,7 +114,17 @@ export function worldStep(wx,wy,dx,dy,state){
  if(!inside(wx,wy)||!Number.isInteger(wx)||!Number.isInteger(wy)||!Number.isInteger(dx)||!Number.isInteger(dy)||Math.abs(dx)+Math.abs(dy)!==1)return null;
  const b=worldCell(wx+dx,wy+dy,state);
  const a=worldCell(wx,wy,state,true);
- return b?.walkable&&a&&villaCanStep(a,b)?b:null;
+ if(!a||!b?.walkable||!villaCanStep(a,b))return null;
+ if(a.map!==b.map){
+  if(b.map==='umbria'&&!state?.umbriaOpen)return null;
+  if(['port','beach'].includes(b.map)&&!state?.bridge)return null;
+  if(a.map!=='trail'&&b.map!=='trail'){
+   const pair=[a.map,b.map].sort().join('/');
+   if(pair==='lake/river'&& (a.x<8||a.x>12))return null;
+   if(!['lake/river','town/villa-alta','orchard-road/ruins'].includes(pair))return null;
+  }
+ }
+ return b;
 }
 // Foreground and ground only need nearby rows, not objects across the entire atlas.
 const stride=WORLD_BOUNDS.width;

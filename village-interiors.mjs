@@ -8,7 +8,7 @@ const doors=[
  ['town',10,20,'home-mirador','Casa del Mirador'],
  ['town',26,21,'home-patio','Casa del Patio'],
  ['town',14,8,'store-alacena','La Alacena'],
- ['town',23,8,'store-herreria','Herrería de Maia'],
+ ['town',23,8,'store-herreria','Herrería de Mateo'],
  ['town',27,7,'archive-elio','Archivo de la Sal',true],
  ['beach',17,12,'room-faro','Faro de los Veleros',true],
 ];
@@ -17,16 +17,16 @@ export const villageDoor=(map,x,y)=>VILLAGE_DOORS.find(d=>d.map===map&&d.x===x&&
 const b=(kind,x,y,label=null,text=null,extra={})=>({kind:'room-'+kind,x,y,solid:true,label,text,...(text?{action:'interior-note'}:{}),...extra});
 const actor=(npc,x,y,label)=>({id:npc,kind:'npc',npc,x,y,label,solid:false,action:'talk',away:false});
 const homes=[
- {id:'home-limonero',size:[14,25],theme:'citron',paint:'produce',npc:actor('irene',22,15,'Irene'),props:[
-  b('bed',15,13),b('oven',24,13,'Horno de Irene','Quedan dos bandejas calientes. Irene les ha dado la vuelta para que se enfríen por igual.'),b('book',19,13,'Libreta de masas','«Con lluvia tarda más». Debajo, en letra más pequeña: «No abrir el horno solo para mirar».'),
-  b('knead',17,16,'Mesa de amasar','Un poco de harina se ha quedado en la veta de la madera. En el rodillo hay marcas de cuatro tamaños de pan.'),b('basket',23,17),b('cabinet',14,15),b('breadrack',25,15),b('teaset',15,17,'Merienda de Irene','Dos tazas y un trapo limpio. A Irene le gusta esperar a que el pan termine de cantar al enfriarse.')
+ {id:'home-limonero',size:[14,25],theme:'citron',paint:'produce',npc:actor('lucia',22,15,'Lucía'),props:[
+  b('bed',15,13),b('oven',24,13,'Horno de Lucía','Quedan dos bandejas calientes. Lucía les ha dado la vuelta para que se enfríen por igual.'),b('book',19,13,'Libreta de masas','«Con lluvia tarda más». Debajo, en letra más pequeña: «No abrir el horno solo para mirar».'),
+  b('knead',17,16,'Mesa de amasar','Un poco de harina se ha quedado en la veta de la madera. En el rodillo hay marcas de cuatro tamaños de pan.'),b('basket',23,17),b('cabinet',14,15),b('breadrack',25,15),b('teaset',15,17,'Merienda de Lucía','Dos tazas y un trapo limpio. A Lucía le gusta esperar a que el pan termine de cantar al enfriarse.')
  ]},
  {id:'home-alba',size:[14,26],theme:'sage',paint:'flowers',npc:actor('alba',21,15,'Alba'),props:[
   b('cabinet',15,13),b('plant',25,13),b('bed',24,14),b('basket',14,16),b('plant',26,17),
   b('nursery',17,16,'Macetas de la plaza','Una de las macetas tiene el nombre de quien la plantó: «Alba, nueve años». Parece haber aguantado bien.'),b('nursery',15,17),b('seedbin',25,16,'Semillas de Alba','Todavía llevan los nombres de los lugares donde las recogió: fuente, puente y tapia vieja.')
  ]},
- {id:'home-loma',size:[13,26],theme:'ink',paint:'map',npc:actor('elio',22,15,'Elio'),props:[
-  b('archives',14,13),b('shelf',15,13),b('bed',25,13),b('chair',25,16),b('drafting',19,14,'Plano enrollado','Elio dibuja aquí los caminos que no salen en los planos. Hay una flecha a la finca pintada con tinta verde.'),b('cabinet',13,17),b('chart',23,17,'Polvillo de tinta','La mancha azul se le escapó hace años. Desde entonces pone una piedra encima de cada plano cuando abre la ventana.')
+ {id:'home-loma',size:[13,26],theme:'ink',paint:'map',npc:actor('clara',22,15,'Clara'),props:[
+  b('archives',14,13),b('shelf',15,13),b('bed',25,13),b('chair',25,16),b('drafting',19,14,'Plano enrollado','Clara dibuja aquí los caminos que no salen en los planos. Hay una flecha a la finca pintada con tinta verde.'),b('cabinet',13,17),b('chart',23,17,'Polvillo de tinta','La mancha azul se le escapó hace años. Desde entonces pone una piedra encima de cada plano cuando abre la ventana.')
  ]},
  {id:'home-mirador',size:[14,27],theme:'honey',paint:'hills',npc:actor('bruna',22,15,'Bruna'),props:[
   b('bed',15,13),b('honeyjars',25,13),b('cabinet',26,14),b('plant',16,17),b('chair',25,17),b('cask',26,16),b('extractor',24,16,'Centrífuga de miel','Bruna ha dejado un cuenco debajo del grifo. Siempre cae alguna gota antes de guardar la máquina.'),
@@ -41,17 +41,17 @@ const homes=[
   b('counter',20,15,'Mostrador de semillas y cosechas',null,{action:'shop',hitbox:{x:18,y:15,w:5,h:1}}),
   b('book',25,16,'Lista de la semillería','Semillas de la estación y un trato sencillo: los productos que vendes aquí se pagan en el acto.')
  ]},
- {id:'store-herreria',size:[12,27],theme:'ember',paint:'tools',npc:actor('maia',17,14,'Maia'),props:[
-  b('toolrack',13,13),b('kiln',25,13,'Fragua del taller','La forja está tibia. Sobre el banco hay una pieza separada del resto, para dejarla enfriar.'),b('crate',26,16),b('anvil',14,17),b('quench',25,16,'Pila de temple','En el agua flotan dos escamas oscuras. El borde está pulido en el sitio donde Maia apoya las tenazas.'),b('toolrack',14,13),
+ {id:'store-herreria',size:[12,27],theme:'ember',paint:'tools',npc:actor('mateo',17,14,'Mateo'),props:[
+  b('toolrack',13,13),b('kiln',25,13,'Fragua del taller','La forja está tibia. Sobre el banco hay una pieza separada del resto, para dejarla enfriar.'),b('crate',26,16),b('anvil',14,17),b('quench',25,16,'Pila de temple','En el agua flotan dos escamas oscuras. El borde está pulido en el sitio donde Mateo apoya las tenazas.'),b('toolrack',14,13),
   b('counter',20,15,'Mostrador de la herrería',null,{action:'upgrade',hitbox:{x:18,y:15,w:5,h:1}}),b('cabinet',13,16),
-  b('book',24,17,'Pedidos de Maia','Un mango corto, dos bisagras y una regadera. Maia ha subrayado la regadera dos veces.')
+  b('book',24,17,'Pedidos de Mateo','Un mango corto, dos bisagras y una regadera. Mateo ha subrayado la regadera dos veces.')
  ]},
- {id:'archive-elio',size:[12,27],theme:'ink',paint:'map',npc:actor('elio',22,15,'Elio'),props:[
+ {id:'archive-elio',size:[12,27],theme:'ink',paint:'map',npc:actor('clara',22,15,'Clara'),props:[
   b('archives',13,13),b('archives',15,13),b('archives',23,13),b('archives',26,13),b('chair',19,17),b('chair',22,17),b('exhibit',24,16,'Vitrina de hallazgos','Una concha, un cacho de mineral y un sello de cartas. La ficha de la concha dice que se encontró bajo la fuente.'),b('chart',15,17),
   b('book',17,15,'Libro de entrada','La primera aportación fue una piedra sin nombre, encontrada en el pilón de la plaza. El asiento sigue abierto.')
  ]},
- {id:'room-faro',size:[15,25],theme:'sea',paint:'light',npc:actor('simon',22,15,'Simón'),props:[
-  b('rope',16,13),b('net',24,13),b('cabinet',25,16),b('telescope',23,16,'Catalejo de Simón','La rueda de enfoque tiene sal pegada. Simón la limpia con el borde de la manga cuando le hace falta.'),b('cask',15,17),b('lantern',20,13,'Lente del faro','La lente devuelve siete reflejos de cada cosa. Un pequeño golpe en el cristal desvía el último hacia el techo.'),
+ {id:'room-faro',size:[15,25],theme:'sea',paint:'light',npc:actor('baltasar',22,15,'Baltasar'),props:[
+  b('rope',16,13),b('net',24,13),b('cabinet',25,16),b('telescope',23,16,'Catalejo de Baltasar','La rueda de enfoque tiene sal pegada. Baltasar la limpia con el borde de la manga cuando le hace falta.'),b('cask',15,17),b('lantern',20,13,'Lente del faro','La lente devuelve siete reflejos de cada cosa. Un pequeño golpe en el cristal desvía el último hacia el techo.'),
   b('chart',17,16,'Cuaderno de mar','Jueves: mar de fondo. Viernes: igual, pero el gato sí salió.')
  ]}
 ];
@@ -72,12 +72,12 @@ function resident(npc,minute){
  switch(npc){
   case 'vera': return t>=375&&t<550?'store-alacena':null;
   case 'alba': return t>=1070||t<430?'home-alba':null;
-  case 'elio': return t>=1120?'home-loma':t>=690&&t<830?'archive-elio':null;
+  case 'clara': return t>=1120?'home-loma':t>=690&&t<830?'archive-elio':null;
   case 'bruna':return t>=1100||t<455?'home-mirador':null;
-  case 'irene':return 'home-limonero';
+  case 'lucia':return t<450||t>=1100?'home-limonero':null;
   case 'dario':return 'home-patio';
-  case 'maia':return t>=1120||t<475?'store-herreria':null;
-  case 'simon':return t>=1040||t>=425&&t<500?'room-faro':null;
+  case 'mateo':return t>=1120||t<475?'store-herreria':null;
+  case 'baltasar':return t>=1040||t>=425&&t<500?'room-faro':null;
   default:return null;
  }
 }

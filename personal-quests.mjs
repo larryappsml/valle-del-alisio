@@ -1,3 +1,5 @@
+import {profiles,residents,returning} from './valley-life.mjs';
+import {ITEMS} from './engine.mjs';
 /** Historias breves de vecindad. Sin efectos antes de aceptar ni cobros automáticos. */
 const freeze=Object.freeze;
 const stat=(key,total,label)=>({type:'stat',key,total,label});
@@ -10,7 +12,16 @@ const cash=(money,friendship,items={})=>freeze({money,friendship,items:freeze(it
 const story=(title,offer,progressLine,closing,reward,goals)=>freeze({
  title,offer,progressLine,closing,reward,goals:freeze(goals.map(g=>freeze(g.options?{...g,options:freeze(g.options.map(freeze))}:g))),
 });
+const requests=residents.filter(n=>!returning.has(n.id)&&!['rodrigo','ulises','clara','lucia','baltasar','esteban'].includes(n.id)).map(n=>{
+ const friend=profiles[n.friend];
+ return [n.id,story(n.name+' · '+n.role.split(' · ')[0],n.lines[0]+' ¿Hablarías con '+friend.name+'? Me vendría bien algo de '+ITEMS[n.want].name.toLowerCase()+'.',
+  n.lines[1],n.lines[2],cash(35+n.index%6*5,14,{[n.give]:1}),[
+   talk(n.friend,'Habla con '+friend.name),
+   supplies([{[n.want]:1}],'Trae '+ITEMS[n.want].name.toLowerCase())
+  ])];
+});
 export const PERSONAL_QUESTS=freeze({
+ ...Object.fromEntries(requests),
  vera:story('Tres surcos con nombre',
   'Mi madre apartaba un puñado de semillas para quien estrenaba tierra. Nunca les ponía etiqueta. Decía que así preguntaban al volver. ¿Te apetece probarlo con tres surcos?',
   'Anota lo que plantaste. Luego me cuentas cuál salió primero.',
@@ -19,15 +30,15 @@ export const PERSONAL_QUESTS=freeze({
    stat('planted',3,'Siembra tres semillas después de aceptar'),
    stat('harvested',2,'Recoge dos piezas de cualquier cosecha'),
   ]),
- nil:story('El pez que no sale en el dibujo',
-  'De crío dibujé una carpa con ocho bigotes. Simón me hizo borrarle seis. Ahora necesito uno que haya pescado de verdad para contarme si los peces siguen saliendo igual en los dibujos.',
-  'Pesca dos veces y pide a Simón que te cuente lo de la carpa. A ver cuántos bigotes le pone hoy.',
+ rodrigo:story('El pez que no sale en el dibujo',
+  'De crío dibujé una carpa con ocho bigotes. Baltasar me hizo borrarle seis. Ahora necesito uno que haya pescado de verdad para contarme si los peces siguen saliendo igual en los dibujos.',
+  'Pesca dos veces y pide a Baltasar que te cuente lo de la carpa. A ver cuántos bigotes le pone hoy.',
   '¿Que eran seis en el dibujo? Mira, ya no discutimos por peces. Discutimos por quién recuerda peor. Mañana le llevo el papel original.',
   cash(50,13,{bait:4}),[
    stat('fished',2,'Pesca dos peces con la caña'),
-   talk('simon','Habla con Simón en la costa o el faro'),
+   talk('baltasar','Habla con Baltasar en la costa o el faro'),
   ]),
- maia:story('La piedra de prueba',
+ ulises:story('La piedra de prueba',
   'Mi padre probaba el filo en una piedra apartada, jamás en un encargo. No he encontrado esa piedra, pero ya va siendo hora de elegir la mía. Si bajas a la mina, me sirve un trozo de mena o de carbón.',
   'Con tres piezas extraídas te da para elegir. Una muestra pequeña me basta; puedes guardar el resto.',
   'Me gusta que no la hayas pulido. Así se ve por dónde se partió. La dejo junto al yunque, donde pueda encontrarla aunque no tenga la lámpara encendida.',
@@ -35,9 +46,9 @@ export const PERSONAL_QUESTS=freeze({
    stat('mined',3,'Extrae tres piezas de mineral de la mina'),
    supplies([{copper:1},{quartz:1},{coal:1}],'Trae una muestra: cobre, cuarzo o carbón'),
   ]),
- elio:story('La primera página',
+ clara:story('La primera página',
   'En el libro del Archivo falta el nombre de quien trajo la primera piedra. No quiero inventarlo. Ve a mirar esa página y recorre el camino de los olivos. Quizá podamos añadir de dónde venía, aunque nunca sepamos quién fue.',
-  'El libro está abierto en el Archivo; no hace falta que lo saques de allí. Después toma el camino al oeste de la villa.',
+  'El libro está abierto en el Archivo; no hace falta que lo saques de allí. Después toma el camino al este de la villa.',
   'Eso haré: escribiré «del camino de los olivos» a lápiz. Y al lado dejaré espacio para un nombre. Borrar no tiene nada de malo si has dejado dónde corregir.',
   cash(47,15),[
    inspect('archive-elio-8','Examina el Libro de entrada en el Archivo de la Sal'),
@@ -59,7 +70,7 @@ export const PERSONAL_QUESTS=freeze({
    visit('river','Pasa por la Ribera de los Álamos'),
    supplies([{fiber:2}],'Lleva 2 fibras a Bruna'),
   ]),
- simon:story('El séptimo reflejo',
+ baltasar:story('El séptimo reflejo',
   'En la lente del faro hay un reflejo que no debería estar ahí. Mi abuelo me dijo que no lo arreglara, pero nunca explicó por qué. Mira la lente tú también. Inés sabrá decirte dónde cae la luz al bajar la marea.',
   'No toques el cristal; para eso le puse el taburete. Si ves a Inés, dile que pregunto por la luz, no por el tiempo.',
   'En la poza de la izquierda, claro. Mi abuelo usaba ese destello para saber qué roca quedaba seca antes de bajar. Casi lo arreglo por no preguntar.',
@@ -67,7 +78,7 @@ export const PERSONAL_QUESTS=freeze({
    inspect('room-faro-5','Examina la Lente del faro'),
    talk('ines','Habla con Inés en la costa'),
   ]),
- irene:story('El pan del mantel pequeño',
+ lucia:story('El pan del mantel pequeño',
   'La libreta dice «dos» y no aclara si son panes o personas. Voy a hacer uno y partirlo en dos. Lee el apunte y, si andas sin trigo ni harina, unas astillas también me ayudan a calentar el horno.',
   'La libreta está cerca del horno. Con dos trigos, una harina o tres maderas puedo seguir.',
   'Ya me acuerdo de quién lo apuntó. Mi tía contaba los comensales para no quedarse hablando sola. Tú llévate un trozo; así hoy le salen las cuentas.',
@@ -115,13 +126,13 @@ export const PERSONAL_QUESTS=freeze({
    visit('albor-gallery','Entra en la Galería de las Mareas'),
    visit('albor-market','Entra en el Mercado del Estuario'),
   ]),
- julian:story('La letra que se caía',
-  'La prensa me deja la última letra torcida. Me han dicho que todos los tipos están bien, así que empiezo a sospechar del banco. Deja una pieza instalada en tu finca y tráeme un poco de fibra o madera para calzar el mío.',
+ esteban:story('La letra que se caía',
+  'La imprenta de billetes me deja la última letra torcida. Me han dicho que todos los tipos están bien, así que empiezo a sospechar del banco. Deja una pieza instalada en tu finca y tráeme un poco de fibra o madera para calzar el mío.',
   'Lo mismo me sirve una valla colocada en el suelo que una losa. Para el calzo, dos fibras o una madera.',
   'No era la letra. Era la pata de atrás. Te guardo la primera hoja que ha salido recta. La segunda ya dice lo que tenía que decir, pero la primera me gusta más.',
   cash(64,14,{path:1}),[
    stat('built',1,'Coloca una decoración nueva en tu finca'),
-   supplies([{fiber:2},{wood:1}],'Lleva 2 fibras o 1 madera a Julián'),
+   supplies([{fiber:2},{wood:1}],'Lleva 2 fibras o 1 madera a Esteban'),
   ]),
 });
 const extractId=value=>typeof value==='string'?value:value?.id;
@@ -216,5 +227,7 @@ export function turnInPersonalQuest(s,npcId){
  f.points=Math.min(1000,whole(f.points)+q.reward.friendship);
  if(s.stats)s.stats.hearts=Math.max(whole(s.stats.hearts),Math.floor(f.points/40));
  s.personalQuests[q.npc].completedDay=day(s);
+ const ally=friends[profiles[q.npc]?.friend];
+ if(ally)ally.points=Math.min(1000,ally.points+4);
  return result(true,q.closing,{money:q.reward.money,friendship:q.reward.friendship,reward:q.reward,quest:personalQuest(s,q.npc)});
 }

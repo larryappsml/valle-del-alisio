@@ -1,3 +1,4 @@
+import {profiles,lineFor} from './valley-life.mjs';
 /** Conversaciones corrientes. Las escenas, sus regalos y los puntos viven en engine.mjs. */
 const voices={
  celia:{
@@ -186,6 +187,7 @@ const cycle=(lines,i)=>lines[((i%lines.length)+lines.length)%lines.length];
 
 /** Stable within a day with unchanged story state. Does not read or write the save itself. */
 export function villageVoice(npc,state,fallback='',{turn=0}={}){
+ if(profiles[npc]&&!Object.hasOwn(voices,npc))return lineFor(state,profiles[npc],turn||((state.day-1)%3));
  if(!Object.hasOwn(voices,npc))return fallback;
  const v=voices[npc],shift=offsets[npc];
  const day=Math.max(1,Math.floor(Number(state?.day)||1)),points=Number(state?.friendship?.[npc]?.points)||0;

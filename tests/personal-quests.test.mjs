@@ -10,9 +10,9 @@ test('Cada vecino tiene un encargo propio y todos los recursos y notas existen',
  const s=seed(),locations=[...Object.values(VILLAGE_INTERIORS),makeNoraRoom()],inspection=new Set(locations.flatMap(m=>m.objects.filter(o=>o.action==='interior-note').map(o=>o.id)));
  const questIds=Object.keys(PERSONAL_QUESTS);
  for(const n of NPCS)assert.ok(questIds.includes(n.id),n.id);
- assert.equal(questIds.length,14);
- assert.equal(listPersonalQuests(s).filter(q=>q.phase==='offer').length,14);
- assert.equal(new Set(Object.values(PERSONAL_QUESTS).map(q=>q.title)).size,14);
+ assert.equal(questIds.length,NPCS.length);
+ assert.equal(listPersonalQuests(s).filter(q=>q.phase==='offer').length,NPCS.length);
+ assert.equal(new Set(Object.values(PERSONAL_QUESTS).map(q=>q.title)).size,NPCS.length);
  assert.ok(new Set(Object.values(PERSONAL_QUESTS).flatMap(q=>q.goals.map(g=>g.type))).size>=5);
  for(const [id,q] of Object.entries(PERSONAL_QUESTS)){
   assert.ok(q.reward.money>=30&&q.reward.money<=90,id);
@@ -48,24 +48,24 @@ test('Las tareas de cultivo solo cuentan desde que se acepta y la entrega es exp
 test('Los sucesos pueden avanzar varios encargos a la vez sin acumular el mismo hecho',()=>{
  const s=seed(),id='orchard-road';
  assert.equal(notePersonalQuestEvent(s,'visit',id),false);
- acceptPersonalQuest(s,'mateo');acceptPersonalQuest(s,'elio');acceptPersonalQuest(s,'nil');
+ acceptPersonalQuest(s,'mateo');acceptPersonalQuest(s,'clara');acceptPersonalQuest(s,'rodrigo');
  assert.equal(notePersonalQuestEvent(s,'visit',id),true);
  assert.equal(notePersonalQuestEvent(s,'visit',id),false);
  assert(personalQuest(s,'mateo').goals[0].met);
- assert(personalQuest(s,'elio').goals[1].met);
- assert(!personalQuest(s,'nil').goals[0].met);
+ assert(personalQuest(s,'clara').goals[1].met);
+ assert(!personalQuest(s,'rodrigo').goals[0].met);
  notePersonalQuestEvent(s,'inspect','archive-elio-8');notePersonalQuestEvent(s,'talk','alba');
  assert.equal(personalQuest(s,'mateo').phase,'ready');
- assert.equal(personalQuest(s,'elio').phase,'ready');
- assert.equal(personalQuest(s,'nil').phase,'active');
+ assert.equal(personalQuest(s,'clara').phase,'ready');
+ assert.equal(personalQuest(s,'rodrigo').phase,'active');
 });
 test('Se pueden sustituir materiales y no se pierde nada si no están en la mochila',()=>{
- const s=seed();s.inventory.wood=3;s.inventory.wheat=1;acceptPersonalQuest(s,'irene');
- const q=personalQuest(s,'irene');note(s,q.goals[0]);
- assert.equal(personalQuest(s,'irene').phase,'ready');
+ const s=seed();s.inventory.wood=3;s.inventory.wheat=1;acceptPersonalQuest(s,'lucia');
+ const q=personalQuest(s,'lucia');note(s,q.goals[0]);
+ assert.equal(personalQuest(s,'lucia').phase,'ready');
  s.inventory.wood=2;
- assert.equal(turnInPersonalQuest(s,'irene').ok,false);
- s.inventory.flour=1;assert.equal(turnInPersonalQuest(s,'irene').ok,true);
+ assert.equal(turnInPersonalQuest(s,'lucia').ok,false);
+ s.inventory.flour=1;assert.equal(turnInPersonalQuest(s,'lucia').ok,true);
  assert.equal(s.inventory.wood,2);assert.equal(s.inventory.wheat,1);assert.equal(s.inventory.flour,undefined);
  assert.ok(s.inventory.snack>=2);
 });
@@ -96,5 +96,5 @@ test('Todos los encargos tienen un camino válido hasta su entrega',()=>{
   assert.equal(personalQuest(s,q.npc).phase,'ready',q.npc);
   assert.equal(turnInPersonalQuest(s,q.npc).ok,true,q.npc);
  }
- assert.equal(completedPersonalQuestCount(s),14);
+ assert.equal(completedPersonalQuestCount(s),NPCS.length);
 });
