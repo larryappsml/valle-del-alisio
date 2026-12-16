@@ -21,3 +21,9 @@ Capturas en Chromium real con el mismo encuadre (centro en la fuente): día a zo
 **Coincide:** orientación general de las 15 regiones, lago en el centro, costa al sur y suroeste, río de los humedales hasta la ensenada. Las orillas del relleno usan el mismo tono que el agua de los distritos y ya no se ve el rectángulo de la cala.
 **No coincide todavía:** la villa ocupa mucha menos superficie que en el plano; los distritos siguen siendo rectángulos de 40 × 30 por dentro; la sierra es una franja de peñascal, no un macizo; en la panorámica la noche apenas oscurece (el sombreado nocturno es de cámara, no del render nativo). Sin porcentajes.
 **Migración probada en Chromium:** partida 0.32 en el antiguo andén → borde del Collado del Pinar; en el antiguo camino de la cala → Ribera; en la antigua puerta de la Herrería → nueva Herrería; partida 0.31 en camino → finca, como antes. Dinero e inventario intactos.
+
+## 0.33 · Pulido
+- Interiores nuevos comprobados en Chromium: Adrián en el Ayuntamiento a las 10:00, Bruno en la taberna a las 20:00, Gabriel en el consultorio a las 10:00.
+- Plaza: estatua de 1,5 personas de alto sobre pedestal; arriates y jardineras en los flancos que quedaban vacíos; los vecinos del mercado y la plaza se reparten en seis sitios en vez de amontonarse.
+- Sierra: cumbres y peñascos nativos sobre la roca y nieve de borde irregular. Puerto: el mar llega hasta su borde y ya no se ve el rectángulo de agua.
+- Pendiente: los distritos siguen teniendo borde rectangular por dentro; la villa es más pequeña que en el plano.
