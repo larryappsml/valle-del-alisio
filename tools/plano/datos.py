@@ -13,7 +13,8 @@ def colores(b):
   H=hv[:,0]*360//256;S=hv[:,1];V=hv[:,2]
   def med(m,fb):return hx(np.median(px[m],0)) if m.sum()>8 else fb
   roof=med(((H<30)|(H>340))&(S>100)&(V>100),'#c0583a')
-  wall=med((S<90)&(V>170),'#eadcc0')
+  wall=med((H>25)&(H<65)&(S>35)&(S<140)&(V>170),med((S<60)&(V>170),'#eadcc0'))
+  roof=med(((H<30)|(H>340))&(S>120)&(V>150),roof)
   return {'tejado':roof,'muro':wall}
 B=[]
 for b in E['lista']:

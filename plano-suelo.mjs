@@ -42,7 +42,7 @@ const PAL={
 };
 const PATH=ramp(['#c98d34','#e9ae3c','#f7c766','#fcd47b','#fee393']);
 const PAVE=ramp(['#8d7a78','#b29d96','#caa99e','#dcc0b6','#eedad1']);
-const ROCK=ramp(['#3f3139','#5d4851','#7a6168','#9a7f82','#c7a9a4']);
+const ROCK=ramp(['#4e3e46','#6f5d63','#8f7c7f','#ad9b9b','#d2c2bc']);
 const SAND=ramp(['#d29a66','#ebc183','#f6d596','#fde4a6','#fef1d1']);
 const SNOW=ramp(['#9fb3c8','#c4d3e2','#dfe9f2','#f2f7fb','#ffffff']);
 const SOIL=ramp(['#5a3d24','#6f4c2c','#875e35','#a17242','#b88850']);
@@ -78,14 +78,16 @@ function pavePx(x,y,d){
  return c;
 }
 function rockPx(x,y,d){
- // Peña: bloques verticales (paredes de acantilado como en el plano) con luz a la izquierda.
- const col=Math.floor(x/6+hash(Math.floor(y/14),0,11)*.9),cx=x-(col*6),band=Math.floor(y/14+hash(col,0,12));
- const t=hash(col,band,13);
- let c=ROCK[t<.33?1:t<.8?2:3];
- if(cx<1)c=ROCK[0];else if(cx<2)c=ROCK[3];
- if((y+((hash(col,band,14)*7)|0))%14===0)c=ROCK[0];
- if(hash(x,y,15)>.97)c=ROCK[4];
- if(d<.1)c=ROCK[0];
+ // Peña del plano: bloques redondeados alargados en vertical, luz arriba a la izquierda.
+ const cw=9,ch=15,col=Math.floor(x/cw),off=hash(col,0,11)*ch,row=Math.floor((y+off)/ch);
+ const u=(x-col*cw)/cw-.5,v=((y+off)-row*ch)/ch-.5,r=u*u*1.6+v*v;
+ const t=hash(col,row,13);
+ let c;
+ if(r>.27)c=ROCK[0];
+ else{const lit=-u-v*.8+(t-.5)*.3;c=ROCK[lit>.35?4:lit>.05?3:lit>-.25?2:1];}
+ if(r>.22&&r<=.27)c=ROCK[1];
+ if(hash(x>>1,y>>1,15)>.985)c=ROCK[0];
+ if(d<.08)c=ROCK[0];
  return c;
 }
 function sandPx(x,y,d){

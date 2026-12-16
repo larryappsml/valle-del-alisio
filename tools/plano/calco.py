@@ -33,7 +33,8 @@ yy,xx=np.mgrid[:im.shape[0],:im.shape[1]]
 snow=clean((S<35)&(V>215)&(yy<110)&(xx<450),5,3,60,0)
 sandpx=cv2.blur(((H>25)&(H<55)&(S>40)&(S<130)&(V>200)).astype(np.float32),(9,9))>.45
 pavepx=cv2.blur(((S<80)&(V>165)&(V<245)).astype(np.float32),(9,9))>.4
-pave=(pavepx&poly('pave_zone')).astype(np.uint8)
+greenish=cv2.blur(((H>55)&(H<170)&(S>90)).astype(np.float32),(15,15))>.5
+pave=((pavepx|~greenish)&poly('pave_zone')&~(cv2.blur(rock.astype(np.float32),(9,9))>.7)).astype(np.uint8)
 pave=cv2.morphologyEx(cv2.morphologyEx(pave,cv2.MORPH_CLOSE,K(9)),cv2.MORPH_OPEN,K(5))>0
 pave|=poly('pave')
 field=poly('field');sand=poly('sand')|(sandpx&poly('sand_zone'))
