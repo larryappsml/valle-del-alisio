@@ -290,3 +290,8 @@
 #panel .atlas-actions{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0}
 #panel .atlas-actions select{width:auto;max-width:100%}
 #panel .real-atlas[hidden],#panel .valley-picture[hidden]{display:none}
+
+#panel select[aria-label="Puertas y servicios"]{width:min(100%,290px);margin:6px 12px 6px 0;padding:8px;color:#422f26;background:#fff2ce;border:2px solid #825333;border-radius:4px;font:inherit}
+
+#panel .position-pin{position:absolute;transform:translate(-50%,-100%);pointer-events:none;z-index:3;width:16px;height:20px;clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%);background:#fff8cc}
+#panel .position-pin:after{content:"";position:absolute;inset:2px 2px 4px;background:#d74123;clip-path:inherit}

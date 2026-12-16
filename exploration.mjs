@@ -1,3 +1,4 @@
+import {tiles,collectTile} from './azulejos.mjs';
 import {ITEMS,add,itemCount,tick} from './engine.mjs';
 import {marketDay} from './valley-residents.mjs';
 import {profiles,chapter} from './valley-life.mjs';
@@ -90,6 +91,13 @@ export function explore(s,o){
    return receive(natural[2],k==='hive'&&s.season==='spring'?2:1);
   },natural[2]+'-'+s.location,blocked);
  }else switch(k){
+ case 'azulejo':{
+  const t=tiles.find(a=>a.id===id);
+  say(t.story);
+  if(flags[id])say('Ya guardaste el calco en tu cuaderno.');
+  else offer('Hacer un calco',()=>collectTile(s,id));
+  break;
+ }
  case 'fountain':
   say(s.rain?'Las gotas borran el reflejo del campanario.':night?'La luna ilumina unas letras bajo el agua.':'Hay una moneda en el fondo y un gorrión en el borde.');
   daily('Beber',()=>rest(8,3));
@@ -117,7 +125,7 @@ export function explore(s,o){
   break;
  case 'lamp':case 'village-lamp':
   say('Una pequeña palanca regula la llama.');
-  offer('Cambiar la luz',()=>toggle(id,'Farola encendida.','Farola apagada.'));break;
+  offer('Cambiar la luz',()=>{life.switches[id]??=night;return toggle(id,'Farola encendida.','Farola apagada.')});break;
  case 'villa-bell':case 'bell':case 'music':
   say('El metal lleva grabado el nombre de Mateo.');
   offer(k==='music'?'Tocar una melodía':'Hacer sonar',()=>{flags.music=true;return 'La última nota queda suspendida sobre los tejados.'});break;

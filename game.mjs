@@ -1,4 +1,5 @@
-import {ORIGINS,WORLD_BOUNDS,toWorld,worldCell,scene,piece,populate,refreshPeople,arrive,entryAt,pins,nearest} from './valle.mjs';
+import {album,tiles as ceramics,ceramic} from './azulejos.mjs';
+import {ORIGINS,WORLD_BOUNDS,toWorld,worldCell,scene,piece,populate,services,refreshPeople,arrive,entryAt,pins,nearest} from './valle.mjs';
 import {guide} from './atlas-guide.mjs';
 import {setShifts,installSites,secondShift} from './valley-residents.mjs';
 import {profiles,residents,lineFor,migrateCast} from './valley-life.mjs';
@@ -774,7 +775,17 @@ function renderPanel(){
  else if(panel==='journal'||panel==='quests'){
    set('CUADERNO DEL VALLE',panel==='quests'?'Tablón de encargos':'Cuaderno');
    const b=card('Tu historia en el valle','Cultiva, explora, pesca y conoce a los vecinos. En vez de correr, puedes cambiar de actividad cuando te apetezca.');
-   if(panel==='journal'){const r=row(b);btn(r,'Encargos de vecinos',()=>openPanel('personal-log'));btn(r,'Ver tablón',()=>{panel='quests';renderPanel()},{secondary:true});btn(r,'Fabricar',()=>openPanel('craft'),{secondary:true});}
+   if(panel==='journal'){
+    const a=album(state);
+    const book=card('Los seis oficios · '+a.count+'/6',a.hint);
+    const strip=el('canvas');strip.width=144;strip.height=26;strip.style.cssText='width:min(288px,100%);image-rendering:pixelated';
+    const pen=strip.getContext('2d');
+    for(const t of ceramics){
+     pen.globalAlpha=state.life.flags[t.id]?1:.24;
+     ceramic(pen,12+t.i*24,24,t.i,true,0);
+    }
+    book.append(strip);
+    const r=row(b);btn(r,'Encargos de vecinos',()=>openPanel('personal-log'));btn(r,'Ver tablón',()=>{panel='quests';renderPanel()},{secondary:true});btn(r,'Fabricar',()=>openPanel('craft'),{secondary:true});}
    if(panel==='journal'){
      const trade=card('De la huerta al mercado','Vera compra cosechas en La Alacena. Entra en casa y usa el banco de trabajo del fondo para montar una prensa, una mesa de preparación, un horno o una pulidora. Mateo compra los minerales junto al taller.');
      trade.classList.add('trade-guide');
@@ -952,6 +963,22 @@ function renderPanel(){
     const target={x:cell.wx,y:cell.wy};
     ui.panel.close();
     if(!pathTo(target.x,target.y,null))toast('Paso ocupado. Prueba otra salida.');
+   },exterior(state.location)?foot():null);
+   const venues=services();
+   const venue=card('Puertas y servicios','Elige un destino. Al llegar podrás entrar o usar el servicio.');
+   const select=el('select');select.setAttribute('aria-label','Puertas y servicios');
+   for(const {label,v} of venues){
+    const option=new Option(label,label);
+    option.disabled=!worldCell(v.wx,v.wy,state)?.walkable;
+    select.add(option);
+   }
+   venue.append(select);
+   btn(venue,'Seguir ruta',()=>{
+    if(!exterior(state.location)){toast('Sal primero al exterior.');return;}
+    const v=venues[select.selectedIndex]?.v;
+    if(!v||!worldCell(v.wx,v.wy,state)?.walkable)return;
+    ui.panel.close();
+    if(!pathTo(v.wx,v.wy,v))toast('El camino está ocupado.');
    });
    const tips=card('Los caminos del lago','Desde la finca ve al oeste a la estación o baja a la aldea. Los huertos llevan al lago. Sigue la orilla sur hacia la ribera y gira al oeste para visitar la villa. Al sur de los huertos están las ruinas y la verbena.');
    card(seasonFairs[state.season],'Días 7, 14, 21 y 28 de 16:00 a 20:00 · Fauna observada '+Object.keys(state.life.photos).length+'/3');
@@ -1468,6 +1495,14 @@ function render(now,dt,figure=null){
  const hoverCell=hover&&isOutside?worldCell(hover.x,hover.y,state):hover?{...hover,map:state.location}:null;
  if(started&&!prologue&&hover&&hoverCell&&(farmTile(hoverCell.x,hoverCell.y,hoverCell.map)||((hoverCell.map!=='trail'||hoverCell.walkable)&&distance(feet,hover)<=2)))outline(hover.x,hover.y,'#fff4bfaa');
  else if(started&&!prologue&&(farmTile(f.x,f.y)||targetAt(f.x,f.y)))outline(fWorld.x,fWorld.y,'#fff1c679');
+ if(isOutside&&route.length){
+  ctx.fillStyle='#704631';
+  for(let i=1;i<Math.min(11,route.length);i+=2){
+   const {x,y}=route[i],u=x*T+14,v=y*T+16;
+   ctx.fillStyle='#67463299';ctx.fillRect(u-2,v,8,6);
+   ctx.fillStyle='#ffed9a';ctx.fillRect(u,v-2,4,6);
+  }
+ }
  if(nextAction&&route.length){const p=worldPos(nextAction.map||state.location,nextAction.x,nextAction.y);outline(p.x,p.y,'#ffe690');}
  if(!mine())for(const o of stack)if(o.kind!=='piece')castPixelShadow(ctx,o.kind,o.x*T,o.y*T,state.season,state.rain?.5:1);
  const figurePos=figure?worldPos(state.location,figure[0],figure[1]):{x:vX,y:vY};
@@ -1480,7 +1515,10 @@ function render(now,dt,figure=null){
  for(const o of stack){
    const mark=o.map==='farm'&&impactMarks.get((o.sx??o.x)+','+(o.sy??o.y)),pulse=!reduced&&mark&&mark.until>now?Math.sin((mark.until-now)*.072)*1.75:0;
    const x=snapArt(o.x*T+pulse),y=snapArt(o.y*T);
-   if(o.kind==='piece'){if(night>.012&&[244,59,125,318].includes(o.id))lights.push({style:'harbor',x:x+16,y:y-64});piece(ctx,o,reduced?0:now,{...figurePos,season:state.season});continue;}
+   if(o.kind==='azulejo'){
+    ctx.save();ctx.scale(2,2);ceramic(ctx,x/2+8,y/2+15,o.i,state.life.flags[o.id],reduced?0:now);ctx.restore();continue;
+   }
+   if(o.kind==='piece'){if(night>.012&&state.life.switches[o.key]!==false&&[244,59,125,318].includes(o.id))lights.push({style:'harbor',x:x+16,y:y-64});piece(ctx,o,reduced?0:now,{...figurePos,season:state.season,switches:state.life.switches,night:night>.012,crest:o.id===73&&album(state).count===6});continue;}
    if(o.kind==='player'){
      if(now<wakeUntil&&!prologue&&!reduced&&state.location==='house'&&!moving){
        drawHeroWake(ctx,x,y,1-(wakeUntil-now)/1050,{dir:'down'});continue;

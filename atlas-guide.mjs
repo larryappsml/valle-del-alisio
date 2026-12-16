@@ -18,13 +18,19 @@ export const stops=[
  ['festival',64,92,12,15,'Campamento'],
  ['festival',82,91,28,15,'Verbena']
 ];
-export function guide(host,grid,s,go){
+export function guide(host,grid,s,go,where=null){
  const picture=document.createElement('div');
  picture.className='valley-picture';
  const img=document.createElement('img');
  img.src='./assets/alisio-valle.png';
  img.alt='Valle del Alisio, desde la sierra a la desembocadura';
  picture.append(img);
+ if(where){
+  const marker=document.createElement('span');
+  marker.title='Estás aquí';marker.className='position-pin';
+  marker.style.left=100*(where.x+.5)/288+'%';marker.style.top=100*(where.y+.5)/192+'%';
+  picture.append(marker);
+ }
  const footer=document.createElement('div');
  footer.className='atlas-actions';
  const pick=document.createElement('select');

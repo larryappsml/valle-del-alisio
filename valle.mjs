@@ -1,3 +1,6 @@
+import {tiles} from './azulejos.mjs';
+import {courtyard,accents,wildlife} from './primavera.mjs';
+import {arbolPixel} from './arbolado.mjs';
 import atlas from './piezas.mjs';
 import {terrainAt} from './relieve.mjs';
 import {crown} from './copas.mjs';
@@ -86,7 +89,7 @@ for(const [x,y,n] of [[204,45,20],[244,45,7],[239,92,12],[241,105,22],[202,106,1
 }
 for(const [x,y] of [[75,88],[15,165],[252,88],[258,89],[275,94],[274,101],[245,97],[253,99],[267,98],[278,98]])if(x>200)place(x>266?83:84,x,y);
 rect(73,87,4,2,(x,y,c)=>c.solid=true);
-for(const [x,y] of [[61,109],[46,112],[78,112],[75,85],[70,92],[81,92],[55,107],[85,105],[240,24]])place(248,x,y);
+for(const [x,y] of [[61,109],[46,112],[78,112],[55,107],[85,105],[240,24]])place(248,x,y);
 for(let x=44;x<81;x+=2)if(x<59||x>64)for(const y of [107,116])place(538,x,y);
 const protectedPlot=(x,y)=>x>=221&&x<=242&&y>=18&&y<=42;
 const crowns=new Set();
@@ -103,9 +106,13 @@ for(let x=237;x<285;x+=5)for(let y=4;y<14;y+=5)place(147,x,y,'tree');
 for(let x=236;x<285;x+=2)for(let y=54;y<76;y+=2)if(x>242&&!(x<272&&x>258&&y<70))place(103,x,y);
 for(let x=242;x<255;x+=2)for(let y=31;y<44;y+=2)place([287,289,290,101][Math.floor(y/4)%4],x,y);
 for(let x=14;x<105;x+=6)for(let y of [77,104])if(!get(x,y).solid&&!get(x,y).apron)place(151,x,y);
-for(let x=9;x<89;x+=9)place(244,x,147);
+for(let x=9;x<89;x+=9)if(x!==54)place(244,x,147);
+for(const [id,x,y] of [[25,56,146],[26,68,149],[27,59,152],[28,61,155],[32,71,149],[31,76,151],[3,53,155],[233,66,156],[29,54,154],[29,70,152],[30,57,149],[4,38,158],[28,45,158],[25,32,151],[26,19,151],[230,84,144],[235,96,173],[234,24,155],[238,104,168],[21,109,175],[33,98,169],[278,227,17],[284,229,24],[283,222,25],[156,231,24],[552,230,25],[155,241,24],[105,258,33],[104,263,36],[106,260,37],[106,258,38],[106,264,37],[155,240,26],[280,223,35],[298,57,39],[297,13,35],[132,31,42],[113,24,43]])place(id,x,y);
+for(const x of [221,225,229,233,237,241,245])place(147,x,13,'tree');
+for(let x=216;x<245;x+=2)if(x!==220)place(96,x,16);
+for(let y=29;y<=41;y+=2)place(552,240,y);
 for(let x=60;x<=93;x+=5)place(157,x,111);
-for(const [x,y] of [[26,91],[81,83],[68,91],[31,85],[72,70],[50,88],[95,102],[91,145]])place(69,x,y);
+for(const [x,y] of [[26,91],[81,83],[62,90],[31,85],[72,70],[50,88],[95,102],[91,145]])place(69,x,y);
 
 function plant(x,y,id){
  const c=get(x,y);
@@ -195,11 +202,29 @@ export function populate(maps,nature){
  for(const o of nature){
   const t=toWorld(o.map,o.x,o.y);register(o,free(t.x,t.y,o.map),o.kind);
  }
+ // Bind the furniture to its base without displacing existing quest targets.
+ for(const row of rows)for(const p of row){
+  const type=[64,254,299,315,316,317].includes(p.id)?'bench':[244,59,318].includes(p.id)?'lamp':p.id===24?'chair':null;
+  if(!type)continue;
+  const c=get(p.x,p.y),k=index(p.x,p.y);
+  if(!connected.has(k)||busy.has(k)||protectedPlot(p.x,p.y))continue;
+  p.key='detalle-'+type+'-'+p.x+'-'+p.y;
+  register({id:p.key,type,action:'explore',label:({bench:'Banco',lamp:'Farola',chair:'Tumbona'})[type]},c,null);
+ }
+ for(const t of tiles){
+  const c=free(t.x,t.y,district(t.x,t.y));
+  register({id:t.id,type:'azulejo',action:'explore',label:'Azulejo · '+t.name,i:t.i},c,'azulejo');
+ }
  for(const o of maps.farm.objects){
   if(protectedPlot(o.x+218,o.y+17)&&o.y<10||!o.solid||!(o.kind==='tree'||o.kind==='pine'||o.kind==='rock'&&o.opts?.resource==='rock'))continue;
   const c=get(o.x+218,o.y+17);
   if(c&&!c.solid&&!c.apron&&!busy.has(index(c.wx,c.wy))&&c.ground!=='water')c.resource=o;
  }
+}
+export function services(){
+ return fixed.filter(v=>v.action==='door'||['home','repair','shipping','umbriaGate'].includes(v.action))
+  .map(v=>({label:v.action==='repair'?'Paso a la costa':v.action==='umbriaGate'?'Paso de Umbría':v.label.replace(/^Entrar · /,''),v}))
+  .sort((a,b)=>a.label.localeCompare(b.label,'es'));
 }
 export function refreshPeople(maps,visible){
  actors.clear();people.length=0;
@@ -272,6 +297,7 @@ function chunk(cx,cy,season){
  if(cache.has(key)){const hit=cache.get(key);cache.delete(key);cache.set(key,hit);return hit;}
  const a=typeof document==='undefined'?new OffscreenCanvas(256,256):document.createElement('canvas');a.width=a.height=256;
  const g=a.getContext('2d');g.putImageData(paintGround(g.createImageData(256,256),cx*16,cy*16,16,16,season,S,ground),0,0);
+ courtyard(g,cx,cy,season);
  for(let v=0;v<16;v++)for(let u=0;u<16;u++){
   const c=get(cx*16+u,cy*16+v);
   if(!c||!['bridge','stair'].includes(c.ground))continue;
@@ -310,8 +336,17 @@ export function piece(g,o,time,hero={}){
   g.fillStyle='#28183045';
   g.fillRect(x+6,o.y*16+10,a.w-9,6);g.fillRect(x+11,o.y*16+16,a.w-21,2);
  }
- g.drawImage(img,a.x,a.y,a.w,a.h,x,y,a.w,a.h);
- if(o.type==='tree')crown(g,o,hero.season);
+ const variant=(o.x*7+o.y*19)%9;
+ if(o.id===151||o.type==='tree'&&o.id!==147&&(variant<6||o.id===148)){
+  const kind=o.id===151?'cypress':o.id===148?'pine':o.id===146?'cherry':'leafy';
+  const tree=arbolPixel(kind,1.65+variant*.08,variant,hero.season);
+  g.drawImage(tree.img,o.x*16+8-tree.ox,o.y*16+14-tree.oy);
+ }else{
+  const bob=o.id>=1&&o.id<=7?[0,1,1,0,-1,-1][(f+o.id)%6]:0;
+  g.drawImage(img,a.x,a.y,a.w,a.h,x,y+bob,a.w,a.h);
+  if(o.type==='tree')crown(g,o,hero.season);
+ }
+
  if(o.type==='house'&&o.id!==108&&o.id!==310&&o.id!==335&&o.id!==74&&o.id!==78&&o.id!==320){
   // Cut stone jambs, lit transom, ceramic door number and a trailing bougainvillea.
   const u=o.x*16+8,v=o.y*16+15;
@@ -330,6 +365,7 @@ export function piece(g,o,time,hero={}){
    }
   }
  }
+ accents(g,o,a,time,hero);
  if(o.id===309){
    for(let j=0;j<20;j++){
     const dx=x+12+(j*43)%116,dy=y+83+Math.round(Math.sin(j*2.7)*7);
@@ -347,6 +383,7 @@ export function scene(g,s,box,time,stack,visible,gone){
  const {left:l,right:r,top:t,bottom:b}=box;
  for(let y=t>>4;y<=b>>4;y++)for(let x=l>>4;x<=r>>4;x++)g.drawImage(chunk(x,y,s.season),x*512,y*512,512,512);
  warm(l,t,r,b,s.season);
+ wildlife(g,box,time,get);
  const inView=(x,y)=>x>=l-10&&x<=r+10&&y>=t-2&&y<=b+11;
  for(let y=Math.max(0,t-2);y<=Math.min(H-1,b+11);y++)for(const p of rows[y])if(inView(p.x,y)){
   if(p.type==='deck'||p.type==='wave')piece(g,p,time);else stack.push(p);
