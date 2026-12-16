@@ -8,6 +8,9 @@ const P={
  'store-alacena':{wall:['#8a6154','#b28a60','#ddaf77','#f7cd8d'],wood:['#5f444b','#876044','#ac7a50','#d1a26a'],floor:['#795547','#a07655','#c19362','#d3a771'],ink:['#694b48','#91965d','#c7b975','#f4d899'],stone:['#8b745a','#b99b6f','#d8be8d'],accent:['#8d4d52','#c17467','#e9a47e']},
  'store-herreria':{wall:['#524454','#72616c','#91807d','#b89c86'],wood:['#483945','#69515a','#8e6e64','#ac8b70'],floor:['#524651','#6d575a','#896c65','#a17b6e'],ink:['#544654','#786474','#ae867b','#dca480'],stone:['#46404d','#65616b','#8b8081'],accent:['#944a48','#d37853','#f8c770']},
  'archive-elio':{wall:['#615761','#8d8184','#b8a8a0','#ddcab0'],wood:['#4d434e','#6d505d','#977166','#bc9474'],floor:['#5d5059','#7b6665','#a88776','#b99e8b'],ink:['#4b536d','#6d7890','#98a3a3','#e2ceb0'],stone:['#636675','#8f8e98','#b4aca9'],accent:['#6a5372','#926e89','#c49eae']},
+ 'hall-adrian':{wall:['#5d5a6b','#8b8aa0','#c9c2c4','#efe4cf'],wood:['#4a3a44','#6e4f4f','#9a6e5a','#c99a72'],floor:['#5a4a52','#7a6262','#a18471','#bba08a'],ink:['#3f4f6e','#4b7599','#83aac3','#f1e2be'],stone:['#7b6d70','#a69690','#d4c6b8'],accent:['#87321f','#c74722','#d8b45f']},
+ 'inn-candil':{wall:['#7a4b3c','#a8684a','#d39461','#f0c48f'],wood:['#4f3330','#79401f','#a8643a','#d49a5f'],floor:['#6b4535','#8a5c40','#a8744c','#c08c5c'],ink:['#5a3a3a','#8b3c3c','#c79a3e','#f8e3a8'],stone:['#7a5c50','#a98a74','#d3b08c'],accent:['#477e5d','#8b3c3c','#c79a3e']},
+ 'clinic-gabriel':{wall:['#5d6f6c','#87a29c','#bfd3c4','#eaf0dd'],wood:['#4c5458','#6c7468','#94947a','#c2b896'],floor:['#5e6a68','#7c8a84','#9aa79c','#b8c2b0'],ink:['#2f5d6b','#4b7599','#8fc1c9','#eef4ef'],stone:['#6f7d7a','#9cada6','#c8d4cb'],accent:['#6d9b56','#a6da19','#c7b2e8']},
  'room-faro':{wall:['#52636d','#768d95','#a9b5b1','#d4c8aa'],wood:['#475564','#656f77','#8f9a94','#b4b4a1'],floor:['#4b5c69','#657d83','#829491','#a2a79b'],ink:['#365669','#567988','#91aeb0','#e3d2a7'],stone:['#4e6673','#6f9297','#a3b7b3'],accent:['#7e604f','#bc9d67','#ffe2a0']},
 };
 const hash=(x,y,n=0)=>((Math.imul(x+36,1234567)^Math.imul(y+85,14720893)^Math.imul(n+71,71948737))>>>10)%97;
@@ -231,12 +234,25 @@ function detail(Q,p,k,w){
  }else if(k==='archive-elio'){
    wallShelf(Q,p,17,31,7,'books');wallShelf(Q,p,w-60,31,7,'books');poster(Q,p,m-19,10,34,22,'map');
    panels(Q,p,w,37,11,'paper');textile(Q,p,m-48,110,94,49,'round');lamp(Q,p,m+33,18,'sconce');lamp(Q,p,m-34,18,'sconce');
+ }else if(k==='hall-adrian'){
+   window(Q,p,22,11,30,26,'curtain');window(Q,p,w-52,11,30,26,'curtain');poster(Q,p,m-17,9,34,26,'map');
+   panels(Q,p,w,37,11,'paper');textile(Q,p,m-40,104,80,60,'runner');lamp(Q,p,m-28,18,'sconce');lamp(Q,p,m+28,18,'sconce');
+   for(let j=0;j<5;j++)r(p.accent[j%2],m-20+j*9,7,6,3);
+ }else if(k==='inn-candil'){
+   window(Q,p,w-58,12,30,24,'green');wallShelf(Q,p,18,30,8,'jars');poster(Q,p,m-12,12,24,18,'list');
+   panels(Q,p,w,39,9,'brick');textile(Q,p,22,110,62,44,'stripe');textile(Q,p,w-78,110,62,44,'stripe');
+   lamp(Q,p,m,20,'sconce');lamp(Q,p,30,20,'sconce');
+   for(let j=0;j<6;j++){r(p.ink[j%3],w-44+j*5,33,3,6);r(p.ink[3],w-43+j*5,33,1,1);}
+ }else if(k==='clinic-gabriel'){
+   window(Q,p,24,11,36,26,'curtain');wallShelf(Q,p,w-70,31,7,'jars');poster(Q,p,m-10,12,20,22,'list');
+   panels(Q,p,w,40,8,'tile');textile(Q,p,m-30,112,60,46,'round');lamp(Q,p,m+30,19,'sconce');
+   for(let i=0;i<14;i++){const x=w-66+hash(i,5)%50,y=26+hash(i,9)%4;r(i%2?p.accent[0]:p.accent[2],x,y,2,2);}
  }else if(k==='room-faro'){
    window(Q,p,30,11,24,22,'port');window(Q,p,w-62,11,24,22,'port');poster(Q,p,m-11,14,24,18,'ship');panels(Q,p,w,39,9,'brick');
    textile(Q,p,m-45,112,85,45,'hex');lamp(Q,p,12,21,'sconce');lamp(Q,p,w-12,21,'sconce');
  }
 }
-const floorKind={'home-limonero':'laid','home-alba':'strip','home-loma':'strip','home-mirador':'laid','home-patio':'strip','store-alacena':'check','store-herreria':'laid','archive-elio':'check','room-faro':'sea'};
+const floorKind={'home-limonero':'laid','home-alba':'strip','home-loma':'strip','home-mirador':'laid','home-patio':'strip','store-alacena':'check','store-herreria':'laid','archive-elio':'check','room-faro':'sea','hall-adrian':'check','inn-candil':'laid','clinic-gabriel':'strip'};
 const rooms=new Map();
 function backdrop(g,k,w,d){
  const Q=pen(g),{r,poly}=Q,p=P[k], [dark,mid,light,hi]=p.wall;

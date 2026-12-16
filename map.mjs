@@ -1,6 +1,7 @@
 
 /** Hand-authored 40×30 tile districts for Valle del Alisio. Positions are tile coordinates. */
 export {TILE_PIXELS as GROUND_SIZE} from './pixel-grid.mjs';
+import {composeVillaPlaza,PLAZA_DOOR} from './villa-plaza.mjs';
 export const SPAWN=Object.freeze({map:'farm',x:17,y:9});
 export const BRIDGE=Object.freeze({map:'river',x:19,y:15,cost:{wood:18,stone:10}});
 const W=40,H=30;
@@ -195,7 +196,7 @@ export function schedule(minute){
  const late=minute>=840
  for(const {o,m,x,y} of homes){
   o.away=false
-  const dest={vera:[16,16],elio:[18,10],nil:[17,21],alba:[24,18],bruna:[14,17],simon:[24,16]}[o.npc]
+  const dest={vera:[24,20],elio:[18,10],nil:[17,21],alba:[12,22],bruna:[14,17],simon:[24,16]}[o.npc]
   ;[o.x,o.y]=late&&dest?dest:[x,y]
  }
 }
@@ -304,7 +305,7 @@ garden(beach,'rock',[[17,8],[20,7],[20,9],[18,11],[23,12],[20,13],[20,20],[22,21
 // Optional valley landmarks use the existing interaction radius without reserving any walkable tile.
 export const LANDMARKS=Object.freeze([
  {id:'lime-well',map:'farm',x:14,y:7,label:'Pozo de Cal',description:'Un pozo de piedra clara y madera, bajo un tejadillo que da sombra entre el patio y el molino.',notice:'Por dentro, la cuerda todavía huele a cáñamo. El agua siempre está más fresca al alba.'},
- {id:'salt-pavilion',map:'town',x:17,y:17,label:'Pabellón de la Sal',description:'Un banco a la sombra, junto al extremo sur de la plaza de la Villa de la Sal.',notice:'En una esquina del banco, alguien talló el dibujo de una barca pequeña.'},
+ {id:'salt-pavilion',map:'town',x:13,y:24,label:'Pabellón de la Sal',description:'Un banco a la sombra, junto al extremo sur de la plaza de la Villa de la Sal.',notice:'En una esquina del banco, alguien talló el dibujo de una barca pequeña.'},
  {id:'reed-lookout',map:'river',x:19,y:13,label:'Mirador de los Juncos',description:'El embarcadero alcanza los juncos más altos. Las marcas de su baranda sirven para seguir las crecidas.',notice:'Desde estas tablas se ve cómo cambia la corriente detrás de la curva.'},
  {id:'survey-hut',map:'ridge',x:21,y:9,label:'Caseta de Agrimensura',description:'Oculta en la ladera, una caseta de mampostería guarda los primeros planos de la cantera.',notice:'Hay marcas claras en los minerales; el mapa enseña dónde la veta cambia de color.'},
  {id:'sailors-rest',map:'beach',x:17,y:14,label:'Refugio de los Veleros',description:'Una lona, cuerdas y un banco reparado con tablas de una vieja embarcación.',notice:'En la última tabla queda un mensaje: «Aquí amarramos cuando sopla el alisio».'}
@@ -319,14 +320,8 @@ garden(beach,'barrel',[[16,14],[18,14]]);garden(beach,'weeds',[[18,13],[17,13]])
 
 // Short stone approaches meet the centres of front doors. Decorations and hitboxes keep their identifiers.
 export const DOOR_PATHS=Object.freeze([
- {map:'town',id:'limonero',points:[[7,12],[7,10]]},
- {map:'town',id:'alacena',points:[[14,11],[14,9]]},
- {map:'town',id:'herrería',points:[[23,11],[23,9]]},
- {map:'town',id:'archivo',points:[[27,12],[27,8]]},
- {map:'town',id:'alba',points:[[29,13],[29,12]]},
- {map:'town',id:'loma',points:[[33,14],[33,13]]},
- {map:'town',id:'mirador',points:[[19,23],[16,23],[13,22],[10,22],[10,21]]},
- {map:'town',id:'patio',points:[[20,22],[26,22]]},
+ ...Object.entries({limonero:'home-limonero',alacena:'store-alacena','herrería':'store-herreria',archivo:'archive-elio',alba:'home-alba',loma:'home-loma',mirador:'home-mirador',patio:'home-patio'})
+  .map(([id,to])=>{const [x,y]=PLAZA_DOOR[to];return {map:'town',id,points:[[x,y+2],[x,y+1]]};}),
  {map:'beach',id:'faro',points:[[14,16],[15,15],[16,14],[16,13],[17,13]]},
 ].map(o=>Object.freeze(o)));
 for(const road of DOOR_PATHS){
@@ -382,3 +377,7 @@ export function farmLanding(x,y,state){
 rect(town,'darkGrass',26,0,5,2);
 rect(town,'darkGrass',19,28,4,2);
 rect(river,'darkGrass',3,0,4,2);
+
+// Villa de la Sal 0.33: the plaza grade is recomposed from the master plan (villa-plaza.mjs).
+composeVillaPlaza(town);
+for(const h of homes)if(h.m===town){h.x=h.o.x;h.y=h.o.y;}

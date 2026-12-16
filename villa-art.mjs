@@ -1,6 +1,7 @@
 /** Original limestone ledges, wet steps and hillside landmarks on the native 16 px grid. */
 import {ART_UNITS_PER_PIXEL as U,TILE_PIXELS as N} from './pixel-grid.mjs';
 import {HIGH_VILLA_ID} from './villa-relief.mjs';
+import {isPlazaWall,paintPlazaWall,isPlazaStair,paintPlazaStair} from './villa-plaza.mjs';
 const ink='#4c473a';
 const colors={
  spring:['#6d7650','#84934e','#a6b251','#c0c765','#6a5a46','#897453','#a38b5f','#bca773','#d8c28c','#514d40'],
@@ -107,7 +108,7 @@ export function paintVillaRelief(g,land,map,season){
  if(map!=='town'&&map!==HIGH_VILLA_ID)return;
  const pal=colors[season]||colors.spring;
  for(let y=0;y<30;y++)for(let x=0;x<39;x++){
-  if(land(x,y)!=='cliff'||land(x+1,y)==='cliff')continue;
+  if(land(x,y)!=='cliff'||land(x+1,y)==='cliff'||isPlazaWall(map,x,y))continue;
   const dy=land(x+1,y+1)==='cliff'?1:land(x+1,y-1)==='cliff'?-1:0;
   if(!dy)continue;
   const p=brush(g,(x+1)*N*U,(y+Math.min(0,dy))*N*U);
@@ -118,7 +119,9 @@ export function paintVillaRelief(g,land,map,season){
  for(let y=0;y<30;y++)for(let x=0;x<40;x++){
   const k=land(x,y);if(!reliefGround(k))continue;
   const p=brush(g,x*N*U,y*N*U);
-  if(cliff(k))ledge(p,x,y,k,land,pal);
+  if(cliff(k)&&isPlazaWall(map,x,y))paintPlazaWall(p,x,y,['spring','summer','autumn','winter'].indexOf(season));
+  else if(cliff(k))ledge(p,x,y,k,land,pal);
+  else if(k==='stair'&&isPlazaStair(map,x,y))paintPlazaStair(p,x,y,land,['spring','summer','autumn','winter'].indexOf(season));
   else if(k==='stair')stairs(p,x,y,land,pal);
   else slope(p,x,y,land,pal);
  }

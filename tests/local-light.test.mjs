@@ -37,7 +37,7 @@ test('New posts are on native pixels, do not block entries, and brighten even in
   assert(lamps.every(o=>canWalk(m,o.x,o.y,{bridge:true})&&o.solid===false));
   assert.equal(new Set(lamps.map(o=>o.x+','+o.y)).size,lamps.length);
  }
- for(const [x,y] of [[14,9],[23,9],[32,25]])assert(canWalk(MAPS.town,x,y,{}));
+ for(const [x,y] of [[10,10],[34,16],[32,25]])assert(canWalk(MAPS.town,x,y,{}));
  const foot=toWorld('town',18,6);assert(worldStep(foot.x,foot.y,0,-1,{}));
  function art(minute){
   const calls=[],g={fillRect(x,y,w,h){calls.push([g.fillStyle,x,y,w,h]);}};

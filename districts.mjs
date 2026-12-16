@@ -29,7 +29,7 @@ export const sites = {
 };
 export const extras = {
  farm:[['glass',29,10,'Invernadero'],['barn',35,7,'Establo'],['scarecrow',5,13,'Espantapájaros'],['mail',11,10,'Correo de la finca'],['cart',24,10,'Carretilla']],
- town:[['board',13,16,'Tablón municipal'],['bin',28,16,'Papelera'],['window',11,20,'Escaparate'],['lamp',22,15,'Farola de la plaza'],['swing',7,19,'Columpios'],['music',26,20,'Bandurria']],
+ town:[['board',27,11,'Tablón municipal'],['bin',33,18,'Papelera'],['window',36,11,'Escaparate'],['lamp',29,17,'Farola de la plaza'],['swing',9,24,'Columpios'],['music',19,17,'Bandurria']],
  'villa-alta':[['book',17,22,'Archivo familiar'],['painting',23,22,'Óleo de Nora'],['bell',22,8,'Campana del barrio'],['well',12,23,'Pozo de la Cal'],['inn',32,23,'Escuela'],['shopfront',5,22,'Taller de costura']],
  ridge:[['cable',14,14,'Teleférico de la cumbre'],['tent',8,20,'Refugio de Aitana'],['fossil',22,8,'Estrato de ammonites'],['climb',10,10,'Vía del risco']],
  'pine-pass':[['cable',27,15,'Teleférico del collado'],['scope',13,16,'Mirador'],['tent',18,21,'Campamento minero']],

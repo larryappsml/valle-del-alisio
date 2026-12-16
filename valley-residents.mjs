@@ -1,5 +1,6 @@
 import {residents,returning} from './valley-life.mjs';
 import {canWalk} from './map.mjs';
+import {PLAZA_STOPS} from './villa-plaza.mjs';
 /** Outdoor residents of the expanded valley. Stable local coordinates. */
 const local=(id,x,y,label)=>Object.freeze({id,npc:id,kind:'npc',x,y,label,action:'talk',solid:false});
 export const ROUTE_RESIDENTS=Object.freeze({
@@ -49,8 +50,8 @@ export function installSites(maps){
 export function marketDay(s){return [7,14,21,28].includes(s.seasonDay)}
 const stop=(location,x,y,routine)=>Object.freeze({location,x,y,routine});
 const venues=Object.freeze({
- plaza:stop('town',20,17,'En la plaza'),
- mercado:stop('town',24,16,'En el mercado'),
+ plaza:stop('town',...PLAZA_STOPS.plaza,'En la plaza'),
+ mercado:stop('town',...PLAZA_STOPS.mercado,'En el mercado'),
  barrio:stop('villa-alta',21,22,'Paseando por el Barrio Alto'),
  lavadero:stop('villa-alta',25,23,'Junto al lavadero'),
  rancho:stop('ranch',24,19,'Cerca del establo'),

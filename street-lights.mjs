@@ -1,7 +1,8 @@
 import {eveningLight} from './local-light.mjs';
+import {PLAZA_LAMPS} from './villa-plaza.mjs';
 export const STREET_ROWS=Object.freeze({
  farm:[[13,9],[22,9],[28,11]],
- town:[[6,13],[12,11],[15,14],[22,14],[25,10],[31,14],[25,22],[16,23],[16,6],[20,6],[29,5],[33,5]],
+ town:[...PLAZA_LAMPS,[16,6],[20,6],[29,5],[33,5]],
  'villa-alta':[[17,27],[20,23],[24,21],[29,19],[27,14],[25,10],[22,8],[12,9],[6,16]],
  'orchard-road':[[12,10],[24,11],[36,11]],
  'pine-pass':[[11,12],[18,10],[29,11],[36,13]],

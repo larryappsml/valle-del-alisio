@@ -30,6 +30,7 @@ import {shortestWalk} from './navigation.mjs';
 import {drawOutdoorGround} from './outdoor-ground.mjs';
 import {HIGH_VILLA_ID,VILLA_SITES,villaCanStep} from './villa-relief.mjs';
 import {paintVillaWaterfall,drawVillaProp} from './villa-art.mjs';
+import {drawPlazaProp,plazaRemark,migratePlazaPosition,PLAZA_VERSION} from './villa-plaza.mjs';
 
 import * as E from './engine.mjs';
 import {schedule,MAPS,LANDMARKS,SPAWN,BRIDGE,farmLanding,getMap,groundAt,canWalk,interactAt,exitAt} from './map.mjs';
@@ -129,6 +130,9 @@ if(saved?.location==='trail'&&saved.atlasVersion===32&&Number.isInteger(saved.wo
 if(!saved)Object.assign(state,{x:SPAWN.x,y:SPAWN.y,location:SPAWN.map});
 else if(state.location!=='mine'&&!mapFor(state.location)&&state.location!=='trail')Object.assign(state,{x:SPAWN.x,y:SPAWN.y,location:SPAWN.map});
 if(state.location==='farm'&&!resourceCleared(state.x,state.y))Object.assign(state,farmLanding(state.x,state.y,state));
+// 0.33: the plaza was recomposed. Old positions move to the same house or the nearest legitimate tile.
+if(saved&&state.location==='town'&&!(saved.plazaVersion>=PLAZA_VERSION))Object.assign(state,migratePlazaPosition(state.x,state.y,(x,y)=>canWalk(MAPS.town,x,y,state)));
+state.plazaVersion=PLAZA_VERSION;
 if(!exterior(state.location)&&state.location!=='mine'&&state.location!=='house'){
  const m=mapFor(state.location);
  if(m&&!canWalk(m,state.x,state.y,state))Object.assign(state,m.spawn);
@@ -389,6 +393,7 @@ function doAction(o=autoTarget()){
  if(o.action==='city-market'){openPanel('albor-market');return}
  if(o.action==='city-gallery'){openPanel('albor-gallery');return}
  if(['umbriaGate','umbriaShrine','umbriaCache'].includes(o.action)){openPanel(o.action,o);return}
+ if(o.action==='plaza-inspect'){if(notePersonalQuestEvent(state,'inspect',o.id))save();toast(plazaRemark(o,state),3900);return}
  if(o.action==='interior-note'||o.action==='notice'){if(notePersonalQuestEvent(state,'inspect',o.id))save();toast(o.text||o.description||o.label,3900);return}
  if(o.action==='relic-pickup'){react(collectRelic(state,o.relic),3400);return}
  if(o.action==='relic-display'){openPanel('relic-display',o);return}
@@ -1548,7 +1553,7 @@ function render(now,dt,figure=null){
      }
      if(night>.012){const light=localEmission(o.kind,o.x,o.y);if(light)lights.push(light);}
      if(o.kind==='planted-orchard')drawOrchard(ctx,x,y,art);
-     else if(!drawStreetLamp(ctx,o.kind,x,y,art)&&!drawVillaProp(ctx,o.kind,x,y,art))drawObject(ctx,o.kind,x,y,art);
+     else if(!drawStreetLamp(ctx,o.kind,x,y,art)&&!drawVillaProp(ctx,o.kind,x,y,art)&&!drawPlazaProp(ctx,o.kind,x,y,art))drawObject(ctx,o.kind,x,y,art);
      if(!reduced&&o.opts?.formerly&&mark?.gone&&mark.until>now)drawTreeFall(ctx,x,y,(now-mark.born)/(mark.until-mark.born),o.opts.formerly==='pine');
      if(!reduced&&['farmhouse','shop','inn','shopfront'].includes(o.type||o.kind)&&mapFor(o.map)?.objects.some(v=>v.npc&&visibleObject(v,o.map)&&Math.abs(v.x-o.sx)<6&&Math.abs(v.y-o.sy)<5)){
        for(let j=0;j<4;j++){

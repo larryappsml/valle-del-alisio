@@ -99,6 +99,47 @@ function courses(ctx,wx,wy,w,h,pal){
  ctx.restore();
 }
 
+/** Villa cobbles: irregular rounded setts from a jittered cell field (no brick courses),
+ * a light radial inlay around the fountain, warm highlights up-left and cool joints. */
+const COBBLE=['#6f5d5e','#8e7a72','#bca698','#cdb8a8','#decab7','#ead9c6','#f8e8d5'];
+export const COBBLE_PLAZAS={town:{x:19.5,y:14.6,r:4.6}};
+function cobbles(ctx,wx,wy,w,h,map){
+ const img=ctx.createImageData(w,h),bits=new Uint32Array(img.data.buffer),pal=COBBLE.map(hex),cell=6;
+ const ring=COBBLE_PLAZAS[map];
+ const site=(i,j)=>[i*cell+1+hash(i,j,61)*(cell-2),j*cell+1+hash(i,j,67)*(cell-2)];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let ax=wx+x,ay=wy+y;
+  let inlay=0;
+  if(ring){
+   const dx=x/N-ring.x,dy=(y/N-ring.y)*1.25,d=Math.hypot(dx,dy);
+   if(d<ring.r){inlay=1;
+    // Concentric courses: polar cells, so the stones follow the basin.
+    const a=Math.atan2(dy,dx),band=Math.floor(d*2.2),seg=Math.floor((a+Math.PI)*(4+band*3)/(Math.PI*2));
+    const joint=Math.abs(d*2.2-band-.5)>.42||Math.abs(((a+Math.PI)*(4+band*3)/(Math.PI*2))-seg-.5)>.45;
+    const t=hash(band,seg,71);
+    bits[y*w+x]=joint?pal[2]:band%3===2?pal[3+Math.floor(t*2)]:pal[5+Math.floor(t*2)];
+    if(!joint&&hash(ax,ay,5)>.93)bits[y*w+x]=pal[4];
+    continue;
+   }
+  }
+  const i0=Math.floor(ax/cell),j0=Math.floor(ay/cell);
+  let d1=1e9,d2=1e9,bi=0,bj=0,nx=0,ny=0;
+  for(let j=j0-1;j<=j0+1;j++)for(let i=i0-1;i<=i0+1;i++){
+   const [sx,sy]=site(i,j),d=(ax-sx)**2+(ay-sy)**2*1.15;
+   if(d<d1){d2=d1;d1=d;bi=i;bj=j;nx=sx;ny=sy;}else if(d<d2)d2=d;
+  }
+  const edge=Math.sqrt(d2)-Math.sqrt(d1),t=hash(bi,bj,73);
+  let k;
+  if(edge<0.9)k=t>.7?1:0;                        // mortar joint
+  else if(edge<1.8&&(ax<nx||ay<ny))k=5+(t>.6?1:0);  // lit shoulder, up-left
+  else if(edge<1.8)k=2;                             // shaded lower-right rim
+  else k=t<.18?2:t<.55?3:t<.86?4:5;                 // body tone per stone
+  if(k>=3&&hash(ax,ay,9)>.965)k=k===5?6:k+1;        // grit sparkle
+  bits[y*w+x]=pal[k];
+ }
+ ctx.putImageData(img,0,0);
+}
+
 export function paintPaving(g,land,map,season,{x:wx=0,y:wy=0,w=40,h=30}={}){
  const tiles=Array.from({length:h+2},(_,y)=>Array.from({length:w+2},(_,x)=>land(x-1,y-1)));
  const at=(x,y)=>tiles[y+1]?.[x+1]??land(x,y);
@@ -121,7 +162,8 @@ export function paintPaving(g,land,map,season,{x:wx=0,y:wy=0,w=40,h=30}={}){
  const p=out.getContext('2d',{willReadFrequently:true});
  const pal=season==='winter'?valleys.winter:valleys[map==='puerto-albor'?'city':map]||valleys.farm;
  const dust=(grit[season]||grit.spring).map(hex);
- courses(p,wx,wy,out.width,out.height,pal);
+ if(COBBLE_PLAZAS[map]||map==='villa-alta')cobbles(p,wx,wy,out.width,out.height,map);
+ else courses(p,wx,wy,out.width,out.height,pal);
  const image=p.getImageData(0,0,out.width,out.height),bits=new Uint32Array(image.data.buffer);
  const sample=(x,y)=>at(x-wx/N,y-wy/N);
  for(let y=0;y<out.height;y++)for(let x=0;x<out.width;x++){

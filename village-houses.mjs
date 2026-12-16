@@ -14,11 +14,12 @@ export const ARCHITECTURE_NATIVE_BOUNDS=Object.freeze({
  farmstead:Object.freeze([112,80,56,65]),
  coop:Object.freeze([64,48,32,41]),
  mill:Object.freeze([64,80,32,63]),
- rotor:Object.freeze([64,64,32,32])
+ rotor:Object.freeze([64,64,32,32]),
+ civic:Object.freeze([144,112,72,104])
 });
 const selected=[
  ['Casa del limonero','lemon'],['Casa de Alba','alba'],['Casa de la Loma','slope'],['Casa del Mirador','lookout'],['Casa del Patio','courtyard'],
- ['La Alacena','store'],['Herrería','smith'],['Taller','smith']
+ ['La Alacena','store'],['Ayuntamiento','townhall'],['Taberna El Candil','tavern'],['Consultorio','clinic'],['Herrería','smith'],['Taller','smith']
 ];
 const hash=(n,m=0)=>{let h=Math.imul(n+193,1597334677)^Math.imul(m+191,3812015801);h=Math.imul(h^(h>>>16),73244475);return ((h^(h>>>16))>>>0);};
 function box(g,c,x,y,w=1,h=1){if(w>0&&h>0){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);}}
@@ -238,10 +239,93 @@ function clump(g,x,y,s,tone){
 }
 function facade(g,id,s){
  // Hand-pixelled shadow touching only the building's footprint.
- const widths={lemon:63,alba:55,slope:48,lookout:52,courtyard:55,store:66,smith:66,farmstead:54,coop:39};
+ const widths={townhall:128,tavern:58,clinic:56,lemon:63,alba:55,slope:48,lookout:52,courtyard:55,store:66,smith:66,farmstead:54,coop:39};
  const w=widths[id]??50;
  for(let i=0;i<6;i++)box(g,i<3?'#3e5b5148':'#53675937',-w+i,-i,w*2+5-i*2);
- if(id==='lemon'){
+ if(id==='townhall'){
+  // Casa consistorial: symmetrical lime front, clock pediment, belfry and three arches.
+  wall(g,-122,-96,244,96,'lime',21);
+  for(const x of [-123,113])quoins(g,x,-95,92);
+  poly(g,'#a1806f',[[121,-96],[132,-104],[132,-9],[121,0]]);box(g,'#c19d81',125,-94,5,82);
+  roof(g,-130,-34,-122,-95,'clay','hip',s);roof(g,34,130,-122,-95,'clay','hip',s);
+  // Central bay steps forward under its own gable and belfry.
+  wall(g,-40,-132,80,132,'lime',22);quoins(g,-42,-130,126,'#fbe0b8');quoins(g,32,-130,126,'#fbe0b8');
+  poly(g,'#87321f',[[-50,-130],[0,-160],[50,-130]]);
+  poly(g,'#c74722',[[-44,-131],[0,-157],[44,-131]]);
+  poly(g,'#ee6736',[[-36,-132],[0,-153],[0,-132]]);
+  box(g,'#fff4d6',-46,-131,92,4);box(g,'#c9ad90',-46,-127,92,2);
+  // Belfry with a small bronze bell.
+  box(g,'#a1806f',-11,-184,22,30);box(g,'#f2e5c7',-9,-182,18,26);box(g,'#5b4652',-6,-176,12,15);
+  poly(g,'#c38a3d',[[-4,-171],[0,-175],[4,-171],[5,-164],[-5,-164]]);box(g,'#ffe08a',-2,-172,2,5);
+  poly(g,'#87321f',[[-15,-182],[0,-196],[15,-182]]);poly(g,'#ee6736',[[-10,-183],[0,-192],[0,-183]]);
+  box(g,'#5f4b43',-1,-204,2,10);box(g,'#d8b45f',-3,-200,6,2);
+  // Clock face tied to no state: hands at a gentle ten past ten.
+  box(g,'#8f7262',-13,-127,26,24);box(g,'#fff6da',-11,-125,22,20);box(g,'#e6d6b4',-9,-123,18,16);
+  for(const [u,v] of [[0,-124],[0,-108],[-10,-116],[9,-116]])box(g,'#3f3b4b',u-1,v,2,2);
+  line(g,'#3f3b4b',0,-116,-6,-120,1);line(g,'#3f3b4b',0,-116,5,-121,1);box(g,'#b84e33',-1,-117,3,3);
+  // Balcony of the council chamber.
+  for(const x of [-104,-66,48,86])glass(g,x,-86,18,22,'green',true);
+  glass(g,-11,-96,22,26,'teal',true);
+  wrought(g,-28,-70,56);
+  for(const [x,c] of [[-36,'#4b7599'],[28,'#c74722']]){box(g,'#5f4b43',x,-92,2,30);poly(g,c,[[x+2,-92],[x+12,-89],[x+2,-80]]);box(g,'#fff4d6',x+3,-89,4,2);}
+  planter(g,-106,-62,24,s,'#f477be');planter(g,84,-62,24,s,'#f477be');
+  // Three arches: the central one is the real door.
+  box(g,'#c9ad90',-122,-36,244,3);
+  for(const x of [-96,56]){archFrame(g,x,-34,32,32,stone[3]);box(g,'#53526b',x,-26,32,26);box(g,'#70a6ac',x+3,-24,26,10);box(g,'#9bcec2',x+3,-24,22,3);box(g,'#e5c48f',x+15,-24,2,22);box(g,'#e5c48f',x+3,-14,26,2);}
+  archFrame(g,-18,-38,36,38,'#f5d9ae');woodDoor(g,30,34,'wood');
+  box(g,'#593d45',-20,-50,40,9);box(g,'#d8b45f',-18,-48,36,5);
+  for(const x of [-14,-8,-2,4,10])box(g,'#6b4b2f',x,-47,4,3);
+  apron(g,30,3);
+  for(const x of [-118,104]){pot(g,x+6,0,s);}
+  clump(g,-128,-6,s,'#f477be');
+ }else if(id==='tavern'){
+  // El Candil: warm ochre inn, deep arch, oil-lamp sign and a vine pergola on the plaza side.
+  wall(g,-58,-84,104,84,'sand',23);
+  poly(g,'#9b766d',[[45,-84],[56,-93],[56,-9],[45,0]]);
+  roof(g,-64,52,-116,-84,'sienna','hip',s);pipe(g,-40,-122,12,24);pipe(g,22,-118,10,20);
+  quoins(g,-59,-83,80,'#f0c48f');
+  for(const x of [-44,-14,16])glass(g,x,-74,14,16,'green',false);
+  planter(g,-48,-54,22,s,'#ff9952');planter(g,12,-54,22,s,'#f477be');
+  // Bottle niche window and a broad arch over the true door.
+  box(g,'#64505a',-50,-38,24,22);box(g,'#3e3140',-48,-36,20,18);
+  for(let u=-46;u<-30;u+=4){box(g,['#477e5d','#8b3c3c','#c79a3e'][(u+48)%3],u,-33,3,7);box(g,'#e7d9a8',u+1,-33,1,2);}
+  box(g,'#9b715d',-50,-16,24,3);
+  archFrame(g,-6,-40,30,40,'#f5d9ae');
+  g.fillStyle='#4a3346';box(g,'#4a3346',-4,-35,26,8);
+  woodDoor(g,22,30,'wood');
+  // Hanging candil sign on a wrought bracket.
+  box(g,'#4c4146',22,-56,20,2);box(g,'#4c4146',38,-56,2,8);
+  box(g,'#6a4c3a',28,-48,20,14);box(g,'#d7a35a',30,-46,16,10);
+  poly(g,'#7b4f2a',[[33,-38],[38,-44],[44,-38]]);box(g,'#ffdf7d',37,-43,2,3);
+  // Pergola with grape vine over the terrace.
+  for(const x of [50,74])beam(g,x,-50,4,50);
+  box(g,WOOD[0],46,-54,33,4);box(g,WOOD[3],46,-54,33,1);
+  for(let x=48;x<78;x+=7)beam(g,x,-58,3,6);
+  trellis(g,48,-52,29,12,s);
+  for(let i=0;i<4;i++){const u=50+i*7,v=-40+(i%3);if(s===1||s===2)box(g,'#6e3a5b',u,v,3,4);}
+  for(const [x,y] of [[-56,-3],[30,-2]]){box(g,'#5b3b2e',x,y-12,12,13);box(g,'#9c6a42',x+1,y-11,10,11);box(g,'#3b3b43',x,y-9,12,1);box(g,'#3b3b43',x,y-4,12,1);}
+  apron(g,14,2);clump(g,-62,-4,s,'#ffb2dc');
+ }else if(id==='clinic'){
+  // Consultorio de Gabriel: rose plaster, blue door with transom, herb boxes, mortar sign.
+  wall(g,-50,-58,100,58,'blush',25);
+  poly(g,'#a8867d',[[49,-58],[58,-66],[58,-9],[49,0]]);
+  roof(g,-56,56,-88,-57,'clay','gable',s);
+  wall(g,-12,-106,24,22,'lime',26);roof(g,-16,16,-118,-98,'rose','gable',s);glass(g,-5,-102,10,10,'blue',false);
+  pipe(g,30,-96,10,16);
+  for(const x of [-40,24])glass(g,x,-48,16,22,'blue',false);
+  for(const x of [-42,22]){box(g,'#9b715d',x,-24,20,4);for(let j=0;j<6;j++)box(g,['#6d9b56','#a6da19','#84c51d'][j%3],x+2+j*3,-28-(j%2),3,4);if(s!==3)box(g,'#c7b2e8',x+8,-29,2,2);}
+  box(g,'#f6d3a3',-14,-40,28,6);box(g,'#4b7599',-12,-39,24,4);box(g,'#c4f9ff',-10,-38,20,1);
+  woodDoor(g,22,30,'blue');
+  // Pestle-and-mortar sign on a short bracket.
+  box(g,'#4c4146',-1,-58,2,4);box(g,'#4c4146',-9,-58,18,2);
+  box(g,'#efe2c4',-9,-55,18,13);box(g,'#8f7262',-9,-55,18,1);box(g,'#8f7262',-9,-43,18,1);
+  poly(g,'#4b7599',[[-5,-50],[5,-50],[3,-45],[-3,-45]]);line(g,'#7b4f2a',2,-54,-2,-49,1);
+  // Bench for those who wait and a tidy bottle crate.
+  box(g,WOOD[0],-48,-6,24,4);box(g,WOOD[3],-48,-6,24,1);box(g,WOOD[0],-46,-2,2,3);box(g,WOOD[0],-28,-2,2,3);
+  box(g,'#7c5a44',32,-10,14,10);for(let u=34;u<44;u+=3)box(g,'#9bcec2',u,-13,2,4);
+  apron(g,13,2);pot(g,46,0,s);clump(g,-56,-4,s,'#f6a0ad');
+ }else 
+if(id==='lemon'){
   // West house: chunky ochre porch beneath a two-storey cream farmhouse.
   wall(g,-48,-65,98,65,'lime',1);
   poly(g,'#a78070',[[49,-66],[60,-75],[60,-9],[49,0]]);box(g,'#b99175',52,-64,6,55);
@@ -462,7 +546,7 @@ function find(k,o){
 }
 function stampBuilding(g,id,x,y,o,season){
  const s=typeof season==='number'?Math.max(0,Math.min(3,season|0)):SEASONS[season]??0,key=id+'/'+s;
- const mill=id.startsWith('mill-'),bounds=ARCHITECTURE_NATIVE_BOUNDS[mill?'mill':id==='farmstead'||id==='coop'?id:'village'];
+ const mill=id.startsWith('mill-'),bounds=ARCHITECTURE_NATIVE_BOUNDS[mill?'mill':id==='farmstead'||id==='coop'?id:id==='townhall'?'civic':'village'];
  if(!cache.has(key)){
   const c=bakeNativeStructure(bounds,g=>mill?tower(g,s,id==='mill-fixed'):facade(g,id,s));
   if(!c)return false;

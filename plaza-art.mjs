@@ -123,6 +123,8 @@ const stalls=Object.freeze({
  'stall-fruta':{cloth:['#8e372f','#c95a38','#f28b54'],goods:'fruta'},
  'stall-verdura':{cloth:['#936324','#d69b36','#ffd268'],goods:'verdura'},
  'stall-loza':{cloth:['#2d536d','#427f9f','#70b8cc'],goods:'loza'},
+ 'stall-flores':{cloth:['#a33f78','#e868a8','#ffb2dc'],goods:'flores'},
+ 'stall-pan':{cloth:['#4d6b3b','#79a04b','#b8d36a'],goods:'pan'},
 });
 function stall(p,{cloth:[shadeColor,mid,lit],goods}){
  const {b,ln,el}=p;
@@ -144,7 +146,13 @@ function stall(p,{cloth:[shadeColor,mid,lit],goods}){
  }
  b(shadeColor,-3,4,36);ln(lit,2,-9,31,-9);
  for(const x of [3,15,27]){
-  if(goods==='loza'){
+  if(goods==='flores'){
+   b(C.darkWood,x-3,11,8,6);b(C.aqua[0],x-2,12,6,4);b(C.aqua[3],x-2,12,6,1);
+   for(const [j,dy,c] of [[-2,0,'#f477be'],[0,-2,'#fff8dc'],[2,-1,'#ffcf5a'],[4,0,'#c39cca'],[1,1,'#ee6736']]){b('#318c26',x+j,8+dy,1,4);b(c,x+j-1,7+dy,2,2);}
+  }else if(goods==='pan'){
+   b(C.darkWood,x-4,12,10,5);b(C.sawn,x-4,12,10,1);
+   for(const [j,dy] of [[-3,0],[1,-1],[3,1]]){el('#8a5128',x+j,11+dy,3,2);b('#d99a52',x+j-2,10+dy,4,1);b('#f2c37a',x+j-1,10+dy,2,1);}
+  }else if(goods==='loza'){
    el(C.aqua[0],x,13,4,3);el(C.light,x,12,3,2);
    b(C.aqua[3],x-2,12,4);b(C.aqua[0],x-1,12,2);
    b(C.aqua[1],x+4,11,3,4);b(C.aqua[4],x+4,10,3);b(C.light,x+4,12,1,2);
@@ -156,7 +164,8 @@ function stall(p,{cloth:[shadeColor,mid,lit],goods}){
    }
   }
  }
- if(goods==='loza') {b(C.cream,13,20,10,5);b(C.aqua[2],13,22,10);b(C.aqua[0],17,21,2,4);}
+ if(goods==='flores'||goods==='pan'){b(C.cream,20,20,8,4);b(mid,21,21,5);}
+ else if(goods==='loza') {b(C.cream,13,20,10,5);b(C.aqua[2],13,22,10);b(C.aqua[0],17,21,2,4);}
  else {b(C.cream,20,20,8,4);b(mid,21,21,5);b(C.darkWood,23,22,3);}
 }
 function table(p,work){
@@ -198,6 +207,8 @@ function mode(k,x,y,o){
  if(k==='fountain')return k;
  if(k==='bed')return k;
  if(k==='table'&&o.map==='town'){
+  if(o.id==='town_stall_flores')return 'stall-flores';
+  if(o.id==='town_stall_pan')return 'stall-pan';
   if(o.id==='town_table_27_17'||x===864&&y===544)return 'stall-verdura';
   if(o.id==='town_table_29_17'||x===928&&y===544)return 'stall-loza';
   if(o.market||o.id==='town_table_23_16'||x===736&&y===512)return 'stall-fruta';
@@ -220,7 +231,7 @@ function draw(p,m,season){
   case 'bed':bed(p);break;
   case 'board':board(p);break;
   case 'bench':bench(p,season===3);break;
-  case 'stall-fruta':case 'stall-verdura':case 'stall-loza':stall(p,stalls[m]);break;
+  case 'stall-fruta':case 'stall-verdura':case 'stall-loza':case 'stall-flores':case 'stall-pan':stall(p,stalls[m]);break;
   case 'work':table(p,true);break;
   case 'cafe':table(p,false);break;
  }

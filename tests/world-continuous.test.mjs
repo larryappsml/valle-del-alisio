@@ -25,7 +25,7 @@ test('The connected atlas is walkable without exits teleporting and beach depend
  }
 });
 test('Every village door and return is on its own walkable approach, stores have physical counters',()=>{
- assert.equal(VILLAGE_DOORS.length,9);assert.equal(Object.keys(VILLAGE_INTERIORS).length,9);
+ assert.equal(VILLAGE_DOORS.length,12);assert.equal(Object.keys(VILLAGE_INTERIORS).length,12);
  for(const d of VILLAGE_DOORS){
   const room=VILLAGE_INTERIORS[d.to];const exit=room.exits[0];
   assert(canWalk(MAPS[d.map],d.backX,d.backY,{bridge:true}),d.label);

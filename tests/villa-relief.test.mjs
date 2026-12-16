@@ -4,6 +4,7 @@ import {MAPS,canWalk} from '../map.mjs';
 import {atlasMap,toWorld,worldCell,worldStep} from '../world-layout.mjs';
 import {HIGH_VILLA_ID,VILLA_RISES,VILLA_SITES,villaGrade} from '../villa-relief.mjs';
 import {loadLandmarks,visit} from '../arrival.mjs';
+import {VILLAGE_DOORS} from '../village-interiors.mjs';
 import {drawVillaProp,paintVillaRelief,paintVillaWaterfall} from '../villa-art.mjs';
 const dirs=[[0,-1],[1,0],[0,1],[-1,0]];
 const key=(x,y)=>x+','+y;
@@ -36,10 +37,12 @@ test('Villa de la Sal has three grades, real stair routes and no shortcut up a r
 });
 test('Street-level and hillside sites have connected on-foot approaches and the discoveries survive reload',()=>{
  const start=toWorld('town',18,12),seen=walk(start);
- const townDoorFronts=[[7,10],[14,9],[23,9],[27,8],[29,12],[33,13],[10,21],[26,22],[32,25]];
+ // Every plaza door, including the three 0.33 civic interiors, and the station front.
+ const townDoorFronts=[...VILLAGE_DOORS.filter(d=>d.map==='town').map(d=>[d.backX,d.backY]),[32,25]];
+ assert.equal(townDoorFronts.length,12);
  for(const [x,y] of townDoorFronts){
   const at=toWorld('town',x,y);
-  assert(seen.has(key(at.x,at.y)),'previous door '+key(x,y));
+  assert(seen.has(key(at.x,at.y)),'door front '+key(x,y));
  }
  const m=atlasMap(HIGH_VILLA_ID);
  assert.equal(m.exits.length,0);

@@ -20,7 +20,7 @@ export function installStation(town){
  if(town.objects.some(o=>o.id===TRAIN_STATION.id))return true;
  town.objects.push({...TRAIN_STATION,opts:{...TRAIN_STATION.opts},hitbox:{...TRAIN_STATION.hitbox}},...props.map(o=>({...o})));
  const pave=(x,y,k='stone')=>{if(town.tiles[y]?.[x]&&town.tiles[y][x]!=='water')town.tiles[y][x]=k;};
- for(let x=21;x<=34;x++)pave(x,26,x<=27?'path':'stone');
+ for(let x=29;x<=34;x++)pave(x,26);
  for(let x=29;x<=34;x++)pave(x,25);
  for(let x=26;x<=39;x++)pave(x,28,'sand');
  for(let x=30;x<=38;x++)pave(x,27,'stone');

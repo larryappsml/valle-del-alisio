@@ -1,16 +1,21 @@
 /** Interiores de la Villa de la Sal. Las casillas conservan las reglas de map.mjs. */
 import {paintDetailedInterior,paintDetailedInteriorProp} from './interiors-detail.mjs';
+import {PLAZA_DOOR} from './villa-plaza.mjs';
 const W=40,H=30;
+const at=(to,label,additional=false)=>['town',...PLAZA_DOOR[to],to,label,additional];
 const doors=[
- ['town',7,9,'home-limonero','Casa del Limonero'],
- ['town',29,11,'home-alba','Casa de Alba'],
- ['town',33,12,'home-loma','Casa de la Loma'],
- ['town',10,20,'home-mirador','Casa del Mirador'],
- ['town',26,21,'home-patio','Casa del Patio'],
- ['town',14,8,'store-alacena','La Alacena'],
- ['town',23,8,'store-herreria','Herrería de Mateo'],
- ['town',27,7,'archive-elio','Archivo de la Sal',true],
+ at('home-limonero','Casa del Limonero'),
+ at('home-alba','Casa de Alba'),
+ at('home-loma','Casa de la Loma'),
+ at('home-mirador','Casa del Mirador'),
+ at('home-patio','Casa del Patio'),
+ at('store-alacena','La Alacena'),
+ at('store-herreria','Herrería de Mateo'),
+ at('archive-elio','Archivo de la Sal',true),
  ['beach',17,12,'room-faro','Faro de los Veleros',true],
+ at('hall-adrian','Ayuntamiento',true),
+ at('inn-candil','Taberna El Candil',true),
+ at('clinic-gabriel','Consultorio',true),
 ];
 export const VILLAGE_DOORS=Object.freeze(doors.map(([map,x,y,to,label,additional=false])=>Object.freeze({map,x,y,to,label,additional,tx:20,ty:19,backX:x,backY:y+1})));
 export const villageDoor=(map,x,y)=>VILLAGE_DOORS.find(d=>d.map===map&&d.x===x&&d.y===y);
@@ -50,6 +55,26 @@ const homes=[
   b('archives',13,13),b('archives',15,13),b('archives',23,13),b('archives',26,13),b('chair',19,17),b('chair',22,17),b('exhibit',24,16,'Vitrina de hallazgos','Una concha, un cacho de mineral y un sello de cartas. La ficha de la concha dice que se encontró bajo la fuente.'),b('chart',15,17),
   b('book',17,15,'Libro de entrada','La primera aportación fue una piedra sin nombre, encontrada en el pilón de la plaza. El asiento sigue abierto.')
  ]},
+ {id:'hall-adrian',size:[12,27],theme:'ink',paint:'map',npc:actor('adrian',19,14,'Adrián'),props:[
+  b('archives',13,13),b('archives',26,13),b('chair',16,16),b('chair',18,17),b('chair',22,17),b('chair',24,16),
+  b('drafting',20,15,'Mesa del pleno','Un plano de la plaza con tres propuestas para el paso de carros. Las tres tienen el banco de la abuela de Adrián tachado y vuelto a dibujar.'),
+  b('exhibit',25,16,'Vara del alcalde','Una vara de olivo con el puño de latón gastado. Adrián la saca solo en la verbena.'),
+  b('book',14,16,'Libro de actas','La última entrada: «Se aprueba arreglar el caño norte de la fuente. Se aplaza, otra vez, lo de los carros».'),
+  b('chart',23,13,'Plano de la villa','Las casas de la plaza aparecen con su nombre y el año en que se encalaron por última vez.')
+ ]},
+ {id:'inn-candil',size:[12,27],theme:'citron',paint:'produce',npc:actor('bruno',20,14,'Bruno'),props:[
+  b('counter',20,15,'Barra de El Candil','Bruno sirve limonada, sopa del día y una tapa de aceitunas. Hoy la pizarra dice: «Sopa del marinero».',{hitbox:{x:18,y:15,w:5,h:1}}),
+  b('cask',13,13),b('cask',14,13),b('cask',26,13),b('breadrack',24,13),
+  b('chair',14,17),b('chair',16,17),b('teaset',15,16,'Mesa del dominó','Las fichas están boca abajo. Alguien ha dejado anotada la partida en una servilleta.'),
+  b('chair',24,17),b('chair',26,17),b('teaset',25,16,'Mesa junto a la ventana','Desde aquí se ve la fuente. Es la mesa que primero se ocupa.'),
+  b('oven',13,15,'Fogón del candil','Un caldero de barro a fuego lento. Huele a laurel y a pescado de roca.')
+ ]},
+ {id:'clinic-gabriel',size:[13,26],theme:'sage',paint:'flowers',npc:actor('gabriel',21,14,'Gabriel'),props:[
+  b('bed',15,13),b('cabinet',25,13),b('plant',26,16),b('chair',23,17),b('chair',24,17),
+  b('book',18,13,'Herbario del consultorio','Faltan tres pliegos. En el hueco del musgo azul alguien ha dejado una nota: «En las ruinas, junto al agua».'),
+  b('seedbin',14,16,'Botes de infusiones','Manzanilla, tila, poleo y romero. Cada etiqueta lleva la fecha en que se recogió.'),
+  b('scales',21,16,'Balanza de boticario','Pesos de latón desde un gramo. El más pequeño se guarda en una caja aparte.')
+ ]},
  {id:'room-faro',size:[15,25],theme:'sea',paint:'light',npc:actor('baltasar',22,15,'Baltasar'),props:[
   b('rope',16,13),b('net',24,13),b('cabinet',25,16),b('telescope',23,16,'Catalejo de Baltasar','La rueda de enfoque tiene sal pegada. Baltasar la limpia con el borde de la manga cuando le hace falta.'),b('cask',15,17),b('lantern',20,13,'Lente del faro','La lente devuelve siete reflejos de cada cosa. Un pequeño golpe en el cristal desvía el último hacia el techo.'),
   b('chart',17,16,'Cuaderno de mar','Jueves: mar de fondo. Viernes: igual, pero el gato sí salió.')
@@ -77,6 +102,9 @@ function resident(npc,minute){
   case 'lucia':return t<450||t>=1100?'home-limonero':null;
   case 'dario':return 'home-patio';
   case 'mateo':return t>=1120||t<475?'store-herreria':null;
+  case 'adrian':return t>=540&&t<690||t>=840&&t<960?'hall-adrian':null;
+  case 'bruno':return t>=1110||t<400||t>=660&&t<720?'inn-candil':null;
+  case 'gabriel':return t>=480&&t<690||t>=840&&t<990?'clinic-gabriel':null;
   case 'baltasar':return t>=1040||t>=425&&t<500?'room-faro':null;
   default:return null;
  }
