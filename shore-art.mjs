@@ -15,7 +15,7 @@ const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const rgba=(rgb,a=1)=>'rgba('+rgb.join(',')+','+a+')';
 const isWet=id=>id==='water'||id==='deepWater'||id==='bridge';
 const store=new Map(), FMAX=9;
-const WATER_DISTRICTS=new Set(['farm','river','beach','pond','orchard-road','pine-pass','umbria']);
+const WATER_DISTRICTS=new Set(['farm','river','beach','pond','orchard-road','pine-pass','umbria','villa-alta']);
 const seeds=(x,y,n=0)=>{let z=Math.imul(x+123,1597334677)^Math.imul(y+71,3812015801)^Math.imul(n+9,122949829);z=Math.imul(z^(z>>>16),73244475);return ((z^(z>>>16))>>>0)/4294967296};
 
 function blur(source,out,r,vertical){
@@ -163,7 +163,7 @@ function painter(f,p,g){
 }
 function pondDetails(g,f,p){
  const greens=[rgba(p.grass,.88),rgba(blend(p.grass,p.deep,.38).map(Math.round),.8)];
- if(['orchard-road','pine-pass','umbria'].includes(f.map)){
+ if(['orchard-road','pine-pass','umbria','villa-alta'].includes(f.map)){
   for(const {x,y,vx,vy} of f.coasts){
     const n=seeds(x,y,77);
     if(n>.105)continue;

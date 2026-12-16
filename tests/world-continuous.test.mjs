@@ -17,7 +17,7 @@ function reachable(start,bridge){
 test('The connected atlas is walkable without exits teleporting and beach depends on the bridge',()=>{
  const start=toWorld('farm',10,9);
  assert(!worldCell(WORLD_BOUNDS.maxX,WORLD_BOUNDS.minY,{}));
- assert.deepEqual(reachable(start,false),new Set(['farm','orchard-road','town','pine-pass','trail','river','ridge']));
+ assert.deepEqual(reachable(start,false),new Set(['farm','orchard-road','town','pine-pass','trail','river','ridge','villa-alta']));
  assert(reachable(start,true).has('beach'));
  for(const link of ATLAS_LINKS)for(let i=1;i<link.points.length;i++){
   const [x0,y0]=link.points[i-1],[x1,y1]=link.points[i],dx=Math.sign(x1-x0),dy=Math.sign(y1-y0);

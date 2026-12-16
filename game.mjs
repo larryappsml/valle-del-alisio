@@ -22,6 +22,9 @@ import {settings,binding,options,storage,sound,play} from './desktop.mjs'
 import {arm,commit,accent,fishingLine,duration} from './motion.mjs'
 import {meadow,isWild,trailTile} from './illustration.mjs'
 import {groundBeneath,paintPaving} from './ground-edges.mjs';
+import {HIGH_VILLA_ID,VILLA_SITES,villaCanStep} from './villa-relief.mjs';
+import {reliefGround,reliefMeadow,paintVillaRelief,paintVillaWaterfall,drawVillaProp} from './villa-art.mjs';
+
 import * as E from './engine.mjs';
 import {schedule,MAPS,LANDMARKS,SPAWN,BRIDGE,farmLanding,getMap,groundAt,canWalk,interactAt,exitAt} from './map.mjs';
 import {OUTDOOR_MAPS,ORIGINS,OVERWORLD_IDS,WORLD_BOUNDS,isOverworld,toWorld,worldCell,worldStep,trailProps,ATLAS_LINKS,landAtWorld} from './world-layout.mjs';
@@ -158,7 +161,7 @@ const keyStep=(x,y)=>x+','+y;
 function save(){
  if(!started)return;
  try{
-  const c=state.location==='trail'?{worldX:state.x,worldY:state.y,atlasVersion:26}:null;
+  const c=state.location==='trail'?{worldX:state.x,worldY:state.y,atlasVersion:28}:null;
   localStorage.setItem(key,JSON.stringify({...state,...c,selectedSeed:seed,feet:{map:state.location,x:vX,y:vY}}));
  }catch{}
 }
@@ -267,7 +270,7 @@ function autoTarget(){
 }
 function stepInWorld(x,y,dx,dy){
  const a=worldCell(x,y,state,true),b=worldCell(x+dx,y+dy,state,true);
- if(!a||!b)return null;
+ if(!a||!b||!villaCanStep(a,b))return null;
  if((a.map!==b.map||b.map==='trail')&&!worldStep(x,y,dx,dy,state))return null;
  return walkable(b.x,b.y,b.map)?b:null;
 }
@@ -717,8 +720,9 @@ function renderPanel(){
    if(panel==='journal'){
      const trade=card('De la huerta al mercado','Vera compra cosechas en La Alacena. Entra en casa y usa el banco de trabajo del fondo para montar una prensa, una mesa de preparación, un horno o una pulidora. Maia compra los minerales junto al taller.');
      trade.classList.add('trade-guide');
-     const discoveries=card('Lugares descubiertos',Object.keys(state.landmarks).length+' de '+LANDMARKS.length+' lugares anotados. Habla con los vecinos y examina las construcciones del camino.');
-     const places=el('div',null,'landmark-file');for(const place of LANDMARKS)places.append(el('p',state.landmarks[place.id]?place.label:'Por descubrir · '+MAPS[place.map].name));discoveries.append(places);
+     const allPlaces=LANDMARKS.concat(VILLA_SITES.map(o=>({...o,map:HIGH_VILLA_ID})));
+     const discoveries=card('Lugares descubiertos',Object.keys(state.landmarks).length+' de '+allPlaces.length+' lugares anotados. Habla con los vecinos y examina las construcciones del camino.');
+     const places=el('div',null,'landmark-file');for(const place of allPlaces)places.append(el('p',state.landmarks[place.id]?place.label:'Por descubrir · '+mapFor(place.map).name));discoveries.append(places);
      const origin=card('La llegada al valle','Vuelve a ver la historia de la finca sin reiniciar la partida.');
      btn(origin,'Ver la introducción',()=>{ui.panel.close();showArrival(true)},{secondary:true});
      const y=card('Legado del valle',state.year<2?'A partir del segundo año, entrega harina y calcita para recuperar una variedad perenne.':'La cooperativa intercambia dos harinas y una calcita celeste por cinco semillas de fresa de monte.')
@@ -867,7 +871,7 @@ function renderPanel(){
    const surface=el('canvas'),legend=el('div',null,'atlas-legend');
    surface.width=WORLD_BOUNDS.width*4;surface.height=WORLD_BOUNDS.height*4;
    const a=surface.getContext('2d');a.imageSmoothingEnabled=false;
-   const paint={wall:'#8a8072',mineWall:'#7b5d58',void:'#414f4b',grass:'#9fae72',darkGrass:'#70865a',sand:'#d5b881',path:'#e5ca93',stone:'#b0a393',water:'#628e91',bridge:'#b17c54'};
+   const paint={wall:'#8a8072',mineWall:'#7b5d58',void:'#414f4b',grass:'#9fae72',darkGrass:'#70865a',sand:'#d5b881',path:'#e5ca93',stone:'#b0a393',water:'#628e91',bridge:'#b17c54',cliff:'#877354','cliff-low':'#766849',stair:'#dbc692',slope:'#caad78'};
    const ox=WORLD_BOUNDS.minX,oy=WORLD_BOUNDS.minY;
    for(let y=oy;y<WORLD_BOUNDS.maxY;y++)for(let x=ox;x<WORLD_BOUNDS.maxX;x++){
      const c=worldCell(x,y,state,true);a.fillStyle=paint[c.ground]||'#8a9b71';a.fillRect((x-ox)*4,(y-oy)*4,4,4);
@@ -877,7 +881,7 @@ function renderPanel(){
      a.beginPath();link.points.forEach(([x,y],i)=>i?a.lineTo((x-ox)*4+2,(y-oy)*4+2):a.moveTo((x-ox)*4+2,(y-oy)*4+2));a.stroke();
    }
    a.font='bold 11px Georgia';a.textAlign='center';a.textBaseline='middle';
-   for(const [id,title] of [['farm','Finca'],['orchard-road','Huertos de la Acequia'],['town','Villa de la Sal'],['pine-pass','Collado del Pinar'],['ridge','Sierra'],['umbria','Bosque de la Umbría'],['river','Ribera'],['beach','Playa']]){
+   for(const [id,title] of [['farm','Finca'],['orchard-road','Huertos de la Acequia'],['town','Villa de la Sal'],[HIGH_VILLA_ID,'Barrio Alto'],['pine-pass','Collado del Pinar'],['ridge','Sierra'],['umbria','Bosque de la Umbría'],['river','Ribera'],['beach','Playa']]){
      const p=worldPos(id,20,22);const x=(p.x-ox)*4,y=(p.y-oy)*4;
      a.fillStyle='#3f5d50';a.fillRect(x-a.measureText(title).width/2-5,y-7,a.measureText(title).width+10,14);
      a.fillStyle='#fff0c6';a.fillText(title,x,y);
@@ -988,7 +992,7 @@ function updateHUD(){
  ui.health.hidden=!mine();setText(ui.health,'Vida '+state.hp);
  const q=E.questStatus(state,'first_plant'),harv=E.questStatus(state,'first_harvest');
  const needsBasics=!hasTool(state,'hoe')||!hasTool(state,'water');
- const guide=state.location==='puerto-albor'?'Salón del Faro y galería al norte · Mercado al este · Tren de vuelta al sur':state.location==='umbria'?'Al norte, el antiguo santuario protege el manantial.':state.location==='beach'?'Cala del Nácar · '+coastTide(state.minute).label+'. Busca las pozas al sur del muelle.':state.location==='orchard-road'?'Sigue hacia el este para llegar a la villa. Mateo suele estar cerca del manantial.':state.location==='pine-pass'?'La sierra queda al este. Busca el tronco al norte si ya tienes un hacha de nivel 2.':state.location==='house'?'Cama y cofre a la izquierda · Banco y cocina a la derecha':indoors(state.location)?'E para hablar, examinar o usar el mostrador · Salida al sur':mine()?(state.mine.opened?'Escalera al norte abierta.':'Rompe 4 vetas o limpia las criaturas y una veta.'):needsBasics?'Consigue la azada en la herrería y la regadera en La Alacena.':!state.stats.planted?'Equipa la azada, elige una semilla y usa la regadera en el primer surco.':q.ready?'Tienes una recompensa en el Cuaderno.':state.stats.harvested===0?'Riega y duerme para que crezca.':harv.ready?'Reclama tu cosecha en el Cuaderno.':!state.bridge?'Restaura el puente de la ribera.':'La playa ya está abierta. Explora el este.';
+ const guide=state.location===HIGH_VILLA_ID?'Barrio Alto · Lavadero, Jardín de los Aromas y Mirador de la Campana':state.location==='town'?'Sube al Barrio Alto por las escalinatas detrás de la plaza.':state.location==='puerto-albor'?'Salón del Faro y galería al norte · Mercado al este · Tren de vuelta al sur':state.location==='umbria'?'Al norte, el antiguo santuario protege el manantial.':state.location==='beach'?'Cala del Nácar · '+coastTide(state.minute).label+'. Busca las pozas al sur del muelle.':state.location==='orchard-road'?'Sigue hacia el este para llegar a la villa. Mateo suele estar cerca del manantial.':state.location==='pine-pass'?'La sierra queda al este. Busca el tronco al norte si ya tienes un hacha de nivel 2.':state.location==='house'?'Cama y cofre a la izquierda · Banco y cocina a la derecha':indoors(state.location)?'E para hablar, examinar o usar el mostrador · Salida al sur':mine()?(state.mine.opened?'Escalera al norte abierta.':'Rompe 4 vetas o limpia las criaturas y una veta.'):needsBasics?'Consigue la azada en la herrería y la regadera en La Alacena.':!state.stats.planted?'Equipa la azada, elige una semilla y usa la regadera en el primer surco.':q.ready?'Tienes una recompensa en el Cuaderno.':state.stats.harvested===0?'Riega y duerme para que crezca.':harv.ready?'Reclama tu cosecha en el Cuaderno.':!state.bridge?'Restaura el puente de la ribera.':'La playa ya está abierta. Explora el este.';
  setText(ui['quest-text'],guide);
  const a=autoTarget();
  const near=$('near-icon');
@@ -1197,7 +1201,7 @@ function enemies(now){
 }
 const groundCache=new Map();
 let pavingRevision=0;
-const waterMaps=new Set(['farm','river','beach','orchard-road','pine-pass','umbria']),waterLand=new Map();
+const waterMaps=new Set(['farm','river','beach','orchard-road','pine-pass','umbria',HIGH_VILLA_ID]),waterLand=new Map();
 function terrainSampler(map){
  const tag=map+'/'+(map==='river'&&state.bridge);
  let fn=waterLand.get(tag);
@@ -1220,18 +1224,20 @@ function canvasGround(map){
    const o=ORIGINS[map];
    const across=(x,y)=>landAtWorld(o.x+x,o.y+y,state);
    const expanded=(x,y)=>x>=0&&y>=0&&x<40&&y<30?land(x,y):across(x,y);
-   const natural=groundBeneath(waterUnderlay(expanded,map));
+   const beneath=groundBeneath(waterUnderlay(expanded,map));
+   const natural=(x,y)=>reliefMeadow(beneath(x,y));
    meadow(g,natural,E.SEASONS.findIndex(s=>s.id===state.season),{x:o.x*T,y:o.y*T,across:natural});
    paintPaving(g,expanded,map,state.season,{x:o.x*TILE_PIXELS,y:o.y*TILE_PIXELS});
  }
  for(let y=0;y<30;y++)for(let x=0;x<40;x++){
    const id=land(x,y);
-   if(outside&&(isWild(id)||id==='water'||id==='stone'))continue;
+   if(outside&&(isWild(id)||id==='water'||id==='stone'||reliefGround(id)))continue;
    const bridge=id==='bridge'?{n:land(x,y-1)==='bridge',s:land(x,y+1)==='bridge',w:land(x-1,y)==='bridge',e:land(x+1,y)==='bridge'}:null;
    drawTile(g,id,x*T,y*T,{map,floor:state.mine.floor,season:state.season,seed:x*127+y,bridge});
    decorateTile(g,id,x,y,land,state.season,map);
  }
  if(waterMaps.has(map))paintWater(g,land,state.season,map);
+ if(outside)paintVillaRelief(g,land,map,state.season);
  }
  if(map==='house'){
   drawFarmhouseInterior(g,{minute:state.minute,rain:state.rain});
@@ -1299,6 +1305,7 @@ function render(now,dt,figure=null){
      animateWater(ctx,terrainSampler(map),state.season,map,reduced?0:now,{left:left-ox,right:right-ox,top:top-oy,bottom:bottom-oy},{rain:state.rain});
      ctx.restore();
    }
+   if(map===HIGH_VILLA_ID&&ox+36>=left&&ox+30<=right&&oy+15>=top&&oy+11<=bottom)paintVillaWaterfall(ctx,ox*T,oy*T,reduced?0:now);
    if(map==='farm'){
      const x1=Math.max(0,left-ox),y1=Math.max(0,top-oy),x2=Math.min(39,right-ox),y2=Math.min(29,bottom-oy);
      for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++){
@@ -1386,7 +1393,7 @@ function render(now,dt,figure=null){
      if(occludes)ctx.globalAlpha=.48
      const art={stage:o.kind.startsWith('relic-')?relicStage:undefined,shown:relics,time:reduced?0:now,minute:state.minute,season:state.season,fixed:state.mill,seed:(o.sx??o.x)*131+(o.sy??o.y)*37,id:o.id,label:o.label,map:o.map,...o.opts,state,harvested:!!state.foraged[o.id]&&state.day-state.foraged[o.id]<2,fruit:false};
      if(o.kind==='planted-orchard')drawOrchard(ctx,x,y,art);
-     else drawObject(ctx,o.kind,x,y,art);
+     else if(!drawVillaProp(ctx,o.kind,x,y,art))drawObject(ctx,o.kind,x,y,art);
      if(!reduced&&o.opts?.formerly&&mark?.gone&&mark.until>now)drawTreeFall(ctx,x,y,(now-mark.born)/(mark.until-mark.born),o.opts.formerly==='pine');
      if(mark&&mark.until>now&&mark.hp>0&&mark.max){
        ctx.fillStyle='#4b3b39';ctx.fillRect(x+5,y+29,22,3);

@@ -3,11 +3,14 @@
 import {MAPS,groundAt,canWalk} from './map.mjs';
 import {TRANSIT_MAPS,TRANSIT_ROUTES} from './transit-maps.mjs';
 import {UMBRIA_MAP,UMBRIA_ORIGIN,pineUmbria,umbriaPassable} from './umbria.mjs';
+import {HIGH_VILLA_ID,HIGH_VILLA_ORIGIN,makeHighVilla,terraceOldTown,villaCanStep} from './villa-relief.mjs';
+const highVilla=makeHighVilla();
+terraceOldTown(MAPS.town);
 const passWithNorth=pineUmbria(TRANSIT_MAPS['pine-pass']);
-export const OVERWORLD_IDS=Object.freeze(['farm','orchard-road','town','pine-pass','ridge','river','beach','umbria']);
-export const OUTDOOR_MAPS=Object.freeze(Object.fromEntries(OVERWORLD_IDS.map(id=>[id,id==='umbria'?UMBRIA_MAP:id==='pine-pass'?passWithNorth:TRANSIT_MAPS[id]||MAPS[id]])));
+export const OVERWORLD_IDS=Object.freeze(['farm','orchard-road','town','pine-pass','ridge','river','beach','umbria',HIGH_VILLA_ID]);
+export const OUTDOOR_MAPS=Object.freeze(Object.fromEntries(OVERWORLD_IDS.map(id=>[id,id===HIGH_VILLA_ID?highVilla:id==='umbria'?UMBRIA_MAP:id==='pine-pass'?passWithNorth:TRANSIT_MAPS[id]||MAPS[id]])));
 export const ORIGINS=Object.freeze(Object.fromEntries(Object.entries({
- farm:[0,0],'orchard-road':[40,0],town:[80,-1],'pine-pass':[120,-1],ridge:[160,-1],river:[16,36],beach:[56,37],umbria:[UMBRIA_ORIGIN.x,UMBRIA_ORIGIN.y]
+ farm:[0,0],'orchard-road':[40,0],town:[80,-1],'pine-pass':[120,-1],ridge:[160,-1],river:[16,36],beach:[56,37],umbria:[UMBRIA_ORIGIN.x,UMBRIA_ORIGIN.y],[HIGH_VILLA_ID]:[HIGH_VILLA_ORIGIN.x,HIGH_VILLA_ORIGIN.y]
 }).map(([id,[x,y]])=>[id,Object.freeze({x,y})])));
 export const WORLD_BOUNDS=Object.freeze({minX:-5,minY:-36,maxX:205,maxY:70,width:210,height:106});
 export const atlasMap=id=>OUTDOOR_MAPS[typeof id==='string'?id:id?.id]??null;
@@ -23,6 +26,10 @@ export const ATLAS_LINKS=Object.freeze([
   createLink('acequia-villa',orchard,'town','Camino de la Villa',[[79,11],[80,11]]),
   createLink('huertos-norte','farm','town','Atajo por los olivares',[[39,5],...gRoute(orchard,TRANSIT_ROUTES.orchardNorth),[80,5]]),
   createLink('huertos-sur','farm','town','Calzada de los huertos',[[39,21],...gRoute(orchard,TRANSIT_ROUTES.orchardSouth),[80,22]]),
+  createLink('villa-cal','town',HIGH_VILLA_ID,'Escalinata de la Cal',gRoute('town',[[18,11],[18,0]]).concat(gRoute(HIGH_VILLA_ID,[[18,29],[18,25]]))),
+  createLink('villa-acequia-alta','town',HIGH_VILLA_ID,'Subida de la Acequia',gRoute('town',[[31,6],[31,0]]).concat(gRoute(HIGH_VILLA_ID,[[31,29],[31,27]]))),
+  createLink('villa-campana',HIGH_VILLA_ID,HIGH_VILLA_ID,'Gradas de la Campana',gRoute(HIGH_VILLA_ID,[[26,18],[26,10]])),
+  createLink('villa-olivos',HIGH_VILLA_ID,HIGH_VILLA_ID,'Cuesta de los Olivos',gRoute(HIGH_VILLA_ID,[[8,17],[8,11]])),
   createLink('villa-collado','town',pine,'Camino del Pinar',[[119,12],...gRoute(pine,TRANSIT_ROUTES.pineRoad)]),
   createLink('collado-sierra',pine,'ridge','Senda de la Cantera',[[159,12],[160,12]]),
   createLink('pinar-norte','town','ridge','Vuelta del Alto',[[119,4],...gRoute(pine,TRANSIT_ROUTES.pineNorth),[160,2]]),
@@ -95,7 +102,8 @@ export function landAtWorld(wx,wy,state){
 export function worldStep(wx,wy,dx,dy,state){
  if(!inside(wx,wy)||!Number.isInteger(wx)||!Number.isInteger(wy)||!Number.isInteger(dx)||!Number.isInteger(dy)||Math.abs(dx)+Math.abs(dy)!==1)return null;
  const b=worldCell(wx+dx,wy+dy,state);
- return b?.walkable?b:null;
+ const a=worldCell(wx,wy,state,true);
+ return b?.walkable&&a&&villaCanStep(a,b)?b:null;
 }
 export function trailProps(left,top,right,bottom){
  return TRAIL_SCENERY.filter(o=>o.x>=left&&o.y>=top&&o.x<right&&o.y<bottom);

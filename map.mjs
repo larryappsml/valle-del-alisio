@@ -215,7 +215,7 @@ export function canWalk(map,x,y,state){
  const m=resolve(map);
  if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=m.w||y<0||y>=m.h)return false;
  const k=groundAt(m,x,y,state);
- return k!=='void'&&k!=='wall'&&k!=='water'&&k!=='mineWall'&&!m.objects.some(o=>o.solid&&(o.hitbox?(x>=o.hitbox.x&&x<o.hitbox.x+o.hitbox.w&&y>=o.hitbox.y&&y<o.hitbox.y+o.hitbox.h):(x===o.x&&y===o.y)));
+ return k!=='void'&&k!=='wall'&&k!=='water'&&k!=='mineWall'&&k!=='cliff'&&k!=='cliff-low'&&!m.objects.some(o=>o.solid&&(o.hitbox?(x>=o.hitbox.x&&x<o.hitbox.x+o.hitbox.w&&y>=o.hitbox.y&&y<o.hitbox.y+o.hitbox.h):(x===o.x&&y===o.y)));
 }
 export function interactAt(map,x,y){
  const m=resolve(map);
