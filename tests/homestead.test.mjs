@@ -15,7 +15,7 @@ test('Free diagonals stay fractional and slide instead of entering solid tiles',
  assert(p.x<2.5&&p.y>5);
 });
 test('Farm layout and direct routes preserve reachable crop plots and coherent fishing access',()=>{
- assert.equal(SPAWN.x,17);assert.equal(E.FARM.y2,24);assert.equal(ATLAS_LINKS.length,17);
+ assert.equal(SPAWN.x,17);assert.equal(E.FARM.y2,24);assert.equal(ATLAS_LINKS.length,18);
  assert(canWalk('farm',17,7,{}));assert.notDeepEqual(farmLanding(17,6,E.newGame()),{x:17,y:6});
  for(const id of ['farm','river','beach']){
   const land=(x,y)=>groundAt(id,x,y,{}),walk=(x,y)=>canWalk(id,x,y,{});

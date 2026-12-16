@@ -70,7 +70,7 @@ let saved=null;try{saved=JSON.parse(localStorage.getItem(key))}catch{}
 migrateCast(saved);
 W.registerWorkshop();installRelics(E.ITEMS);registerAlborItems(E.ITEMS);
 for(const d of VILLAGE_DOORS){
- const m=MAPS[d.map];
+ const m=MAPS[d.map]||OUTDOOR_MAPS[d.map];
  if(!m)continue;
  const old=m.objects.find(o=>o.x===d.x&&o.y===d.y&&o.hitbox);
  if(old)Object.assign(old,{...d,action:'door',label:'Entrar · '+d.label});
@@ -943,7 +943,7 @@ function renderPanel(){
     directory.append(el('p',n.name+' · '+n.role+' — '+(place?.name||'De camino')));
    }
    ui['panel-body'].append(directory);
-   for(const d of VILLAGE_DOORS.filter(d=>d.additional))tips.append(el('p',d.label+' · '+MAPS[d.map].name));
+   for(const d of VILLAGE_DOORS.filter(d=>d.additional))tips.append(el('p',d.label+' · '+(MAPS[d.map]||OUTDOOR_MAPS[d.map]).name));
    const z=card('Desbloqueo de la costa',state.bridge?'El puente de la ribera está abierto.':'Busca el puente de la ribera y lleva madera y piedra.'); 
    z.append(el('p','En la Cala del Nácar se recogen conchas con marea baja: 06:00–09:40 y 16:30–20:20.'));
    card('Bosque y ferrocarril',(state.umbriaOpen?'Camino abierto al este de la verbena.':'Abre el paso al bosque al este de la verbena con un hacha de nivel 2.')+' El apeadero hacia Puerto Albor queda al sureste de la villa.');
@@ -1282,7 +1282,7 @@ function openWater(g,x,y,season){
  if(c)g.drawImage(c,x*T,y*T,T,T);
 }
 let pavingRevision=0;
-const waterMaps=new Set(['lake','port','station','farm','river','beach','orchard-road','pine-pass','umbria',HIGH_VILLA_ID]),waterLand=new Map();
+const waterMaps=new Set(['lake','port','station','farm','river','beach','orchard-road','pine-pass','umbria',HIGH_VILLA_ID,'arrabal']),waterLand=new Map();
 function terrainSampler(map){
  const tag=map+'/'+(map==='river'&&state.bridge);
  let fn=waterLand.get(tag);

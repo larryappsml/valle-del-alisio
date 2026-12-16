@@ -1,6 +1,7 @@
 /** Interiores de la Villa de la Sal. Las casillas conservan las reglas de map.mjs. */
 import {paintDetailedInterior,paintDetailedInteriorProp} from './interiors-detail.mjs';
 import {PLAZA_DOOR} from './villa-plaza.mjs';
+import {ARRABAL_DOORS,ARRABAL_ID} from './arrabal.mjs';
 const W=40,H=30;
 const at=(to,label,additional=false)=>['town',...PLAZA_DOOR[to],to,label,additional];
 const doors=[
@@ -16,6 +17,8 @@ const doors=[
  at('hall-adrian','Ayuntamiento',true),
  at('inn-candil','Taberna El Candil',true),
  at('clinic-gabriel','Consultorio',true),
+ [ARRABAL_ID,...ARRABAL_DOORS['store-ines'],'store-ines','Suministros de Inés',true],
+ [ARRABAL_ID,...ARRABAL_DOORS['workshop-hugo'],'workshop-hugo','Taller de Hugo',true],
 ];
 export const VILLAGE_DOORS=Object.freeze(doors.map(([map,x,y,to,label,additional=false])=>Object.freeze({map,x,y,to,label,additional,tx:20,ty:19,backX:x,backY:y+1})));
 export const villageDoor=(map,x,y)=>VILLAGE_DOORS.find(d=>d.map===map&&d.x===x&&d.y===y);
@@ -75,18 +78,29 @@ const homes=[
   b('seedbin',14,16,'Botes de infusiones','Manzanilla, tila, poleo y romero. Cada etiqueta lleva la fecha en que se recogió.'),
   b('scales',21,16,'Balanza de boticario','Pesos de latón desde un gramo. El más pequeño se guarda en una caja aparte.')
  ]},
+ {id:'store-ines',size:[12,27],theme:'sea',paint:'tools',npc:actor('ines',17,14,'Inés'),props:[
+  b('crate',13,13),b('crate',14,13),b('wares',25,13),b('seedrack',26,13),b('net',13,16),b('seedbin',14,17,'Sacos de semilla','Judías, nabos y trigo de la sierra. Inés pesa cada saco antes de cerrarlo y apunta el peso con tiza.'),
+  b('counter',20,15,'Mostrador de suministros',null,{action:'shop',hitbox:{x:18,y:15,w:5,h:1}}),b('scales',24,16,'Romana del almacén','El gancho aguanta un saco entero de sal. En el brazo hay marcas de tres pesos distintos.'),
+  b('chart',26,17,'Rutas de los barcos','Inés anota qué barco vuelve con fruta y cuál con sal. Junto al nombre de Noa hay una estrella.'),b('cask',13,15)
+ ]},
+ {id:'workshop-hugo',size:[12,27],theme:'sea',paint:'tools',npc:actor('hugo',19,14,'Hugo'),props:[
+  b('workbench',14,13,'Banco de Hugo','Una caja de anzuelos llena de plantillas de madera: las de su abuelo para los encajes de los balcones.'),b('lumber',25,13),b('lumber',26,13),b('toolrack',22,13),
+  b('sawbench',20,16,'Encargos del taller',null,{action:'carpenter'}),b('chair',14,17),b('crate',26,16),
+  b('drafting',24,17,'Plano del balcón','Un balcón sin un solo clavo, todo a cola de milano. Debajo pone: «Probar primero con castaño».'),b('cabinet',13,15)
+ ]},
  {id:'room-faro',size:[15,25],theme:'sea',paint:'light',npc:actor('baltasar',22,15,'Baltasar'),props:[
   b('rope',16,13),b('net',24,13),b('cabinet',25,16),b('telescope',23,16,'Catalejo de Baltasar','La rueda de enfoque tiene sal pegada. Baltasar la limpia con el borde de la manga cuando le hace falta.'),b('cask',15,17),b('lantern',20,13,'Lente del faro','La lente devuelve siete reflejos de cada cosa. Un pequeño golpe en el cristal desvía el último hacia el techo.'),
   b('chart',17,16,'Cuaderno de mar','Jueves: mar de fondo. Viernes: igual, pero el gato sí salió.')
  ]}
 ];
+const EXIT_NAMES={town:'la Villa de la Sal',beach:'la playa',[ARRABAL_ID]:'el Arrabal de las Salinas'};
 function box(m,k,a,b,c,d){for(let y=b;y<=d;y++)for(let x=a;x<=c;x++)m.tiles[y][x]=k;}
 function make(record){
  const {id,size:[a,z],npc,props,theme,paint}=record,d=VILLAGE_DOORS.find(x=>x.to===id);
  const m={id,name:d.label,w:W,h:H,tiles:Array.from({length:H},()=>Array(W).fill('void')),objects:[],exits:[],spawn:{x:20,y:19},indoors:true,theme,paint,room:{left:a,right:z,back:9,front:20}};
  box(m,'wall',a-1,9,z+1,19);box(m,'woodFloor',a,12,z,19);box(m,'woodFloor',20,20,20,20);
  for(const [i,p] of [...props,npc].entries())m.objects.push({id:id+'-'+i,opts:{theme,variant:id,seed:i*71},...p});
- const exit={id:id+'-return',x:20,y:20,to:d.map,tx:d.backX,ty:d.backY,label:'Salir a '+(d.map==='town'?'la Villa de la Sal':'la playa'),action:'travel'};
+ const exit={id:id+'-return',x:20,y:20,to:d.map,tx:d.backX,ty:d.backY,label:'Salir a '+(EXIT_NAMES[d.map]||'la calle'),action:'travel'};
  m.objects.push({...exit,kind:'room-exit',opts:{theme,variant:id}});m.exits.push(exit);
  return m;
 }
@@ -105,6 +119,8 @@ function resident(npc,minute){
   case 'adrian':return t>=540&&t<690||t>=840&&t<960?'hall-adrian':null;
   case 'bruno':return t>=1110||t<400||t>=660&&t<720?'inn-candil':null;
   case 'gabriel':return t>=480&&t<690||t>=840&&t<990?'clinic-gabriel':null;
+  case 'ines':return t>=600&&t<720||t>=810&&t<870?'store-ines':null;
+  case 'hugo':return t>=480&&t<720?'workshop-hugo':null;
   case 'baltasar':return t>=1040||t>=425&&t<500?'room-faro':null;
   default:return null;
  }

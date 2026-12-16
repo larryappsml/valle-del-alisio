@@ -20,7 +20,7 @@ function reachable(s){
  };
 }
 test('El atlas tiene 15 regiones y sus destinos y accesos funcionan con los bloqueos previstos',()=>{
- assert.equal(Object.keys(OUTDOOR_MAPS).length,15);
+ assert.equal(Object.keys(OUTDOOR_MAPS).length,16); // 15 regiones; el Pueblo ocupa tres distritos (plaza, barrio alto y arrabal)
  installRouteResidents(OUTDOOR_MAPS);
  installSites(OUTDOOR_MAPS);
  const s=newGame();

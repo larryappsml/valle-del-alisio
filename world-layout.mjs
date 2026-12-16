@@ -8,11 +8,12 @@ const highVilla=makeHighVilla();
 terraceOldTown(MAPS.town);
 const passWithNorth=pineUmbria(TRANSIT_MAPS['pine-pass']);
 import {regions} from './districts.mjs';
-import {GEO_ORIGINS,GEO_BOUNDS,LEGACY_ORIGINS,ATLAS_VERSION,naturalGround,biome,districtAt,hash,smooth,RIVER_MOUTH} from './atlas-geo.mjs';
+import {makeArrabal,ARRABAL_ID} from './arrabal.mjs';
+import {GEO_ORIGINS,GEO_BOUNDS,LEGACY_ORIGINS,ORIGINS_33,ATLAS_VERSION,naturalGround,biome,districtAt,hash,smooth,RIVER_MOUTH} from './atlas-geo.mjs';
 export const OUTDOOR_MAPS=Object.freeze({
  ridge:MAPS.ridge,'pine-pass':passWithNorth,station:regions.station,farm:MAPS.farm,
  [HIGH_VILLA_ID]:highVilla,lake:regions.lake,'orchard-road':TRANSIT_MAPS['orchard-road'],ranch:regions.ranch,
- town:MAPS.town,river:MAPS.river,ruins:regions.ruins,umbria:UMBRIA_MAP,
+ town:MAPS.town,[ARRABAL_ID]:makeArrabal(),river:MAPS.river,ruins:regions.ruins,umbria:UMBRIA_MAP,
  port:regions.port,beach:MAPS.beach,festival:regions.festival
 });
 export const OVERWORLD_IDS=Object.freeze(Object.keys(OUTDOOR_MAPS));
@@ -69,7 +70,6 @@ const legacyLinks=[
  ['isla','lake','orchard-road',[91,55],[104,55]],
  ['villa-cal','town','villa-alta',[18,81],[18,65]],
  ['villa-acequia-alta','town','villa-alta',[31,76],[31,67]],
- ['ribera','town','river',[39,83],[46,83],[46,85],[52,85]],
  ['calzada','orchard-road','ruins',[124,69],[124,70]],
  ['verbena','ruins','festival',[124,99],[124,112]],
  ['cala','river','beach',[84,99],[84,105],[74,105],[74,112]],
@@ -139,6 +139,9 @@ const routed=legacyLinks.map(([id,from,to,...old])=>{
  }));
  return link(id,from,to,corners(route(from,ends[0],to,ends[1])));
 });
+// 0.34: el arrabal se interpone entre la villa y los humedales; la ribera pasa por su calle mayor.
+routed.push(link('ribera','town',ARRABAL_ID,corners(route('town',[39,18],ARRABAL_ID,[0,18]))));
+routed.push(link('salinas',ARRABAL_ID,'river',corners(route(ARRABAL_ID,[39,20],'river',[0,20]))));
 export const ATLAS_LINKS=routed.filter(l=>l.id!=='umbria');
 const forestLink=routed.find(l=>l.id==='umbria');
 for(const link of [...ATLAS_LINKS,forestLink]){
@@ -271,17 +274,17 @@ export function trailProps(left,top,right,bottom){
 export function placeTrailSave(saved,state){
  const wx=saved?.worldX,wy=saved?.worldY;
  if(saved?.location!=='trail'||!Number.isInteger(wx)||!Number.isInteger(wy))return null;
- const legacy=saved.atlasVersion===32;
- if(!legacy&&saved.atlasVersion!==ATLAS_VERSION)return null;
+ const v=saved.atlasVersion,legacy=v===32||v===33;
+ if(!legacy&&v!==ATLAS_VERSION)return null;
  if(!legacy){
   const c=worldCell(wx,wy,state);
   if(c?.walkable)return {location:c.map,x:c.x,y:c.y};
  }
- const origins=legacy?LEGACY_ORIGINS:ORIGINS;
+ const origins=v===32?LEGACY_ORIGINS:v===33?ORIGINS_33:ORIGINS;
  let nearest=null,d=Infinity;
  for(const id of OVERWORLD_IDS){
   if(id==='umbria'&&!state?.umbriaOpen||['port','beach'].includes(id)&&!state?.bridge)continue;
-  const m=atlasMap(id),o=origins[id];
+  const m=atlasMap(id),o=origins[id];if(!o)continue;
   for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){
    const dist=Math.abs(wx-o.x-x)+Math.abs(wy-o.y-y);
    if(dist>=d||!umbriaPassable(m,x,y,state)||!canWalk(m,x,y,state))continue;

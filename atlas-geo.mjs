@@ -4,7 +4,7 @@
    conserva sus 40 × 30 casillas y sus coordenadas locales; solo cambia su
    origen en el mundo. El relleno entre distritos (mar, lagos, río, sierra,
    bosque y arena) se calcula aquí a partir de polígonos del plano. */
-export const ATLAS_VERSION=33;
+export const ATLAS_VERSION=34;
 export const DISTRICT_W=40,DISTRICT_H=30;
 export const GEO_BOUNDS=Object.freeze({minX:0,minY:0,maxX:240,maxY:160,width:240,height:160});
 
@@ -21,12 +21,13 @@ export const GEO_ORIGINS=Object.freeze({
  station:{x:116,y:8},        // Estación 0,38–0,68 × 0,10–0,22
  farm:{x:182,y:6},           // Granja 0,70–0,99 × 0,01–0,28
  'villa-alta':{x:22,y:40},   // Pueblo (barrio alto) 0,01–0,41 × 0,26–0,62
- lake:{x:104,y:46},          // Lago 0,39–0,69 × 0,26–0,61
- 'orchard-road':{x:152,y:46},// Huertos, entre lago y aldea
- ranch:{x:198,y:46},         // Aldea 0,68–0,99 × 0,28–0,56
+ lake:{x:110,y:46},          // Lago 0,39–0,69 × 0,26–0,61
+ 'orchard-road':{x:154,y:46},// Huertos, entre lago y aldea
+ ranch:{x:200,y:46},         // Aldea 0,68–0,99 × 0,28–0,56
  town:{x:22,y:70},           // Pueblo (plaza), justo bajo el barrio alto
- river:{x:104,y:76},         // Humedales, justo bajo el lago
- ruins:{x:152,y:92},         // Ruinas 0,66–0,82 × 0,65–0,85
+ arrabal:{x:66,y:70},        // Pueblo: arrabal de las salinas, entre la villa y el lago (0.34)
+ river:{x:110,y:76},         // Humedales, justo bajo el lago
+ ruins:{x:154,y:92},         // Ruinas 0,66–0,82 × 0,65–0,85
  umbria:{x:198,y:88},        // Bosque 0,58–1 × 0,57–0,84
  port:{x:14,y:108},          // Puerto 0,01–0,37 × 0,67–0,92
  beach:{x:64,y:124},         // Cala 0,26–0,51 × 0,79–1
@@ -37,17 +38,23 @@ const S=[240,160];
 const scale=poly=>poly.map(([x,y])=>[x*S[0],y*S[1]]);
 // Costa sur ajustada a la nueva posición del puerto y de la cala.
 // La ensenada de la cala recibe el río de los humedales y se cierra al este (plano: costa-sur hasta x≈0,54).
+// Orígenes del atlas 0.33 (sin arrabal): sirven para recolocar partidas guardadas en un camino con esa versión.
+export const ORIGINS_33=Object.freeze({ridge:{x:2,y:2},'pine-pass':{x:48,y:3},station:{x:116,y:8},farm:{x:182,y:6},'villa-alta':{x:22,y:40},
+ lake:{x:104,y:46},'orchard-road':{x:152,y:46},ranch:{x:198,y:46},town:{x:22,y:70},river:{x:104,y:76},ruins:{x:152,y:92},umbria:{x:198,y:88},
+ port:{x:14,y:108},beach:{x:64,y:124},festival:{x:172,y:128}});
 export const SEA=Object.freeze([[0,103],[11,110],[13,124],[14,138],[58,138],[62,137],[63,157],[90,158],[92,121],[100,119],
- [112,118],[121,116],[129,119],[131,128],[127,140],[124,151],[128,160],[0,160]]);
+ [112,118],[121,116],[131,118],[137,125],[134,140],[129,151],[131,160],[0,160]]);
+// El lago se desplaza 6 casillas al este en 0.34, con su distrito; al sur de la fila 70 la orilla
+// oeste queda bajo los humedales para dejar tierra firme entre ellos y el arrabal.
 export const LAKES=Object.freeze([
  scale([[0.396,0.319],[0.432,0.298],[0.469,0.291],[0.509,0.279],[0.548,0.279],[0.586,0.296],[0.62,0.3],[0.649,0.328],[0.665,0.358],
   [0.649,0.393],[0.659,0.437],[0.654,0.497],[0.636,0.538],[0.614,0.566],[0.585,0.577],[0.548,0.607],[0.512,0.608],[0.472,0.596],
-  [0.441,0.571],[0.425,0.524],[0.42,0.467],[0.398,0.427],[0.405,0.388],[0.393,0.362]]),
+  [0.441,0.571],[0.425,0.524],[0.42,0.467],[0.398,0.427],[0.405,0.388],[0.393,0.362]]).map(([x,y])=>[y>70?Math.max(x+6,112):x+6,y]),
  scale([[0.185,0.145],[0.218,0.136],[0.254,0.143],[0.281,0.152],[0.304,0.16],[0.341,0.173],[0.341,0.213],[0.318,0.226],
   [0.259,0.229],[0.221,0.226],[0.192,0.196]])
 ]);
 // Desagüe de los humedales al mar: sale del cauce del distrito (x local 19–23).
-export const RIVER_MOUTH=Object.freeze({x0:123,x1:127,y0:106,y1:118});
+export const RIVER_MOUTH=Object.freeze({x0:129,x1:133,y0:106,y1:120});
 
 function inPoly(poly,x,y){
  let inside=false;

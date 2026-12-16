@@ -46,4 +46,9 @@ test('Migración de partidas en camino: 0.32 conserva distrito y coordenadas loc
  const coast=placeTrailSave({location:'trail',worldX:60,worldY:125,atlasVersion:32},{});
  assert(!['port','beach','umbria'].includes(coast.location));
  assert.equal(placeTrailSave({location:'trail',worldX:5,worldY:5,atlasVersion:31},state),null);
+ // 0.33 (antes del arrabal): el lago estaba en 104,46; local 20,25 sigue siendo local 20,25.
+ assert.deepEqual(placeTrailSave({location:'trail',worldX:124,worldY:71,atlasVersion:33},state),{location:'lake',x:20,y:25});
+ // Un caminante de 0.33 entre la villa y los humedales aparece en el borde del distrito más cercano.
+ const ribera=placeTrailSave({location:'trail',worldX:70,worldY:85,atlasVersion:33},state);
+ assert(['town','river'].includes(ribera.location),ribera.location);
 });

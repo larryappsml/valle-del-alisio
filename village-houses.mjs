@@ -584,6 +584,8 @@ const REGION_HOUSES={
  'Escuela':{skin:'lime',w:34,h:34,tone:'lime',roof:'clay',style:'hip',door:'wood',shutter:'teal',floors:1,extra:'bell'},
  'Establo de Darío':{skin:'barnred',w:36,h:34,tone:'sand',roof:'sienna',style:'gable',door:'barn',shutter:'teal',floors:1,extra:'hayloft'},
  'Astillero':{skin:'stone',w:38,h:32,tone:'sand',roof:'cool',style:'gable',door:'open',shutter:'blue',floors:1,extra:'hull'},
+ 'Suministros de Inés':{skin:'blueband',w:32,h:34,tone:'lime',roof:'cool',style:'hip',door:'blue',shutter:'blue',floors:1,extra:'crates',awning:['#3f6d8a','#fff0c2']},
+ 'Taller de Hugo':{skin:'timber',w:32,h:32,tone:'sand',roof:'sienna',style:'gable',door:'wood',shutter:'teal',floors:1,extra:'barrels'},
  'Taller de costura':{skin:'timber',w:26,h:32,tone:'blush',roof:'rose',style:'lean',door:'wood',shutter:'teal',floors:1,extra:'fabric',awning:['#db8e82','#fff0c2']}
 };
 function awning(g,x,y,w,cols){

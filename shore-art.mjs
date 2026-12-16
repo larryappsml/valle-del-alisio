@@ -15,7 +15,7 @@ const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const rgba=(rgb,a=1)=>'rgba('+rgb.join(',')+','+a+')';
 const isWet=id=>id==='water'||id==='deepWater'||id==='bridge';
 const store=new Map(), FMAX=9;
-const WATER_DISTRICTS=new Set(['lake','port','station','farm','river','beach','pond','orchard-road','pine-pass','umbria','villa-alta']);
+const WATER_DISTRICTS=new Set(['lake','port','station','farm','river','beach','pond','orchard-road','pine-pass','umbria','villa-alta','arrabal']);
 const seeds=(x,y,n=0)=>{let z=Math.imul(x+123,1597334677)^Math.imul(y+71,3812015801)^Math.imul(n+9,122949829);z=Math.imul(z^(z>>>16),73244475);return ((z^(z>>>16))>>>0)/4294967296};
 
 function blur(source,out,r,vertical){
@@ -146,6 +146,16 @@ function waterTone(p,toned,sea,river,x,y,d,id){
    (gr*mixWater+(1-mixWater)*landBank[1]*bankTint)*(1-surf)+p.glint[1]*surf,
    (b*mixWater+(1-mixWater)*landBank[2]*(bankTint+.05))*(1-surf)+p.glint[2]*surf];
 }
+// Eras de las salinas: agua somera y lechosa, con costra de sal en el borde y
+// cristales sueltos que flotan; nada de juncos ni hojas de estanque.
+function brine(r,g,b,x,y,d){
+ const n=seeds(x,y,93),crust=1-s(1.5,7.5,d+2.2*Math.sin(x*.21+y*.17));
+ const pale=.42+.10*Math.sin(x*.05-y*.04);
+ let R=r*(1-pale)+205*pale,G=g*(1-pale)+222*pale,B=b*(1-pale)+220*pale;
+ if(n>.985&&d>9){R=G=B=246;}
+ const salt=Math.max(crust,n>.94&&d<16?.65:0);
+ return [R*(1-salt)+243*salt,G*(1-salt)+240*salt,B*(1-salt)+232*salt];
+}
 function painter(f,p,g){
  const scene=canvasFor(g),c=scene?.getContext('2d');
  if(!c)return null;
@@ -153,7 +163,7 @@ function painter(f,p,g){
  // that can be shown, then composite original detail on that same grid.
  scene.width=U;scene.height=V;
  const img=c.createImageData(U,V),pix=img.data,toned=ramps(p);
- const sea=(f.map==='beach'||f.map==='port'),river=f.map==='river';
+ const sea=(f.map==='beach'||f.map==='port'),river=f.map==='river',salina=f.map==='arrabal';
  for(let v=0;v<V;v++){
   const y=v*S+1,row=f.ids[v>>4];
   for(let u=0;u<U;u++){
@@ -161,13 +171,14 @@ function painter(f,p,g){
    if(id==='bridge')continue;
    const i=(v*U+u)*4,d=sample(f,x+.5,y+.5);
    if(d<0)continue;
-   const [r0,g0,b0]=waterTone(p,toned,sea,river,x,y,d,id);
+   let [r0,g0,b0]=waterTone(p,toned,sea,river,x,y,d,id);
+   if(salina)[r0,g0,b0]=brine(r0,g0,b0,x,y,d);
    pix[i]=r0;pix[i+1]=g0;pix[i+2]=b0;
    pix[i+3]=255;
   }
  }
  c.putImageData(img,0,0);
- if(!sea&&!river){c.scale(1/S,1/S);pondDetails(c,f,p);}
+ if(!sea&&!river&&!salina){c.scale(1/S,1/S);pondDetails(c,f,p);}
  return scene;
 }
 function pondDetails(g,f,p){

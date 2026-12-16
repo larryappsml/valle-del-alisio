@@ -9,7 +9,7 @@ import {paintWater,waterUnderlay} from './shore-art.mjs';
 import {reliefGround,reliefMeadow,paintVillaRelief} from './villa-art.mjs';
 import {drawFarmTerrace} from './farm-expansion.mjs';
 import {ART_UNITS_PER_TILE as T,TILE_PIXELS} from './pixel-grid.mjs';
-const waterMaps=new Set(['lake','port','station','farm','river','beach','orchard-road','pine-pass','umbria','villa-alta']);
+const waterMaps=new Set(['lake','port','station','farm','river','beach','orchard-road','pine-pass','umbria','villa-alta','arrabal']);
 const seasons=['spring','summer','autumn','winter'];
 export function drawOutdoorGround(g,{map,season,ox,oy,terrace},land,raw=land){
  const under=groundBeneath(waterUnderlay(land,map));

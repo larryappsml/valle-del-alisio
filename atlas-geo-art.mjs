@@ -100,7 +100,7 @@ export function geoTile(g,kind,x,y,season,land,T,across=false){
 
 // Cumbres y peñascos de la sierra: sprites nativos grandes, sin colisión propia
 // (la roca de debajo ya no se pisa). Ancla: esquina superior izquierda de la casilla.
-const GEO_PLATES={'geo-peak':[64,56,24,40],'geo-crag':[34,30,9,16]};
+const GEO_PLATES={'geo-peak':[64,56,24,40],'geo-crag':[34,30,9,16],'salt-heap':[30,22,7,6]};
 const propCache=new Map();
 function paintPeak(kind,s,v){
  const [w,h,ax,ay]=GEO_PLATES[kind],c=document.createElement('canvas');c.width=w;c.height=h;
@@ -124,12 +124,39 @@ function paintPeak(kind,s,v){
  for(let x=cx-(big?30:17);x<=cx+(big?30:17);x++)put(x,base+1,[40,38,34],70);
  p.putImageData(img,0,0);return c;
 }
+// Montón de sal de las salinas: cono blanco con sombra azulada, manta de esparto
+// sobre la mitad y estaca con cinta. Cambia con la estación (mojado en otoño).
+function paintSaltHeap(s,v){
+ const [w,h]=GEO_PLATES['salt-heap'],c=document.createElement('canvas');c.width=w;c.height=h;
+ const p=c.getContext('2d'),r=(col,x,y,a=1,b=1)=>{p.fillStyle=col;p.fillRect(x,y,a,b);};
+ const salt=s===2?['#d9dcd6','#bfc6c8','#9aa4ad','#f2f1e8']:['#f7f6ef','#dfe4e6','#b5c0c9','#ffffff'];
+ const cx=15+(v%3)-1,base=19,top=4+(v%2);
+ r('#2a2c2e33',cx-13,base,26,2);r('#2a2c2e22',cx-11,base+2,22,1);
+ for(let y=top;y<=base;y++){
+  const t=(y-top)/(base-top),half=Math.round(1+12*Math.pow(t,.8));
+  for(let x=cx-half;x<=cx+half;x++){
+   const edge=x===cx-half||x===cx+half,lit=x<cx-1,grain=(x*7+y*13+v)%11===0;
+   r(edge?salt[2]:grain?salt[1]:lit?(t<.4?salt[3]:salt[0]):salt[1],x,y);
+  }
+ }
+ // Manta de esparto sobre el lado de sombra.
+ if(v%3!==2)for(let y=top+3;y<=base-1;y++){
+  const t=(y-top)/(base-top),half=Math.round(1+12*Math.pow(t,.8));
+  for(let x=cx+1;x<=cx+half-1;x++)r((x+y)%3?'#b59a63':'#8e7748',x,y);
+  r('#6e5a38',cx+half,y);
+ }
+ // Estaca con cinta.
+ r('#5e4532',cx-9,base-11,1,11);r(v%2?'#c45a4a':'#4b7599',cx-8,base-11,3,2);
+ // Rastro de rastrillo en la cara iluminada.
+ for(let k=0;k<3;k++)r(salt[2],cx-4-k*2,base-3-k*3,2,1);
+ return c;
+}
 /** Dibuja una cumbre o un peñasco; devuelve false para cualquier otro tipo. */
 export function drawGeoProp(g,kind,x,y,o={}){
  if(!Object.hasOwn(GEO_PLATES,kind))return false;
  const SE={spring:0,summer:1,autumn:2,winter:3};
  const s=typeof o.season==='number'?o.season:SE[o.season]??0,v=Math.abs(o.seed|0)%12,key=kind+'/'+s+'/'+v;
- if(!propCache.has(key))propCache.set(key,paintPeak(kind,s,v));
+ if(!propCache.has(key))propCache.set(key,kind==='salt-heap'?paintSaltHeap(s,v):paintPeak(kind,s,v));
  const [w,h,ax,ay]=GEO_PLATES[kind],U=2,smooth=g.imageSmoothingEnabled;
  g.imageSmoothingEnabled=false;g.drawImage(propCache.get(key),x-ax*U,y-ay*U,w*U,h*U);g.imageSmoothingEnabled=smooth;
  return true;
