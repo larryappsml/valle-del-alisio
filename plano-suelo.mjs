@@ -49,24 +49,29 @@ const SAND=ramp(['#d29a66','#ebc183','#f6d596','#fde4a6','#fef1d1']);
 const SNOW=ramp(['#9fb3c8','#c4d3e2','#dfe9f2','#f2f7fb','#ffffff']);
 const SOIL=ramp(['#5a3d24','#6f4c2c','#875e35','#a17242','#b88850']);
 const WATER=ramp(['#004f7f','#0067a4','#0174b3','#0489c1','#3dbbde','#9fe0f0']);
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 function grassPx(x,y,s,d){
- // Hierba limpia, estilo de granja en 16 px: grandes manchas suaves y matas sueltas, sin ruido.
- const g=PAL[s]||PAL.spring,m=vnoise(x,y,22,2)+(hash(x,y,9)-.5)*.08;
- let c=g.grass[2];
- if(m<.3)c=g.grass[1];else if(m>.74)c=g.grass[3];
- // Matas: trazos verticales cortos, más oscuros abajo.
- const tuft=hash(x>>2,y>>2,3);
- if(tuft>.93&&(x&3)===1&&(y&3)<3)c=(y&3)===2?g.grass[1]:g.grass[3];
- if(tuft<.012&&(x&3)===2&&(y&3)===1)c=g.flower[(hash(x,y,4)*3)|0];
+ // Hierba a 16 px: tres tonos con tramado ordenado en grandes manchas y matas en «v» sueltas.
+ const g=PAL[s]||PAL.spring,m=vnoise(x,y,26,2)*.8+vnoise(x,y,9,12)*.2;
+ const B=BAYER[(y&3)*4+(x&3)];
+ let c=g.grass[m+B*.16<.42?1:m+B*.16>.78?3:2];
+ // Matas: una por celda de 7 px como mucho, con punta clara y base oscura.
+ const cx=Math.floor(x/7),cy=Math.floor(y/7),h=hash(cx,cy,3);
+ if(h<.5){const ox=cx*7+((hash(cx,cy,4)*3)|0),oy=cy*7+((hash(cx,cy,5)*4)|0),u=x-ox,v=y-oy;
+  if(v===0&&(u===1||u===3))c=g.grass[4];
+  else if(v===1&&u>=0&&u<=4)c=u&1?g.grass[2]:g.grass[0];
+  else if(v===0&&u===2&&h<.2)c=g.grass[3];}
+ if(h>.985&&(x%7)===3&&(y%7)===3)c=g.flower[(hash(x,y,4)*3)|0];
  return c;
 }
 function pathPx(x,y,d){
- const m=vnoise(x,y,14,6)+(hash(x,y,8)-.5)*.1;
- let c=PATH[m<.4?2:3];
- if(hash(x>>1,y>>1,5)>.97)c=PATH[1];
- if(d<.09)c=PATH[0];else if(d<.17)c=PATH[1];
- if(hash(x>>1,y>>1,7)>.985)c=PAVE[1];   // guijarros
+ // Tierra batida: dos tonos con tramado, piedrecitas de 2 px y borde oscuro irregular.
+ const m=vnoise(x,y,16,6),B=BAYER[(y&3)*4+(x&3)];
+ let c=PATH[m+B*.2<.5?2:3];
+ const cx=Math.floor(x/6),cy=Math.floor(y/6),h=hash(cx,cy,7);
+ if(h<.16){const ox=cx*6+2,oy=cy*6+2;if(y===oy&&(x===ox||x===ox+1))c=PATH[4];else if(y===oy+1&&(x===ox||x===ox+1))c=PATH[0];}
+ if(d<.07)c=PATH[0];else if(d<.14)c=PATH[1];
  return c;
 }
 function pavePx(x,y,d){
@@ -118,7 +123,10 @@ function waterPx(x,y,d,t=0){
 export function paintGround(img,tx0,ty0,tw,th,season='spring'){
  const px=img.data,W=tw*PX;
  for(let j=0;j<th*PX;j++)for(let i=0;i<W;i++){
-  const wx=tx0*PX+i,wy=ty0*PX+j,{k,d}=material((wx+.5)/PX,(wy+.5)/PX);
+  const wx=tx0*PX+i,wy=ty0*PX+j;
+  // Bordes orgánicos: el punto de consulta se desplaza unos píxeles con ruido suave.
+  const ddx=(vnoise(wx,wy,7,41)-.5)*5+(hash(wx>>1,wy>>1,42)-.5)*1.2,ddy=(vnoise(wx,wy,7,43)-.5)*5;
+  const {k,d}=material((wx+.5+ddx)/PX,(wy+.5+ddy)/PX);
   let c;
   switch(k){
    case 'water':c=waterPx(wx,wy,d);break;
@@ -130,6 +138,9 @@ export function paintGround(img,tx0,ty0,tw,th,season='spring'){
    case 'field':c=fieldPx(wx,wy,d);break;
    default:c=grassPx(wx,wy,season,d);
   }
+  // Hierba que asoma sobre el borde del camino.
+  if(k==='path'&&d<.12&&hash(wx>>1,wy,44)<.28)c=(PAL[season]||PAL.spring).grass[(wy&1)?1:3];
+  if(k==='grass'&&d<.08){const pd=capa('path',(wx+.5+ddx)/PX,(wy+.5+ddy)/PX);if(pd>-.08)c=(PAL[season]||PAL.spring).grass[0];}
   // Sombra de contacto: la hierba se oscurece junto a peñas y agua.
   if(k==='grass'&&d<.25){const near=Math.max(capa('rock',(wx+.5)/PX,(wy+.5)/PX),capa('water',(wx+.5)/PX,(wy+.5)/PX));if(near>-.25)c=mix(c,[30,40,20],.25);}
   const o=(j*W+i)*4;px[o]=c[0];px[o+1]=c[1];px[o+2]=c[2];px[o+3]=255;
