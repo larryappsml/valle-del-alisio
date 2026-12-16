@@ -15,3 +15,9 @@ La panorámica real de todo el mundo, las comparativas registradas por región y
 Capturas en Chromium real con el mismo encuadre (centro en la fuente): día a zoom 1, día a zoom 2 y noche. Comparativa con 0.32.2 en el mismo encuadre.
 **Mejora comprobada:** la plaza tiene ahora masa edilicia continua al norte, dos terrazas legibles con muros y escaleras, fuente y mercado en el centro y jardines al sur. Los faroles iluminan la plaza de noche.
 **Todavía no resuelto:** quedan zonas de adoquín vacías en los flancos; la estatua y el tobogán se leen pequeños; a zoom 1 el HUD tapa parte de la fila norte. No se asigna porcentaje de fidelidad.
+
+## 0.33 · Atlas georreferenciado
+[Comparativa con el plano](docs/cartografia/comparativa-atlas-033.png): panorámica nativa 3.840 × 2.560 en Chromium, sin usar el PNG como suelo.
+**Coincide:** orientación general de las 15 regiones, lago en el centro, costa al sur y suroeste, río de los humedales hasta la ensenada. Las orillas del relleno usan el mismo tono que el agua de los distritos y ya no se ve el rectángulo de la cala.
+**No coincide todavía:** la villa ocupa mucha menos superficie que en el plano; los distritos siguen siendo rectángulos de 40 × 30 por dentro; la sierra es una franja de peñascal, no un macizo; en la panorámica la noche apenas oscurece (el sombreado nocturno es de cámara, no del render nativo). Sin porcentajes.
+**Migración probada en Chromium:** partida 0.32 en el antiguo andén → borde del Collado del Pinar; en el antiguo camino de la cala → Ribera; en la antigua puerta de la Herrería → nueva Herrería; partida 0.31 en camino → finca, como antes. Dinero e inventario intactos.

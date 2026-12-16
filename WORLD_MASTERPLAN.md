@@ -20,3 +20,9 @@ Trazar primero los recorridos y cotas de villa, lago y enlace estación–finca;
 ## Tamaño del mundo (decisión de 0.33)
 Se descarta 768 × 512. Medidas del plano: una casa mide unos 55 px de referencia y las fachadas del juego ocupan 5 casillas, lo que da unos 0,1 casillas por píxel de referencia; a 768 × 512 una casa tendría unas 27 casillas de ancho. Además, el jugador anda a 6,25 casillas/s y corre a 9,8: cruzar 768 casillas costaría unos 2 minutos andando, y los 15 distritos de 40 × 30 cubrirían menos del 5 % del área, el resto sería relleno vacío.
 Se adopta **240 × 160 casillas** (3:2, 0,156 casillas por píxel de referencia): de punta a punta unos 38 s andando y 24 s corriendo, y los distritos cubren cerca de la mitad del área. Son 3.840 × 2.560 píxeles nativos, dentro de lo que ya dibuja la panorámica actual (3.360 × 2.432).
+
+## Atlas 0.33 (bloque 2)
+`atlas-geo.mjs` fija el origen de cada distrito en el mundo de 240 × 160 según la caja de su región en el plano (finca al noreste, villa y barrio alto al oeste, lago en el centro con los humedales debajo, puerto al suroeste, cala en la ensenada, ruinas, Umbría y fiesta al sureste). Solo la villa y su barrio alto, y el lago y los humedales, siguen pegados; el resto queda separado por relleno.
+- Los 17 caminos y el de la Umbría se trazan con A* desde sus extremos locales de 0.32 (mismas puertas de borde), evitando bordear otros distritos y el agua; donde cruzan agua son pasarelas transitables.
+- Relleno: mar y ensenada, lago central y lago alto del plano, desembocadura del río, sierra de roca y nieve con borde ondulado, orla de bosque irregular alrededor de distritos y caminos.
+- Partidas: las coordenadas locales de distrito no cambian. Las guardadas en un camino con `atlasVersion` 32 se colocan en la casilla transitable más cercana con los orígenes antiguos; 0.33 guarda `atlasVersion` 33.

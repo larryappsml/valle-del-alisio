@@ -19,3 +19,6 @@ Rama `claude/villa-de-la-sal`, creada desde `codex/atlas-cartografia` @6ae5601.
 - Migración: las partidas guardadas en la villa con `plazaVersion` menor que 33 se recolocan en la casilla libre más cercana a su antigua puerta (tabla `LEGACY_TOWN_DOORS`). Probado en Chromium con una partida colocada en la antigua puerta de la Herrería: aparece en la nueva y puede entrar. La clave de guardado sigue siendo `valle-del-alisio-v1`.
 - Rutas de vecinos, paradas de plaza y mercado y faroles salen de la misma tabla de la plaza, así que no quedan destinos dentro de muros.
 - `node --test`: 104/104.
+
+## 0.33 de desarrollo · Atlas (bloque 2)
+Distritos recolocados según el plano, caminos retrazados, relleno con mar, lagos, río, sierra y bosque, y migración de partidas en camino. `node --test`: 107/107. Detalle en [plano maestro](WORLD_MASTERPLAN.md) y [control visual](VISUAL_QA.md).

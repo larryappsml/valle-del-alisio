@@ -17,3 +17,6 @@ Las cuatro fachadas ya se redibujaron. Falta componer el bloque completo con la 
 - [ ] Rellenar los flancos de adoquín vacíos y revisar escala de estatua y tobogán.
 - [ ] Bloque 2: recolocar las 15 regiones en coordenadas del plano (mundo de 240 × 160 casillas) con migración de posiciones de corredor.
 - [ ] Bloques 3 y 4: arquitectura y vida por región; agua, luz, clima, panorámicas día/noche y medición de tirones.
+- [x] Bloque 2: 15 regiones en coordenadas del plano, 18 caminos a pie, migración de partidas en camino (0.32 → 0.33).
+- [ ] Sierra como macizo con relieve y nieve irregular; puerto: costura del agua en su borde oeste.
+- [ ] Revisar los marcadores de la guía ilustrada frente al nuevo atlas.
