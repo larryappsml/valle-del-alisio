@@ -26,6 +26,7 @@ import {unitVector,approachPoint,cellOf,sweep} from './free-motion.mjs';
 import {settings,binding,options,storage,sound,play} from './desktop.mjs'
 import {arm,commit,accent,fishingLine,duration} from './motion.mjs'
 import {trailTile} from './illustration.mjs'
+import {geoTile,isGeoGround} from './atlas-geo-art.mjs'
 import {shortestWalk} from './navigation.mjs';
 import {drawOutdoorGround} from './outdoor-ground.mjs';
 import {HIGH_VILLA_ID,VILLA_SITES,villaCanStep} from './villa-relief.mjs';
@@ -34,7 +35,7 @@ import {drawPlazaProp,plazaRemark,migratePlazaPosition,PLAZA_VERSION} from './vi
 
 import * as E from './engine.mjs';
 import {schedule,MAPS,LANDMARKS,SPAWN,BRIDGE,farmLanding,getMap,groundAt,canWalk,interactAt,exitAt} from './map.mjs';
-import {OUTDOOR_MAPS,ORIGINS,OVERWORLD_IDS,WORLD_BOUNDS,isOverworld,toWorld,worldCell,worldStep,trailProps,ATLAS_LINKS,landAtWorld,trailGroundAt} from './world-layout.mjs';
+import {OUTDOOR_MAPS,ORIGINS,OVERWORLD_IDS,WORLD_BOUNDS,isOverworld,toWorld,worldCell,worldStep,trailProps,ATLAS_LINKS,landAtWorld,trailGroundAt,placeTrailSave,ATLAS_VERSION,shoreField,openWaterKind,deckAcross} from './world-layout.mjs';
 import {VILLAGE_INTERIORS,VILLAGE_DOORS,isVillageInterior,drawVillageInterior,drawVillageInteriorObject,scheduleVillageInteriors,villagerIndoors} from './village-interiors.mjs';
 import {drawVillageExterior} from './village-exteriors.mjs';
 import {drawTile as baseTile,drawObject as baseObject} from './art.mjs';
@@ -46,7 +47,7 @@ function drawObject(...args){const [g,k,x,y,o]=args;
     paintStation(g,k,x,y,{unlocked:o?.state?.albor?.pass,time:o?.time})||drawCityDetail(...args))return;
  if(!drawRelicHouseObject(...args)&&!drawFarmExpansionObject(...args)&&!drawRidgeDetail(...args)&&!drawCoastDetail(...args)&&!drawCarpenter(...args)&&!drawHarbor(...args)&&!drawWorkshop(...args)&&!drawFarmhouseObject(...args)&&!drawFishingSite(...args)&&!drawFarmResource(...args)&&!drawLandmark(...args)&&!drawVillageInteriorObject(...args)&&!drawVillageExterior(...args)&&!sprite(...args))baseObject(...args)}
 import {decorateTile,castPixelShadow} from './scenery.mjs';
-import {animateWater} from './shore-art.mjs';
+import {animateWater,paintOpenWater} from './shore-art.mjs';
 import {CHAPTERS,loadLandmarks,visit,refresh} from './arrival.mjs';
 import * as W from './workshop.mjs';
 import {drawWorkshop} from './workshop-art.mjs';
@@ -110,23 +111,8 @@ if(saved&&(city(saved.location)&&!state.albor.pass||saved.location==='albor-gall
  Object.assign(state,{location:STATION_ARRIVAL.map,x:STATION_ARRIVAL.x,y:STATION_ARRIVAL.y});
 if(saved?.location==='umbria'&&!state.umbriaOpen)Object.assign(state,{location:'pine-pass',x:20,y:2});
 if(saved?.location===FARM_CAVE.id&&featureOpen(state,'cave'))state.location=FARM_CAVE.id;
-if(saved?.location==='trail'&&saved.atlasVersion!==32)Object.assign(state,{location:'farm',x:17,y:9});
-if(saved?.location==='trail'&&saved.atlasVersion===32&&Number.isInteger(saved.worldX)&&Number.isInteger(saved.worldY)){
- const wx=saved.worldX,wy=saved.worldY,c=worldCell(wx,wy,state);
- if(c?.walkable)Object.assign(state,{location:c.map,x:c.x,y:c.y});
- else {
-   let nearest=null,d=Infinity;
-   for(const id of OVERWORLD_IDS){
-     const m=mapFor(id),origin=ORIGINS[id];
-     for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){
-       const dist=Math.abs(wx-origin.x-x)+Math.abs(wy-origin.y-y);
-       if(dist>=d||id==='umbria'&&!state.umbriaOpen||!umbriaPassable(m,x,y,state)||!canWalk(m,x,y,state))continue;
-       d=dist;nearest={location:id,x,y};
-     }
-   }
-   Object.assign(state,nearest||{x:SPAWN.x,y:SPAWN.y,location:SPAWN.map});
- }
-}
+// 0.33 moved every district to the master-plan atlas: trail saves from 0.32 are re-anchored to local coordinates.
+if(saved?.location==='trail')Object.assign(state,placeTrailSave(saved,state)||{location:'farm',x:17,y:9});
 if(!saved)Object.assign(state,{x:SPAWN.x,y:SPAWN.y,location:SPAWN.map});
 else if(state.location!=='mine'&&!mapFor(state.location)&&state.location!=='trail')Object.assign(state,{x:SPAWN.x,y:SPAWN.y,location:SPAWN.map});
 if(state.location==='farm'&&!resourceCleared(state.x,state.y))Object.assign(state,farmLanding(state.x,state.y,state));
@@ -177,7 +163,7 @@ const mine=()=>state.location==='mine';
 function save(){
  if(!started)return;
  try{
-  const c=state.location==='trail'?{worldX:state.x,worldY:state.y,atlasVersion:32}:null;
+  const c=state.location==='trail'?{worldX:state.x,worldY:state.y,atlasVersion:ATLAS_VERSION}:null;
   localStorage.setItem(key,JSON.stringify({...state,...c,selectedSeed:seed,feet:{map:state.location,x:vX,y:vY}}));
  }catch{}
 }
@@ -921,7 +907,7 @@ function renderPanel(){
    const surface=el('canvas'),legend=el('div',null,'atlas-legend');
    surface.width=WORLD_BOUNDS.width*4;surface.height=WORLD_BOUNDS.height*4;
    const a=surface.getContext('2d');a.imageSmoothingEnabled=false;
-   const paint={wall:'#8a8072',mineWall:'#7b5d58',void:'#414f4b',grass:'#9fae72',darkGrass:'#70865a',sand:'#d5b881',path:'#e5ca93',stone:'#b0a393',water:'#628e91',bridge:'#b17c54',cliff:'#877354','cliff-low':'#766849',stair:'#dbc692',slope:'#caad78'};
+   const paint={wall:'#8a8072',mineWall:'#7b5d58',void:'#414f4b',grass:'#9fae72',darkGrass:'#70865a',sand:'#d5b881',path:'#e5ca93',stone:'#b0a393',water:'#628e91',bridge:'#b17c54',rock:'#958a78',snow:'#e9f0f5',cliff:'#877354','cliff-low':'#766849',stair:'#dbc692',slope:'#caad78'};
    const ox=WORLD_BOUNDS.minX,oy=WORLD_BOUNDS.minY;
    for(let y=oy;y<WORLD_BOUNDS.maxY;y++)for(let x=ox;x<WORLD_BOUNDS.maxX;x++){
      const c=worldCell(x,y,state,true);a.fillStyle=paint[c.ground]||'#8a9b71';a.fillRect((x-ox)*4,(y-oy)*4,4,4);
@@ -1266,20 +1252,34 @@ function enemies(now){
 }
 const groundCache=new Map(),GROUND_LIMIT=16;
 const distantSea=new Map();
-function seaTile(g,x,y,season){
+function seaTile(g,x,y,season,land){
  // Open water outside the playable chunks is scenery. Reuse its native
  // pixels instead of rebuilding dozens of wave shapes on every frame.
- const seed=(x*127+y)%127,key=season+'/'+seed;
+ const dry=(u,v)=>{const k=land?.(u,v);return !!k&&k!=='water'&&k!=='bridge';};
+ const edge={n:dry(x,y-1),s:dry(x,y+1),w:dry(x-1,y),e:dry(x+1,y)};
+ const seed=(x*127+y)%127,key=season+'/'+seed+'/'+Object.values(edge).map(Number).join('');
  let canvas=distantSea.get(key);
  if(!canvas){
   canvas=document.createElement('canvas');canvas.width=canvas.height=TILE_PIXELS;
   const p=canvas.getContext('2d',{alpha:false});p.scale(1/ART_UNITS_PER_PIXEL,1/ART_UNITS_PER_PIXEL);
   p.imageSmoothingEnabled=false;
-  drawTile(p,'water',0,0,{season,time:0,seed});
+  drawTile(p,'water',0,0,{season,time:0,seed,edge});
   distantSea.set(key,canvas);
-  if(distantSea.size>192)distantSea.delete(distantSea.keys().next().value);
+  if(distantSea.size>384)distantSea.delete(distantSea.keys().next().value);
  }
  g.drawImage(canvas,x*T,y*T,T,T);
+}
+// 0.33: open water between districts uses the same tone ramp as district water,
+// with a per-pixel curved shore from the atlas distance field.
+const openWaterTiles=new Map();
+function openWater(g,x,y,season){
+ const id=x+','+y+'/'+season;let c=openWaterTiles.get(id);
+ if(c===undefined){
+  c=document.createElement('canvas');c.width=c.height=TILE_PIXELS;
+  if(!paintOpenWater(c.getContext('2d'),season,openWaterKind(x,y),x,y,shoreField,TILE_PIXELS))c=null;
+  openWaterTiles.set(id,c);if(openWaterTiles.size>2400)openWaterTiles.delete(openWaterTiles.keys().next().value);
+ }
+ if(c)g.drawImage(c,x*T,y*T,T,T);
 }
 let pavingRevision=0;
 const waterMaps=new Set(['lake','port','station','farm','river','beach','orchard-road','pine-pass','umbria',HIGH_VILLA_ID]),waterLand=new Map();
@@ -1298,7 +1298,9 @@ function outsideInput(map){
  const base=waterMaps.has(map)?terrainSampler(map):(x,y)=>landAt(x,y,map);
  const land=map==='town'?(x,y)=>base(x,y)==='water'?'stone':base(x,y):
   map==='farm'?(x,y)=>farmTile(x,y,map)?.decor==='path'?'stone':base(x,y):base;
- const across=(x,y)=>x>=0&&y>=0&&x<40&&y<30?land(x,y):landAtWorld(ox+x,oy+y,state);
+ // Fuera del distrito, la roca y la nieve se funden como monte y la pasarela como camino.
+ const outside=k=>k==='rock'||k==='snow'?'darkGrass':k==='bridge'?'path':k;
+ const across=(x,y)=>x>=0&&y>=0&&x<40&&y<30?land(x,y):outside(landAtWorld(ox+x,oy+y,state));
  return {info:{map,ox,oy,season:state.season,terrace:map==='farm'&&featureOpen(state,'terrace')},land:across,raw:base};
 }
 function storeGround(k,ground){
@@ -1414,8 +1416,10 @@ function drawAtlasGround(g){
   const si=E.SEASONS.findIndex(s=>s.id===season);
   for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
    const k=trailGroundAt(x,y);
-   if(k==='water')seaTile(p,x,y,season);
+   if(k==='water'){drawTile(p,'sand',x*T,y*T,{season});openWater(p,x,y,season);}
+   else if(isGeoGround(k)){geoTile(p,k,x,y,si,atlasLand,T,deckAcross(x,y));}
    else if(k)trailTile(p,atlasLand,x,y,si);
+   if(k&&k!=='water'&&k!=='bridge'&&shoreField(x+.5,y+.5)>-1.4&&!worldCell(x,y,state,true)?.walkable)openWater(p,x,y,season);
   }
   sceneMaps=new Set(required);
   for(const map of OVERWORLD_IDS){

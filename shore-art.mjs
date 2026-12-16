@@ -118,21 +118,8 @@ const canvasFor=g=>{
  if(g?.canvas?.constructor){try{return new g.canvas.constructor(W,H)}catch{}}
  return null;
 };
-function painter(f,p,g){
- const scene=canvasFor(g),c=scene?.getContext('2d');
- if(!c)return null;
- // The world backbuffer is already native 16 px. Paint only the texels
- // that can be shown, then composite original detail on that same grid.
- scene.width=U;scene.height=V;
- const img=c.createImageData(U,V),pix=img.data,toned=ramps(p);
- const sea=(f.map==='beach'||f.map==='port'),river=f.map==='river';
- for(let v=0;v<V;v++){
-  const y=v*S+1,row=f.ids[v>>4];
-  for(let u=0;u<U;u++){
-   const x=u*S+1,id=row[u>>4];
-   if(id==='bridge')continue;
-   const i=(v*U+u)*4,d=sample(f,x+.5,y+.5);
-   if(d<0)continue;
+// Shared by district water and the open water between districts (0.33 atlas).
+function waterTone(p,toned,sea,river,x,y,d,id){
    const n=seeds(x,y,41);
    // Depth + aligned bending bands. Very low-strength specks, no repeated
    // stamp or square. More space between bands out in the open sea.
@@ -155,9 +142,27 @@ function painter(f,p,g){
    const breakUp=Math.sin(y*.106+x*.037)+.36*Math.cos(y*.18-x*.083)+.16*(n-.5);
    const surf=sea?(.48*(1-s(.14,1.3,Math.abs(d-(8.5+Math.sin(y*.038)*1.6))))*s(-.45,.52,breakUp)
            +.23*(1-s(.1,1.55,Math.abs(d-(24+Math.cos(y*.027)*2.7))))*s(.08,.99,-breakUp)):0;
-   pix[i]=(r*mixWater+(1-mixWater)*landBank[0]*bankTint)*(1-surf)+p.glint[0]*surf;
-   pix[i+1]=(gr*mixWater+(1-mixWater)*landBank[1]*bankTint)*(1-surf)+p.glint[1]*surf;
-   pix[i+2]=(b*mixWater+(1-mixWater)*landBank[2]*(bankTint+.05))*(1-surf)+p.glint[2]*surf;
+   return [(r*mixWater+(1-mixWater)*landBank[0]*bankTint)*(1-surf)+p.glint[0]*surf,
+   (gr*mixWater+(1-mixWater)*landBank[1]*bankTint)*(1-surf)+p.glint[1]*surf,
+   (b*mixWater+(1-mixWater)*landBank[2]*(bankTint+.05))*(1-surf)+p.glint[2]*surf];
+}
+function painter(f,p,g){
+ const scene=canvasFor(g),c=scene?.getContext('2d');
+ if(!c)return null;
+ // The world backbuffer is already native 16 px. Paint only the texels
+ // that can be shown, then composite original detail on that same grid.
+ scene.width=U;scene.height=V;
+ const img=c.createImageData(U,V),pix=img.data,toned=ramps(p);
+ const sea=(f.map==='beach'||f.map==='port'),river=f.map==='river';
+ for(let v=0;v<V;v++){
+  const y=v*S+1,row=f.ids[v>>4];
+  for(let u=0;u<U;u++){
+   const x=u*S+1,id=row[u>>4];
+   if(id==='bridge')continue;
+   const i=(v*U+u)*4,d=sample(f,x+.5,y+.5);
+   if(d<0)continue;
+   const [r0,g0,b0]=waterTone(p,toned,sea,river,x,y,d,id);
+   pix[i]=r0;pix[i+1]=g0;pix[i+2]=b0;
    pix[i+3]=255;
   }
  }
@@ -275,4 +280,24 @@ export function animateWater(g,land,season,mapId,now,bounds={},weather={}){
 export function waterCurrent(g,x,y,land,season,now,sea=false){
  g.save();g.beginPath();g.rect(x*TILE,y*TILE,TILE,TILE);g.clip();
  paintWater(g,land,season,sea?'beach':'pond');g.restore();
+}
+
+const openRamps=new Map();
+/** Agua abierta del atlas, en píxeles nativos de una casilla del mundo.
+ * field(tx,ty) da la distancia con signo a la orilla, en casillas (positiva en el agua). */
+export function paintOpenWater(c,season,kind,wx,wy,field,size=16){
+ const p=colors(season);let toned=openRamps.get(p);
+ if(!toned){toned=ramps(p);openRamps.set(p,toned);}
+ const img=c.createImageData(size,size),pix=img.data,sea=kind==='sea',river=kind==='river';
+ let any=false;
+ for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+  const tx=wx+(i+.5)/size,ty=wy+(j+.5)/size,x=(wx*size+i)*S+1,y=(wy*size+j)*S+1;
+  const warp=1.1*Math.sin(x*.057+y*.025)+.6*Math.sin(x*.161-y*.131);
+  const d=field(tx,ty)*TILE+warp;
+  if(d<-.3)continue;
+  const [r,g,b]=waterTone(p,toned,sea,river,x,y,d,'sand');
+  const k=(j*size+i)*4;pix[k]=r;pix[k+1]=g;pix[k+2]=b;pix[k+3]=255;any=true;
+ }
+ if(any)c.putImageData(img,0,0);
+ return any;
 }

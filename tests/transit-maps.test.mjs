@@ -19,7 +19,7 @@ function walk(start,bridge){
 }
 test('Both new exterior districts have 1200 tiles and original maps retain local coordinates',()=>{
  assert.deepEqual(Object.keys(TRANSIT_MAPS),['orchard-road','pine-pass']);
- assert.equal(WORLD_BOUNDS.width,210);
+ assert.equal(WORLD_BOUNDS.width,240);assert.equal(WORLD_BOUNDS.height,160);
  for(const id of OVERWORLD_IDS){
   const m=OUTDOOR_MAPS[id];if(MAPS[id])assert.equal(m,MAPS[id]);
   assert.equal(m.h,30);assert.equal(m.w,40);assert(m.tiles.every(row=>row.length===40));
