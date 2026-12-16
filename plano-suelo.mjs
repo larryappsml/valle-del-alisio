@@ -31,6 +31,8 @@ export function casilla(tx,ty){
  const m=material(tx+.5,ty+.5);return {ground:m.k,walkable:WALK.has(m.k)};
 }
 const hash=(x,y,n=0)=>{let r=Math.imul(x+374761,668265263)^Math.imul(y+9157,2246822519)^Math.imul(n+71,3266489917);r=Math.imul(r^(r>>>15),2246822519);return ((r^(r>>>13))>>>0)/4294967296;};
+const vnoise=(x,y,s,n)=>{const gx=x/s,gy=y/s,ax=Math.floor(gx),ay=Math.floor(gy),fx=gx-ax,fy=gy-ay,e=v=>v*v*(3-2*v),u=e(fx),v=e(fy);
+ const a=hash(ax,ay,n),b=hash(ax+1,ay,n),c=hash(ax,ay+1,n),d=hash(ax+1,ay+1,n);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;};
 const hex=c=>{const n=parseInt(c.slice(1),16);return [n>>16,(n>>8)&255,n&255];};
 const ramp=a=>a.map(hex);
 // Colores tomados del plano (percentiles de cada material) y ajustados por estación.
@@ -49,20 +51,20 @@ const SOIL=ramp(['#5a3d24','#6f4c2c','#875e35','#a17242','#b88850']);
 const WATER=ramp(['#004f7f','#0067a4','#0174b3','#0489c1','#3dbbde','#9fe0f0']);
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 function grassPx(x,y,s,d){
- const g=PAL[s]||PAL.spring,n=hash(x>>1,y>>1,1),m=hash(x>>3,y>>3,2);
+ // Hierba limpia, estilo de granja en 16 px: grandes manchas suaves y matas sueltas, sin ruido.
+ const g=PAL[s]||PAL.spring,m=vnoise(x,y,22,2)+(hash(x,y,9)-.5)*.08;
  let c=g.grass[2];
- if(m<.25)c=g.grass[1];else if(m>.8)c=g.grass[3];
- if(n>.93)c=g.grass[4];else if(n<.06)c=g.grass[0];
+ if(m<.3)c=g.grass[1];else if(m>.74)c=g.grass[3];
  // Matas: trazos verticales cortos, más oscuros abajo.
  const tuft=hash(x>>2,y>>2,3);
- if(tuft>.9&&(x&3)===1&&(y&3)<3)c=(y&3)===2?g.grass[0]:g.grass[3];
+ if(tuft>.93&&(x&3)===1&&(y&3)<3)c=(y&3)===2?g.grass[1]:g.grass[3];
  if(tuft<.012&&(x&3)===2&&(y&3)===1)c=g.flower[(hash(x,y,4)*3)|0];
  return c;
 }
 function pathPx(x,y,d){
- const n=hash(x,y,5),m=hash(x>>2,y>>2,6);
- let c=PATH[m<.3?2:3];
- if(n>.94)c=PATH[4];else if(n<.05)c=PATH[1];
+ const m=vnoise(x,y,14,6)+(hash(x,y,8)-.5)*.1;
+ let c=PATH[m<.4?2:3];
+ if(hash(x>>1,y>>1,5)>.97)c=PATH[1];
  if(d<.09)c=PATH[0];else if(d<.17)c=PATH[1];
  if(hash(x>>1,y>>1,7)>.985)c=PAVE[1];   // guijarros
  return c;
