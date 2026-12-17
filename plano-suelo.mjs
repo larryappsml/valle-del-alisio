@@ -1,4 +1,4 @@
-import {tiles} from './taller-suelos.mjs';
+import {terrainArt} from './tierra-arte.mjs';
 /* Suelo del valle calcado del plano maestro (assets/alisio-valle.png).
    Cada capa de plano-terreno.mjs es una distancia con signo a su borde; el suelo
    se pinta por píxel nativo (16 por casilla), así que orillas, caminos y peñas
@@ -52,33 +52,51 @@ const SNOW=ramp(['#9fb3c8','#c4d3e2','#dfe9f2','#f2f7fb','#ffffff']);
 const SOIL=ramp(['#5a3d24','#6f4c2c','#875e35','#a17242','#b88850']);
 const WATER=ramp(['#004f7f','#0067a4','#0174b3','#0489c1','#3dbbde','#9fe0f0']);
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
-// Art samples use world pixels so the same material crosses chunk boundaries.
-// Fold the edge of each swatch at matching pixels to avoid seams.
+// Sample in world pixels across chunk boundaries. Fold at the matching edge.
 function sample(i,x,y){
  const u=x&127,v=y&127;
- const j=3*((v>63?127-v:v)*64+(u>63?127-u:u)),t=tiles[i];
+ const j=3*((v>63?127-v:v)*64+(u>63?127-u:u)),t=terrainArt[i];
  return [t[j],t[j+1],t[j+2]];
 }
-function finish(k,x,y,d,c,season){
- const interior=Math.min(1,Math.max(0,(d*16-1)/5));
+// The four hand-directed strips follow signed distance, including inside bends.
+// Vary the horizontal phase continuously across vertical and diagonal banks.
+function margin(i,x,y,h,c,strength){
+ const t=terrainArt[16+i],row=Math.floor(h)+(i===3?14:13);
+ if(row>=32||row<0)return c;
+ const j=3*(256*row+((x+y+(y>>2))&255));
+ return mix(c,[t[j],t[j+1],t[j+2]],strength*Math.min(1,(32-row)/10));
+}
+function finish(k,x,y,d,c,season,bank){
+ const h=Math.max(0,d*16),inside=Math.min(1,h/6);
  switch(k){
   case 'grass':{
-   if(season==='winter'||season==='autumn')return c;
-   const shade=x>180*16&&y>109*16?Math.max(0,vnoise(x,y,65,57)-.32):0;
-   const pattern=sample(0,x,y);
-   const patch=vnoise(x,y,27,19);
-   const tuft=pattern[1]<123||pattern[0]>203;
-   const weight=tuft&&patch<.57?.08:.18+.45*patch;
-   const green=mix(c,pattern,weight);
-   return shade?mix(green,sample(1,x+13,y+29),shade*.66):green;
+   const i=season==='winter'?2:season==='autumn'?1:0;
+   const shade=!i&&x>180*16&&y>109*16?Math.max(0,vnoise(x,y,65,57)-.32):0;
+   const grass=mix(c,sample(i,x,y),(.17+.29*vnoise(x,y,27,19))*(bank?inside:1));
+   return shade?mix(grass,sample(3,x+13,y+29),shade*.66):grass;
   }
-  case 'path':return mix(c,sample(2,x,y),.51*interior);
-  case 'villa-calle':case 'villa-plaza':case 'pave':
-   return mix(c,sample(y>1950&&x<1800?4:3,x,y),.57*interior);
-  case 'quay':case 'puerto-paseo':return mix(c,sample(4,x,y),.56*interior);
-  case 'sand':return mix(c,sample(5,x,y),.63*interior);
-  case 'field':return mix(c,sample(6,x,y),.64*interior);
-  case 'rock':return mix(c,sample(7,x,y),.25*interior);
+  case 'path':case 'field':case 'pave':{
+   const stone=k==='pave',garden=k==='field';
+   const surface=mix(c,sample(stone?(y>1950&&x<1800?6:5):garden?8:4,x,y),stone?.46:garden?.56:.31);
+   if(h>=14)return surface;
+   const ramp=season==='winter'||season==='autumn'?.24:.58;
+   return margin(stone?1:garden?2:0,x,y,h,surface,stone?.64:ramp);
+  }
+  case 'villa-calle':case 'villa-plaza':return mix(c,sample(5,x,y),.43*inside);
+  case 'quay':case 'puerto-paseo':return mix(c,sample(6,x,y),.49*inside);
+  case 'sand':{
+   // Deform the fine ripples without moving the coastline or duplicating shells.
+   const offset=Math.floor(vnoise(x,y,38,72)*33);
+   return mix(c,sample(7,x+offset,y+(offset>>1)),.31*inside);
+  }
+  case 'snow':return mix(c,sample(2,x,y),.49*inside);
+  case 'rock':return mix(c,sample(10,x,y),.31*inside);
+  case 'marsh':return mix(c,sample(15,x,y),.43*inside);
+  case 'water':{
+   const sea=y>2080&&x<1890;
+   const water=mix(c,sample(sea?(h<24?14:13):12,x,y),.26*inside);
+   return sea&&h<15?margin(3,x,y,h,water,.81):water;
+  }
   default:return c;
  }
 }
@@ -269,8 +287,8 @@ export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=n
    if(edge<.9+chip)c=mix(c,[116,91,53],.55);
    else if(edge<2.8&&chip>.78)c=[232,199,139];
   }
-  c=finish(k,wx,wy,d,c,season);
-  if(relief)c=reliefGround(k,wx,wy,season,d,c,relief(i,j),k==='rock'&&wx<1776&&wy<848?grassPx(wx,wy,season,1):null);
+  c=finish(k,wx,wy,d,c,season,bank);
+  if(relief)c=reliefGround(k,wx,wy,season,d,c,relief(i,j),k==='rock'&&wx<1776&&wy<848?finish('grass',wx,wy,1,grassPx(wx,wy,season,1),season,false):null);
   const o=(j*W+i)*4;px[o]=c[0];px[o+1]=c[1];px[o+2]=c[2];px[o+3]=255;
  }
  return img;

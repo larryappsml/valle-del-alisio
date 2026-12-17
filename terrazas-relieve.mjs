@@ -1,3 +1,4 @@
+import {terrainArt} from './tierra-arte.mjs';
 /** Relief on a 16 px tile grid. Mountain faces follow the existing ground mask
  * and use one material profile from shoulder to base. Built retaining walls
  * use a separate profile joined to the stair cutouts of the gameplay grid. */
@@ -112,6 +113,9 @@ export function reliefGround(k,x,y,season,d,old,profile,grass){
   ink=fold===0?p[0]:p[3];
  // Reflected light on the upper facets, occlusion just below the turf.
  if(natural&&top>2){
+   const t=terrainArt[10],u=x&127,v=y&127;
+   const j=3*((v>63?127-v:v)*64+(u>63?127-u:u));
+   ink=mix(ink,[t[j],t[j+1],t[j+2]],.42);
   if(top<=5+nick)ink=mix(ink,[55,41,46],.55);
   else if(top<=8+nick)ink=mix(ink,p[0],.24);
   else if(toe>10&&light>.68)ink=mix(ink,[233,196,135],.31);

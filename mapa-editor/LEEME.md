@@ -1,3 +1,9 @@
+# Valle del Alisio 0.41 en TileMap Studio
+
+[Oeste](Alisio-Oeste-0.41.tilemap.json) · [Este](Alisio-Este-0.41.tilemap.json) · [Comparativa del motor](../docs/astra/TIERRAS.md)
+
+Descarga cada archivo con Raw y ábrelo con Open project. Son dos proyectos de 144 × 192 casillas en dos capas. La mitad este arranca en la columna 144. Las partidas y animaciones se gestionan en el motor.
+
 # Valle del Alisio 0.40 en TileMap Studio
 
 [Oeste](Alisio-Oeste-0.40.tilemap.json) · [Este](Alisio-Este-0.40.tilemap.json)

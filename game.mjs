@@ -1,3 +1,4 @@
+import {terrainArt} from './tierra-arte.mjs';
 import {tallerTree,drawTaller} from './taller.mjs';
 import {album,tiles as ceramics,ceramic} from './azulejos.mjs';
 import {drawProductionFurrow,drawProductionOrchard,drawProductionOre,drawProductionCoop,drawProductionPort} from './produccion-mundo.mjs';
@@ -44,8 +45,31 @@ import {VILLAGE_INTERIORS,VILLAGE_DOORS,isVillageInterior,drawVillageInterior,dr
 import {drawVillageExterior} from './village-exteriors.mjs';
 import {drawTile as baseTile,drawObject as baseObject} from './art.mjs';
 import {interior,sprite,terrain,person as drawPerson} from './atelier.mjs';
-function drawTile(...args){if(!terrain(...args))baseTile(...args)}
+let caveFloor;
+function drawTile(...args){
+ if(!terrain(...args))baseTile(...args);
+ const [g,id,x,y]=args;
+ if(id!=='mine')return;
+ if(!caveFloor){
+  caveFloor=document.createElement('canvas');
+  caveFloor.width=caveFloor.height=64;
+  const pen=caveFloor.getContext('2d'),im=pen.createImageData(64,64),src=terrainArt[11];
+  for(let i=0;i<4096;i++){
+   im.data.set(src.subarray(i*3,i*3+3),4*i);
+   im.data[i*4+3]=78;
+  }
+  pen.putImageData(im,0,0);
+ }
+ g.drawImage(caveFloor,(x>>1)&63,(y>>1)&63,16,16,x,y,32,32);
+}
 function drawObject(...args){const [g,k,x,y,o]=args;
+ const detail=o?.id==='survey-hut'?'shed-mine':k==='ridge-cart'?'minecart':o?.label==='Refugio de los Veleros'?300:null;
+ if(detail||(['weeds','wood','rock','log','boulder','chest','board','mailbox','stall','well','trough','minecart'].includes(k)&&!(o?.hp!=null&&o.hp<o.maxHp)&&!o?.open)){
+  g.save();g.scale(2,2);
+  const drawn=drawTaller(g,detail??k,x/2+8,y/2+14);
+  g.restore();
+  if(drawn)return;
+ }
  if(k==='valley-site'){drawSite(g,x,y,o,drawObject);return}
  if(drawUmbriaObject(g,k,x,y,o,{state:o?.state,season:o?.season,time:o?.time})||
     paintStation(g,k,x,y,{unlocked:o?.state?.albor?.pass,time:o?.time})||drawCityDetail(...args))return;
@@ -1572,9 +1596,9 @@ function render(now,dt,figure=null){
        ctx.drawImage(tree.img,x/2+8-tree.ox,y/2+14-tree.oy);ctx.restore();
       }else drawObject(ctx,o.kind,x,y,art);
      }
-     else if(isOutside&&o.kind==='mill'&&state.mill){
+     else if(isOutside&&o.kind==='mill'){
       ctx.save();ctx.scale(2,2);
-      const drawn=drawTaller(ctx,'mill',x/2+8,y/2+15);
+      const drawn=drawTaller(ctx,state.mill?'mill':'mill-broken',x/2+8,y/2+15);
       ctx.restore();
       if(!drawn)drawObject(ctx,o.kind,x,y,art);
      }
