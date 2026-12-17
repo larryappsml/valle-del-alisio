@@ -15,20 +15,20 @@ function valid(o,get){
  return clean(g)&&clean(core)&&(o.layer==='flat'||g.ground!=='path'&&core.ground!=='path');
 }
 const painted={'banco_de_la_plaza':316,'guirnalda-cruzada-0':319,'guirnalda-cruzada-1':319,'parterre-piedra-flor-0':248,'parterre-piedra-flor-1':295,'ruinas-columnas':'columnas',juncos:331,nenufares:332,puesto_alfareria_miel:57,puesto_azul_pescado:56,puesto_fruta_bermellon:55,'sombrilla-azul':22,'sombrilla-coral':21,'tienda-campamento-malva':143,'tienda-campamento-salvia':141,'toalla-de-cala':23,'tumbona-plegable':24,'util-cajas-de-estiba':25,'util-cestas-lonja':32,'vagoneta-minera':113,'hoguera-campamento':144};
-export function drawRecorridoPiece(g,o){
+export function drawRecorridoPiece(g,o,time=0,rain=false){
  if(painted[o.id]){
   g.save();g.scale(2,2);
-  const drawn=drawTaller(g,painted[o.id],o.x*16,o.y*16);
+  const drawn=drawTaller(g,painted[o.id],o.x*16,o.y*16,{rain},time);
   g.restore();if(drawn)return;
  }
  if(!art?.complete||!art.naturalWidth)return;
  const [x,y,w,h]=rects[o.id];g.drawImage(art,x,y,w,h,o.x0*32,o.y0*32,w*2,h*2);
 }
-export function paintRecorrido(g,box,stack,get,occupied){
+export function paintRecorrido(g,box,stack,get,occupied,time=0,rain=false){
  for(const o of queue){
   if(o.x<box.left-7||o.x>box.right+7||o.y<box.top-2||o.y>box.bottom+7||!valid(o,get))continue;
   if(o.layer==='prop'){
    if(!occupied(Math.floor(o.x),Math.floor(o.y)))stack.push(o);
-  }else if(!occupied(Math.floor(o.x),Math.floor(o.y)))drawRecorridoPiece(g,o);
+  }else if(!occupied(Math.floor(o.x),Math.floor(o.y)))drawRecorridoPiece(g,o,time,rain);
  }
 }

@@ -1,5 +1,5 @@
 import {tiles as materials} from './taller-suelos.mjs';
-import {tallerTree,drawTaller} from './taller.mjs';
+import {tallerTree,drawTaller,drawTallerTree} from './taller.mjs';
 import {drawTide,tideFrame,waterLight} from './oleaje.mjs';
 import {paintRecorrido,drawRecorridoPiece} from './recorrido-decor.mjs';
 import {tiles} from './azulejos.mjs';
@@ -558,10 +558,10 @@ export function piece(g,o,time,hero={}){
   // Match the native flowering tree when crossing district edges.
    if(tree){
     g.save();g.scale(2,2);
-    g.drawImage(tree.img,o.x*16-tree.ox,o.y*16-tree.oy);g.restore();return;
+    drawTallerTree(g,tree,o.x*16,o.y*16,time,o.x+o.y,hero.rain);g.restore();return;
    }
   }
-  drawRecorridoPiece(g,o);return;
+  drawRecorridoPiece(g,o,time,hero.rain);return;
  }
  if(o.type==='villa-detail'){drawVillaPropArt(g,o.key,o.x,o.y,o.dx,o.dy);return;}
  if(!img.complete||!img.naturalWidth)return;
@@ -570,7 +570,7 @@ export function piece(g,o,time,hero={}){
  g.save();g.scale(2,2);
  if((o.type==='tree'||o.type==='house')&&hero.x*16+8>=x&&hero.x*16+8<x+a.w&&hero.y<o.y&&hero.y*16+12>=y)g.globalAlpha=.5;
  const heave=o.id>=1&&o.id<=7?[0,1,1,0,-1,-1][(f+o.id)%6]:0;
- const packed=!isNativeTree(o)&&(drawTaller(g,o.id,o.x*16+8,o.y*16+15+heave,hero)||drawProductionPiece(g,a.id,o,time,hero));
+ const packed=!isNativeTree(o)&&(drawTaller(g,o.id,o.x*16+8,o.y*16+15+heave,hero,time)||drawProductionPiece(g,a.id,o,time,hero));
  if(packed){}else if(isNativeTree(o)){
   const tree=nativeTree(o,hero.season);
   // Test head and chest against real foliage, not the old atlas rectangle.
@@ -578,7 +578,7 @@ export function piece(g,o,time,hero={}){
   const covered=hero.y<o.y&&[8,16,24].some(d=>tree.buf.alpha(hx,hy-d)>180);
   g.globalAlpha=covered?.56:1;
   g.fillStyle='#32203668';g.fillRect(o.x*16+2,o.y*16+14,12,2);
-  g.drawImage(tree.img,o.x*16+8-tree.ox,o.y*16+14-tree.oy);
+  drawTallerTree(g,tree,o.x*16+8,o.y*16+14,time,o.x*5+o.y*13,hero.rain);
  }else{
   const bob=o.id>=1&&o.id<=7?[0,1,1,0,-1,-1][(f+o.id)%6]:0;
   g.drawImage(img,a.x,a.y,a.w,a.h,x,y+bob,a.w,a.h);
@@ -646,11 +646,11 @@ export function scene(g,s,box,time,stack,visible,gone){
  wildlife(g,box,time,get);
  paintLagoLandscape(g,s,box,time,stack,get,(x,y)=>spots.has(index(x,y))||rows[y]?.some(p=>p.x===x&&p.type!=='wave'));
  paintWaterworks(g,box);
- paintRecorrido(g,box,stack,get,(x,y)=>spots.has(index(x,y))||rows[y]?.some(o=>o.x===x&&(o.type==='house'||o.type==='tree')));
+ paintRecorrido(g,box,stack,get,(x,y)=>spots.has(index(x,y))||rows[y]?.some(o=>o.x===x&&(o.type==='house'||o.type==='tree')),time,s.rain);
  const inView=(x,y)=>x>=l-10&&x<=r+10&&y>=t-2&&y<=b+11;
  for(const p of landscapeDetails)if(inView(p.x,p.y))stack.push(p);
  for(let y=Math.max(0,t-2);y<=Math.min(H-1,b+11);y++)for(const p of rows[y])if(inView(p.x,y)&&farmKeepsLegacyPiece(p,get(p.x,p.y))){
-  if(p.type==='deck'||p.type==='wave')piece(g,p,time);else stack.push(p);
+  if(p.type==='deck'||p.type==='wave')piece(g,p,time,{rain:s.rain});else stack.push(p);
  }
  for(let y=t;y<=b+2;y++)for(let x=l;x<=r;x++){
   const c=get(x,y);if(!c)continue;

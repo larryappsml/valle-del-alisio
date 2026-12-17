@@ -1,5 +1,5 @@
 import {terrainArt} from './tierra-arte.mjs';
-import {tallerTree,drawTaller} from './taller.mjs';
+import {tallerTree,drawTaller,drawTallerTree} from './taller.mjs';
 import {album,tiles as ceramics,ceramic} from './azulejos.mjs';
 import {drawProductionFurrow,drawProductionOrchard,drawProductionOre,drawProductionCoop,drawProductionPort} from './produccion-mundo.mjs';
 import {ORIGINS,WORLD_BOUNDS,toWorld,worldCell,scene,contacts,piece,populate,services,refreshPeople,arrive,entryAt,pins,nearest} from './valle.mjs';
@@ -66,7 +66,7 @@ function drawObject(...args){const [g,k,x,y,o]=args;
  const detail=o?.id==='survey-hut'?'shed-mine':k==='ridge-cart'?'minecart':o?.label==='Refugio de los Veleros'?300:null;
  if(detail||(['weeds','wood','rock','log','boulder','chest','board','mailbox','stall','well','trough','minecart'].includes(k)&&!(o?.hp!=null&&o.hp<o.maxHp)&&!o?.open)){
   g.save();g.scale(2,2);
-  const drawn=drawTaller(g,detail??k,x/2+8,y/2+14);
+  const drawn=drawTaller(g,detail??k,x/2+8,y/2+14,{rain:o?.rain},o?.time);
   g.restore();
   if(drawn)return;
  }
@@ -1562,7 +1562,7 @@ function render(now,dt,figure=null){
    if(o.kind==='piece'){if(night>.012&&state.life.switches[o.key]!==false){
      const lamp=atlasLamp(o.id,x,y);if(lamp)lights.push(lamp);
     }
-    piece(ctx,o,reduced?0:now,{...figurePos,season:state.season,minute:state.minute,switches:state.life.switches,night:night>.012,lamplight:night,lights,crest:o.id===73&&album(state).count===6});continue;}
+    piece(ctx,o,reduced?0:now,{...figurePos,season:state.season,minute:state.minute,rain:state.rain,switches:state.life.switches,night:night>.012,lamplight:night,lights,crest:o.id===73&&album(state).count===6});continue;}
    if(o.kind==='player'){
      if(now<wakeUntil&&!prologue&&!reduced&&state.location==='house'&&!moving){
        drawHeroWake(ctx,x,y,1-(wakeUntil-now)/1050,{dir:'down'});continue;
@@ -1583,7 +1583,7 @@ function render(now,dt,figure=null){
    else {
      const occludes=['tree','pine','mill','farmhouse','shop','barn'].includes(o.kind)&&Math.abs(vX-o.x)<1.25&&o.y>vY&&o.y-vY<2.8
      if(occludes)ctx.globalAlpha=.48
-     const art={stage:o.kind.startsWith('relic-')?relicStage:undefined,shown:relics,time:reduced?0:now,minute:state.minute,season:state.season,fixed:state.mill,seed:(o.sx??o.x)*131+(o.sy??o.y)*37,id:o.id,label:o.label,map:o.map,...o.opts,state,harvested:!!state.foraged[o.id]&&state.day-state.foraged[o.id]<2,fruit:false};
+     const art={stage:o.kind.startsWith('relic-')?relicStage:undefined,shown:relics,time:reduced?0:now,minute:state.minute,season:state.season,rain:state.rain,fixed:state.mill,seed:(o.sx??o.x)*131+(o.sy??o.y)*37,id:o.id,label:o.label,map:o.map,...o.opts,state,harvested:!!state.foraged[o.id]&&state.day-state.foraged[o.id]<2,fruit:false};
      if(o.kind==='village-lamp'&&Object.hasOwn(state.life.switches,o.id)){
        if(state.life.switches[o.id]&&night>.012)lights.push(localEmission(o.kind,o.x,o.y));
        drawSite(ctx,x,y,{...art,type:'lamp'});continue;
@@ -1593,12 +1593,12 @@ function render(now,dt,figure=null){
       const tree=tallerTree(o.kind==='pine'?148:145,state.season,(o.x*5+o.y*3)%9,true);
       if(tree){
        ctx.save();ctx.scale(2,2);
-       ctx.drawImage(tree.img,x/2+8-tree.ox,y/2+14-tree.oy);ctx.restore();
+       drawTallerTree(ctx,tree,x/2+8,y/2+14,art.time,art.seed,art.rain);ctx.restore();
       }else drawObject(ctx,o.kind,x,y,art);
      }
      else if(isOutside&&o.kind==='mill'){
       ctx.save();ctx.scale(2,2);
-      const drawn=drawTaller(ctx,state.mill?'mill':'mill-broken',x/2+8,y/2+15);
+      const drawn=drawTaller(ctx,state.mill?'mill':'mill-broken',x/2+8,y/2+15,{rain:art.rain},art.time);
       ctx.restore();
       if(!drawn)drawObject(ctx,o.kind,x,y,art);
      }

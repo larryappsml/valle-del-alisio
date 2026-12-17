@@ -4,7 +4,8 @@ export const productionCropIds=Object.freeze([
  'turnip','radish','berry','wild','bean','snowpea','wheat','corn','melon','pumpkin',
  'frost','beet','eggplant','potato'
 ]);
-const W=16,H=16, LOGICAL=32;
+import {breezeFrame,drawRootedSprite} from './sprite-motion.mjs';
+const W=16,H=16;
 export const productionCropAnchor=Object.freeze([8,14]);
 const columns=new Map(productionCropIds.map((id,i)=>[id,i]));
 const plates=new Map(productionCropIds.map((id,col)=>[id,Object.freeze(
@@ -34,7 +35,8 @@ export function drawProductionCrop(g,x,y,o={},sheet=atlasReady?atlas:null){
  const smoothing=g.imageSmoothingEnabled;
  g.imageSmoothingEnabled=false;
  try{
-   g.drawImage(sheet,...rect,Math.round(x),Math.round(y),LOGICAL,LOGICAL);
+   const frame=(o.stage|0)>0?breezeFrame(o.time,o.seed,o.rain):0;
+   drawRootedSprite(g,sheet,...rect,Math.round(x),Math.round(y),frame,2);
    return true;
  }finally{g.imageSmoothingEnabled=smoothing;}
 }
