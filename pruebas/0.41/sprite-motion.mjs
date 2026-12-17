@@ -59,6 +59,29 @@ export function drawMovingFabric(g,im,sx,sy,w,h,x,y,frame,profile){
  stamp(left+first+second,third,profile[2]?0:frame);
  stamp(w-right,right);
 }
+// Right-facing ranch sprites already have their heads as transparent side silhouettes.
+const ranchHeads={
+ 80:[25,0,13,1],81:[25,0,13,1],82:[26,2,16,1],
+ 83:[24,3,14,2],84:[24,1,13,1],
+};
+export function ranchGesture(key,time,seed=0){
+ if(!Object.hasOwn(ranchHeads,key)||!Number.isFinite(time)||time<=0)return 0;
+ const t=(Math.floor(time/175)+Math.abs(Math.trunc(seed))*7)%46;
+ return t===13||t===17?1:t>=14&&t<=16?ranchHeads[key][3]:0;
+}
+export function drawRanchGesture(g,im,key,sx,sy,w,h,x,y,depth){
+ const [left,top,lowest]=ranchHeads[key]||[w,0,0];
+ if(!depth||left>=w){g.drawImage(im,sx,sy,w,h,x,y,w,h);return;}
+ const stamp=(u,v,cw,ch,dy=0)=>{if(cw>0&&ch>0)g.drawImage(im,sx+u,sy+v,cw,ch,x+u,y+v+dy,cw,ch);};
+ // Forelegs and torso never drift: only the visible side of the nose/ear dips.
+ stamp(0,0,left,h);
+ stamp(left,0,w-left,top);
+ stamp(left,lowest,w-left,h-lowest);
+ for(let c=left;c<w;c++){
+  const n=Math.min(depth,Math.round((c-left+1)/(w-left)*depth));
+  stamp(c,top,1,lowest-top,n);
+ }
+}
 export function millRotorFrame(time){
  return Number.isFinite(time)&&time>0?Math.floor(time/112)%24:0;
 }

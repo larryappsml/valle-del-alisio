@@ -1,6 +1,6 @@
 import {pieces} from './taller-rects.mjs';
 import {Buf,crownShadow} from './arbolado.mjs';
-import {breezeFrame,drawMovingFabric,drawRootedSprite,millRotorFrame,flowerSway,mushroomGlint,drawFountainFlow} from './sprite-motion.mjs';
+import {breezeFrame,drawMovingFabric,drawRootedSprite,millRotorFrame,flowerSway,mushroomGlint,drawFountainFlow,ranchGesture,drawRanchGesture} from './sprite-motion.mjs';
 
 let rotor;
 if(typeof Image!=='undefined'){
@@ -53,9 +53,12 @@ export function drawTaller(g,key,u,v,hero,time=0){
  if(!image||!frame)return false;
  const [sx,sy,w,h,ax,ay]=frame;
  const x=Math.round(u-ax),y=Math.round(v-ay);
+ const animal=ranchGesture(key,time,u+v);
  if(key==='mill'&&time>0&&rotor?.complete&&rotor.naturalWidth===1536){
   const i=millRotorFrame(time);
   g.drawImage(rotor,i*64,0,64,64,Math.round(u-32),Math.round(v-64),64,64);
+ }else if(animal){
+  drawRanchGesture(g,image,key,sx,sy,w,h,x,y,animal);
  }else if(rooted.has(key)){
   drawRootedSprite(g,image,sx,sy,w,h,x,y,flowerSway(time,Math.trunc(u+v)));
  }else if(fabrics.has(key)){
