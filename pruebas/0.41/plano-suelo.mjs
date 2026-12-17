@@ -1,3 +1,4 @@
+import {paving} from './barrios.mjs';
 import {terrainArt} from './tierra-arte.mjs';
 /* Suelo del valle calcado del plano maestro (assets/alisio-valle.png).
    Cada capa de plano-terreno.mjs es una distancia con signo a su borde; el suelo
@@ -214,9 +215,10 @@ function waterPx(x,y,d){
 export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=null,relief=null,waterMask=null){
  const px=img.data,W=tw*PX;
  for(let j=0;j<th*PX;j++)for(let i=0;i<W;i++){
-  const wx=tx0*PX+i,wy=ty0*PX+j,u=(wx+.5)/PX,v=(wy+.5)/PX,{k,d,depth,bank}=override?.(u,v)??material(u/scale,v/scale);
+  const wx=tx0*PX+i,wy=ty0*PX+j,u=(wx+.5)/PX,v=(wy+.5)/PX,{k,d,depth,bank,court}=override?.(u,v)??material(u/scale,v/scale);
   let c;
   switch(k){
+   case 'calzada':case 'patio':c=paving(wx,wy,d,court);break;
    case 'quay':{
     const j=Math.floor(d*16),col=(wx+(j<6?0:8))%16;
     c=j===0||j===6||col===0?ROCK[0]:j<3?ROCK[1]:j===5||j===12?PAVE[4]:j<6?ROCK[2]:PAVE[2];

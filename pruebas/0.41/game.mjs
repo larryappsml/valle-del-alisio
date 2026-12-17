@@ -4,6 +4,7 @@ import {buildResidentInteriors,scheduleResidentHomes,homeTime} from './resident-
 import {buildResidentUpperFloors,drawResidentFloorObject,residentFloorGuide} from './resident-upper-floors.mjs';
 import {residentInteriorRevision} from './resident-interior-art.mjs';
 import {paintResidentModularGround,residentModularRevision,isModularGroundProp} from './resident-modular-art.mjs';
+import {residentRoomBackdrop,paintFurnishedRoomBackdrop,suppressBackdropObject,paintResidentBackdropOcclusion,paintResidentBackdropConnector} from './resident-room-backdrops.mjs';
 import {paintDetailedInterior} from './interiors-detail.mjs';
 import {tallerTree,drawTaller,drawTallerTree} from './taller.mjs';
 import {album,tiles as ceramics,ceramic} from './azulejos.mjs';
@@ -1502,9 +1503,9 @@ function terrainSampler(map){
  return fn;
 }
 
-function groundKey(map){
- const modular=residentModularRevision(mapFor(map));
- return [map,state.season,modular?'m'+modular:residentInteriorRevision(map),map==='river'?state.bridge:false,map==='mine'?state.mine.floor:map==='house'?[state.minute>=1130||state.minute<390,state.rain,state.houseAnnex].join('-'):map==='farm'?[Number(featureOpen(state,'terrace')),pavingRevision].join('-'):map===RELIC_HOUSE_ID?relicProgress(state).stage:0].join('/');
+function groundKey(map,backdrop){
+ const modular=backdrop?0:residentModularRevision(mapFor(map));
+ return [map,state.season,backdrop?.revision??(modular?'m'+modular:residentInteriorRevision(map)),map==='river'?state.bridge:false,map==='mine'?state.mine.floor:map==='house'?[state.minute>=1130||state.minute<390,state.rain,state.houseAnnex].join('-'):map==='farm'?[Number(featureOpen(state,'terrace')),pavingRevision].join('-'):map===RELIC_HOUSE_ID?relicProgress(state).stage:0].join('/');
 }
 function outsideInput(map){
  const {x:ox,y:oy}=ORIGINS[map];
@@ -1524,15 +1525,15 @@ function storeGround(k,ground){
  }
 }
 let terrainWorker=null,warmEntry=null,warmFailed=false,lastWarm=-1e9;
-function canvasGround(map){
- const outside=isOverworld(map),k=groundKey(map);
+function canvasGround(map,backdrop){
+ const outside=isOverworld(map),k=groundKey(map,backdrop);
  const old=groundCache.get(k);
  if(old){groundCache.delete(k);groundCache.set(k,old);return old;}
  const ground=document.createElement('canvas');ground.width=40*TILE_PIXELS;ground.height=30*TILE_PIXELS;
  const g=ground.getContext('2d',{alpha:false});g.scale(1/ART_UNITS_PER_PIXEL,1/ART_UNITS_PER_PIXEL);g.imageSmoothingEnabled=false;
  if(outside){
   const {info,land,raw}=outsideInput(map);drawOutdoorGround(g,info,land,raw);
- }else if(!paintResidentModularGround(g,mapFor(map))){
+ }else if(!paintFurnishedRoomBackdrop(g,backdrop,mapFor(map))&&!paintResidentModularGround(g,mapFor(map))){
   const land=(x,y)=>landAt(x,y,map);
   if(!drawCityGround(g,land,map,{season:state.season,rain:state.rain})){
    for(let y=0;y<30;y++)for(let x=0;x<40;x++){
@@ -1598,11 +1599,18 @@ function render(now,dt,figure=null){
    if(!reduced)drawEveningDepartures(now,stack,left,right,top,bottom);
  }
  const chunks=isOutside?['farm']:[state.location];
+ const backdrop=isOutside?null:residentRoomBackdrop(mapFor(state.location));
  for(const map of chunks){
    const {x:ox,y:oy}=worldPos(map,0,0);
    if(ox>right+5||oy>bottom+5||ox+39<left-5||oy+29<top-5)continue;
    const visibleGround=ox*T<camX+viewW&&oy*T<camY+viewH&&(ox+40)*T>camX&&(oy+30)*T>camY;
-   if(!isOutside)ctx.drawImage(canvasGround(map),ox*T,oy*T,40*T,30*T);
+   if(!isOutside)ctx.drawImage(canvasGround(map,backdrop),ox*T,oy*T,40*T,30*T);
+   if(backdrop)for(const mask of backdrop.masks){
+    const l=backdrop.rect[0]/T+ox+mask.cut[0]/TILE_PIXELS;
+    const t=backdrop.rect[1]/T+oy+mask.cut[1]/TILE_PIXELS;
+    if(l+mask.cut[2]/TILE_PIXELS<left||l>right||t+mask.cut[3]/TILE_PIXELS<top||t>bottom)continue;
+    stack.push({kind:'authored-room-occlusion',mask,ox,oy,x:mask.x+ox,y:mask.y+oy});
+   }
    const land=(x,y)=>landAt(x,y,map);
    if(!isOutside&&visibleGround&&waterMaps.has(map)&&!reduced){
      ctx.save();ctx.translate(ox*T,oy*T);
@@ -1636,7 +1644,9 @@ function render(now,dt,figure=null){
      }
      if(!isOutside)for(const o of nature)if(o.map===map&&(!state.foraged[o.id]||state.day-state.foraged[o.id]>=2))push(o);
      if(!isOutside)for(const o of mapFor(map).objects){
-       if(isModularGroundProp(o))continue;
+       if(backdrop&&o.kind==='resident-stair'&&!backdrop.info.paintedConnectors?.includes(o.id)&&
+          (Math.hypot(vX-o.x,vY-o.y)<=3||hover?.x===o.x+ox&&hover?.y===o.y+oy))paintResidentBackdropConnector(ctx,o,ox,oy);
+       if(isModularGroundProp(o)||suppressBackdropObject(backdrop,o))continue;
        const motion=trackedNeighbor(o,map)&&neighborMotion.pose(o.npc);
        const x=motion?.x??o.x,y=motion?.y??o.y;
        if(!visibleObject(o,map)||x<left-ox-3||x>right-ox+3||y<top-oy-4||y>bottom-oy+4)continue;
@@ -1698,7 +1708,7 @@ function render(now,dt,figure=null){
   }
  }
  if(nextAction&&route.length){const p=worldPos(nextAction.map||state.location,nextAction.x,nextAction.y);outline(p.x,p.y,'#ffe690');}
- if(!mine())for(const o of stack)if(o.kind!=='piece'&&!(isOutside&&(o.kind==='tree'||o.kind==='pine')))castPixelShadow(ctx,o.kind,o.x*T,o.y*T,state.season,state.rain?.5:1);
+ if(!mine())for(const o of stack)if(o.kind!=='piece'&&o.kind!=='authored-room-occlusion'&&!(isOutside&&(o.kind==='tree'||o.kind==='pine')))castPixelShadow(ctx,o.kind,o.x*T,o.y*T,state.season,state.rain?.5:1);
  const figurePos=figure?worldPos(state.location,figure[0],figure[1]):{x:vX,y:vY};
  stack.push({...figurePos,kind:'player'});
  if(isOutside)contacts(ctx,stack,state.rain,state.minute,night,state.season);
@@ -1709,6 +1719,7 @@ function render(now,dt,figure=null){
  // On the same row the hands and tools must remain visible over signs and trunks.
  stack.sort((a,b)=>a.y-b.y||Number(a.kind==='player')-Number(b.kind==='player')||a.x-b.x);
  for(const o of stack){
+   if(o.kind==='authored-room-occlusion'){paintResidentBackdropOcclusion(ctx,backdrop,o.mask,o.ox,o.oy);continue;}
    const mark=o.map==='farm'&&impactMarks.get((o.sx??o.x)+','+(o.sy??o.y)),pulse=!reduced&&mark&&mark.until>now?Math.sin((mark.until-now)*.072)*1.75:0;
    const x=snapArt(o.x*T+pulse),y=snapArt(o.y*T);
    if(o.kind==='azulejo'){
