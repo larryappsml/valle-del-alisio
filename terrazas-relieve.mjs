@@ -1,3 +1,4 @@
+import {strata} from './riscos-arte.mjs';
 import {terrainArt} from './tierra-arte.mjs';
 /** Relief on a 16 px tile grid. Mountain faces follow the existing ground mask
  * and use one material profile from shoulder to base. Built retaining walls
@@ -120,6 +121,19 @@ export function reliefGround(k,x,y,season,d,old,profile,grass){
   else if(top<=8+nick)ink=mix(ink,p[0],.24);
   else if(toe>10&&light>.68)ink=mix(ink,[233,196,135],.31);
   if(toe<11)ink=mix(ink,[65,50,62],(11-toe)*.036);
+ }
+ if(depth>=10&&toe<=crest&&side>1){
+  const foldX=mod(x,1024),u=Math.min(foldX,1023-foldX);
+  const a=strata[!natural||x>=3840?1:0];
+  const v=Math.floor(39*(1-toe/Math.min(crest,depth-1))),j=4*(512*v+u);
+  let rock=[a[j],a[j+1],a[j+2]],alpha=a[j+3];
+  if(natural&&x<650&&y>300){
+   const b=strata[2],dist=Math.hypot((x-294)/290,(y-510)/190);
+   const ore=Math.max(0,Math.min(1,(1.1-dist)*1.6))*.82;
+   rock=mix(rock,[b[j],b[j+1],b[j+2]],ore);
+   alpha+=(b[j+3]-alpha)*ore;
+  }
+  ink=mix(ink,rock,.84*alpha/255*Math.min(1,side/5));
  }
  if(toe<2||side===1)return toe===0?dark:p[0];
  if(toe<5||depth<7)return mix(ink,p[0],.47);

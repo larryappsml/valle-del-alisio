@@ -1,3 +1,5 @@
+import {quarter,connectPatio} from './barrios.mjs';
+import {terraces,arch} from './miradores.mjs';
 import {tiles as materials} from './taller-suelos.mjs';
 import {tallerTree,drawTaller} from './taller.mjs';
 import {drawTide,tideFrame,waterLight} from './oleaje.mjs';
@@ -61,6 +63,7 @@ function place(id,x=Math.floor(atlas[id].r[0]*3/16),y=Math.floor(atlas[id].r[1]*
  if(id===140&&x===221&&y===156){x=222;y=151;}
  const a=atlas[id],o={id,x,y,type,kind:'piece'};
  const anchor=get(x,y);
+ if(type==='tree'&&x>=9&&x<=109&&y>=55&&y<=106)return;
  if(!anchor||type==='tree'&&['water','bridge','stair'].includes(anchor.ground))return;
  if(type==='prop'&&anchor.ground==='stair'&&[154,155,156,157,158,159,160,297,315,321,322,323,537,551,552,553,554,559].includes(id))return;
  // Apartar los troncos de las bocas de escalera; las copas tampoco tapan el primer peldaño.
@@ -69,6 +72,7 @@ function place(id,x=Math.floor(atlas[id].r[0]*3/16),y=Math.floor(atlas[id].r[1]*
  if(rows[y].some(p=>p.id===id&&p.x===x&&p.type===type))return;
  rows[y].push(o);if(!placed.has(id))placed.set(id,o);
  if(type==='house'){
+  connectPatio(x,y,a.w/16);
   const l=Math.floor((a.a[0]-5)/16),r=Math.floor((a.w-a.a[0]-5)/16);
   rect(x-l,y-2,l+r+1,3,(u,v,c)=>{c.solid=true;c.facade=id;if(c.ground==='water')surface(u,v,'pave')});
   rect(x-1,y+1,3,2,(u,v,c)=>{if(!c.solid&&['rock','water'].includes(c.ground))surface(u,v,x<112?'pave':'path');c.apron=true});
@@ -119,22 +123,22 @@ for(const [x,y,n] of [[204,45,20],[244,45,7],[239,92,12],[241,105,22],[202,106,1
 for(const [x,y] of [[75,88],[15,165],[252,88],[258,89],[275,94],[274,101],[245,97],[253,99],[267,98],[278,98]])if(x>200&&![80,81,82,83,84].some(id=>{const p=placed.get(id);return p&&Math.hypot(p.x-x,p.y-y)<2}))place(x>266?83:84,x,y);
 rect(73,87,4,2,(x,y,c)=>c.solid=true);
 for(const [x,y] of [[61,109],[46,112],[78,112],[55,107],[85,105],[240,24]])place(248,x,y);
-for(let x=44;x<81;x+=2)if(x<59||x>64)for(const y of [107,116])place(538,x,y);
+for(let x=44;x<81;x+=2)for(const y of [107,116])if((x<59||x>64)&&!(y===116&&(x<53||x>76))&&!(y===107&&(x<47||x>72)))place(538,x,y);
 const protectedPlot=(x,y)=>x>=221&&x<=242&&y>=18&&y<=42;
 const crowns=new Set();
 for(const [id,x,y] of [[35,16,85],[36,25,82],[37,32,80],[38,54,79],[39,42,79],[40,66,81],[42,102,65],[43,86,80],[45,101,82],[49,23,60],[50,61,60],[46,18,104],[229,76,144],[260,34,132],[230,51,146],[261,58,66],[242,83,82],[119,131,29],[120,160,29],[251,77,114],[57,42,146],[55,38,86],[56,28,87],[64,78,94],[254,70,94],[316,245,181],[316,234,181],[319,246,174],[141,180,185],[143,192,185],[327,260,118],[327,267,118]])place(id,x,y,(id<51||id===229||id===260)?'house':'prop');
-for(let x=22;x<110;x+=3)for(let y of [55,74,108])if(!get(x,y).solid&&!get(x,y).apron&&seed(x,y)%4)place([156,551,552,157][seed(x,y)%4],x,y);
+
 for(const [x,y] of [[20,74],[44,64],[56,72],[70,72],[89,68],[107,77],[96,89],[113,101],[39,103],[67,114],[42,115],[51,115],[89,115],[33,109],[31,149],[75,141],[54,135],[91,148],[55,141],[21,147],[101,147],[116,91],[112,67],[165,78],[145,73],[187,92],[143,114],[188,110]])if(!get(x,y).solid)place(146,x,y,'tree');
 
 for(const [x,y] of [[12,76],[24,68],[33,64],[41,70],[57,66],[64,72],[78,64],[99,68],[105,65],[109,75],[26,89],[14,96],[34,102],[45,101],[57,102],[86,96],[93,86],[83,109],[39,112],[78,113],[103,102],[19,140],[51,137],[89,142],[109,141],[140,78],[163,76],[153,69],[255,27],[246,19]]){
  if(!get(x,y).solid)place(146,x,y,'tree');
 }
-for(let x=14;x<110;x+=7)for(let y of [74,106,115])if(!get(x,y).solid&&!get(x,y).apron)place(156,x,y);
-for(const [x,y] of [[24,69],[30,70],[68,70],[76,69],[96,71],[16,93],[27,93],[60,91],[39,98],[77,86],[99,96],[65,106],[94,105],[48,140],[66,141]])place(66,x,y);
+
+for(const [x,y] of [[24,69],[30,68],[68,68],[76,68],[96,68],[16,91],[27,91],[60,91],[39,98],[77,86],[99,96],[65,109],[92,110],[48,140],[66,141]])place(66,x,y);
 for(let x=237;x<285;x+=5)for(let y=4;y<14;y+=5)place(147,x,y,'tree');
 for(let x=236;x<285;x+=2)for(let y=54;y<76;y+=2)if(x>242&&!(x<272&&x>258&&y<70))place(103,x,y);
 for(let x=242;x<255;x+=2)for(let y=31;y<44;y+=2)place([287,289,290,101][Math.floor(y/4)%4],x,y);
-for(let x=14;x<105;x+=6)for(let y of [77,104])if(!get(x,y).solid&&!get(x,y).apron)place(151,x,y);
+
 for(let x=9;x<89;x+=9)if(x!==54)place(244,x,147);
 for(const [id,x,y] of [[25,56,146],[26,68,149],[27,59,152],[28,61,155],[32,73,147],[29,54,154],[29,70,152],[30,57,149],[4,38,158],[28,45,158],[25,32,151],[26,19,151],[230,84,144],[235,96,173],[234,24,155],[238,104,168],[21,109,175],[33,98,169],[278,227,17],[284,229,24],[283,222,25],[156,232,23],[552,227,23],[155,242,23],[105,258,33],[104,263,36],[106,260,37],[106,258,38],[106,264,37],[155,243,22],[298,57,39],[297,13,35],[132,31,42],[113,24,43]])place(id,x,y);
 for(const x of [221,225,229,233,237,241,245])place(147,x,13,'tree');
@@ -211,6 +215,7 @@ for(const shop of SHOPS){
  if(!get(shop.x,shop.y+1)||cells.length!==shop.w*2||!cells.every(([x,y])=>safeVilla(x,y)))continue;
  for(const [x,y] of cells)get(x,y).solid=true;
  villaPut(shop.id,shop.x,shop.y);
+ connectPatio(shop.x,shop.y,shop.w);
  newVillaDoors.push(shop);
 }
 const occupied=(x,y)=>rows[Math.round(y)]?.some(r=>Math.abs(r.x-x)<.65&&r.type!=='wave');
@@ -325,6 +330,7 @@ const pinsIndex={ridge:0,'pine-pass':1,station:2,'villa-alta':5,town:6,lake:7,'o
 const cache=new Map();
 function landscaped(x,y,b,c){
  if(c?.apron&&x>194&&y<110&&b.k==='grass')return {k:'pave',d:1};
+ const urban=quarter(x,y,b);if(urban)return urban;
  const v=villaLandscape(x,y,b,c);
  if(v)return v;
  return portLandscape(x,y,b,c)??farmLandscape(x,y,b,c)??sierraLandscape(x,y,b,c)??b;
@@ -341,7 +347,7 @@ function ground(x,y){
  if(c.paint==='bridge')return terrainAt(x,y);
  if(c.paint==='stair'&&!treads(c)){
   const under=terrainAt(x,y);
-  if(under.k!=='rock'&&under.k!=='water')return under;
+  if(under.k!=='rock'&&under.k!=='water')return landscaped(x,y,under,c);
   return {k:x<110&&y>55&&y<140?'pave':'path',d:1};
  }
  const k=c.paint==='stair'?(x<111&&y<53||x>=193&&y>=109?'path':'pave'):c.paint;
@@ -458,6 +464,7 @@ export function contacts(g,stack,rain=false,minute=720,night=0,season='spring'){
  const reach=1+Math.min(.4,Math.abs(780-minute)/1200);
  g.save();g.scale(2,2);
  for(const o of stack){
+  if(o.type==='portal')continue;
   const x=Math.round(o.x*16)+8,y=Math.round(o.y*16)+15;
   if(o.kind==='npc'||o.kind==='player'){
    g.fillStyle='#261e37';g.globalAlpha=.22*strength;
@@ -552,6 +559,7 @@ function cornice(g,id,x,y){
  }
 }
 export function piece(g,o,time,hero={}){
+ if(o.type==='portal')return arch(g,o);
  if(o.type==='recorrido-decor'){
   if(o.id==='almendro_en_flor'){
    const tree=tallerTree(146,hero.season,0,true);
@@ -642,6 +650,7 @@ export function scene(g,s,box,time,stack,visible,gone){
  const {left:l,right:r,top:t,bottom:b}=box;
  const light=waterLight(s),frame=tideFrame(time);
  for(let y=t>>4;y<=b>>4;y++)for(let x=l>>4;x<=r>>4;x++)drawTide(g,chunk(x,y,s.season),x,y,frame,light,s.rain);
+ terraces(g,box,stack,get);
  warm(l,t,r,b,s.season);
  wildlife(g,box,time,get);
  paintLagoLandscape(g,s,box,time,stack,get,(x,y)=>spots.has(index(x,y))||rows[y]?.some(p=>p.x===x&&p.type!=='wave'));

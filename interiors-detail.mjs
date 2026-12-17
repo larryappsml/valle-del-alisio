@@ -1,3 +1,4 @@
+import {furniture} from './mobiliario.mjs';
 /** Talleres y casas de la Villa de la Sal. Pincel nativo de 16 px por casilla. */
 const P={
  'home-limonero':{wall:['#896552','#c59665','#e6b781','#f0cd94'],wood:['#65474b','#89594c','#ad7757','#d6a572'],floor:['#7c544b','#91644f','#ac7b56','#ba8d60'],ink:['#714e51','#ae6552','#de9770','#f4bf85'],stone:['#82645a','#ae8a6e','#d1ab83'],accent:['#625c50','#82926a','#b3b577']},
@@ -390,6 +391,7 @@ function specimen(Q,p,type){
 export function paintDetailedInteriorProp(g,k,x,y,o={}){
  if(!k.startsWith('room-'))return false;
  const p=P[o.variant]||P['home-limonero'],type=k.slice(5);
+ if(furniture(g,type,x+16,y+30,o.variant))return true;
  const Q=pen(g,Math.round((x+16)/2)*2,Math.round((y+24)/2)*2),{r,e,l,poly}=Q;
  const yes=()=>true;
  if(type==='exit'){r(p.wood[0],-7,-11,15,3);r(p.wood[2],-6,-11,13);return yes();}

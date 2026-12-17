@@ -1,3 +1,10 @@
+import {castIds} from './reparto-ids.mjs';
+let cast;
+if(typeof window!=='undefined'&&typeof Image==='function'){
+ cast=new Image();
+ cast.src=new URL('./assets/reparto-042.png',import.meta.url).href;
+ try{await cast.decode()}catch{cast=null}
+}
 /** Native pixel sprites from Alisio's original character production sheets.
  * This module only paints. NPC identities, movement and persistence belong to the game.
  */
@@ -42,6 +49,15 @@ export function villaAppearance(raw){
    hat:a?.hat==='none'?false:true};
 }
 export function drawVillaPerson(g,x,y,o={}){
+ const index=castIds.indexOf(o.style);
+ if(cast&&index>=0&&!o.action){
+  const {row,idle,step}=villaFrame(o);
+  const pose=o.moving?step%4<2:idle===2;
+  const smooth=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;
+  g.drawImage(cast,64+row*16,index*64+(pose?32:0),16,32,snap(x+16)-16,snap(y+29)-62,32,64);
+  g.imageSmoothingEnabled=smooth;
+  return true;
+ }
  const player=o.style==='player';
  // Keep existing action, kit anchors, particles, fishing and tool collisions intact.
  if(!(player||supported.has(o.style))||o.action||!prepareVillaActors())return false;
@@ -59,6 +75,8 @@ export function drawVillaPerson(g,x,y,o={}){
  return true;
 }
 export function drawVillaPortrait(g,id,x=0,y=0,{expression='neutral'}={}){
+ const i=castIds.indexOf(id);
+ if(cast&&i>=0){g.drawImage(cast,0,i*64,64,64,x,y,64,64);return true}
  if(!supported.has(id)||!prepareVillaActors())return false;
  const frame=['happy','laugh','tender'].includes(expression)?1:expression==='worried'?2:0;
  const smooth=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;

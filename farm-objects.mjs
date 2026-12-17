@@ -1,3 +1,4 @@
+import {furniture,rail} from './mobiliario.mjs';
 /** Finca del Alisio · Original 32px props, built out of integer pixel clusters. */
 const C={
  oak:['#573f3e','#784d43','#a16e51','#c58d5f','#e3b57f','#f3cf96'],
@@ -257,6 +258,8 @@ export function drawFarmObject(g,k,x,y,o={},season=0){
  const vertical=k==='rail'||['down','up','vertical','v'].includes(o.dir);
  const ship=k==='shipping'||k==='shippingBin'||o.shipping===true||o.id==='shipping'||/env[ií]os/i.test(o.label||'');
  const open=k==='gate'&&(o.open===true||o.status==='open');
+ if(season!==3&&rail(g,k,Math.round(x),Math.round(y),open,vertical))return true;
+ if(!ship&&!open&&!o.open&&!o.status&&furniture(g,k,x+16,y+28))return true;
  const key=[k,seed,season,vertical,ship,open].join('/');
  const px=Math.round(x),py=Math.round(y);
  if(!meshes.has(key)){

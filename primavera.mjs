@@ -54,23 +54,6 @@ export function courtyard(g,cx,cy,season){
   const u=x*16+8-ox,v=y*16+8-oy;
   if(u>=-80&&v>=-48&&u<336&&v<304)bed(g,u,v,Math.round(w*16),Math.round(h*16),season);
  }
- // Paired masonry edging leaves the player plot open on all sides.
- if(cx>=13&&cy<3){
-  for(const [x,y,w,h] of [[224,27,16,15],[221,19,9,5]]){
-   const u=16*x-ox,v=16*y-oy;
-   for(let j=0;j<h*16;j+=8)for(const i of [u-5,u+w*16]){
-    if(Math.abs(j-h*8)<20)continue;
-    draw(g,i,v+j,5,8,'#886335');draw(g,i+1,v+j,3,7,'#c2935b');draw(g,i+1,v+j,1,7,'#e1ba7d');
-   }
-   for(let j=0;j<w*16;j+=8)for(const i of [v-4,v+h*16]){
-    if(Math.abs(j-w*8)<21||w===16&&j>=155&&j<214)continue;
-    draw(g,u+j,i,8,4,'#886335');draw(g,u+j,i,7,3,'#c2935b');draw(g,u+j,i,7,1,'#e1ba7d');
-   }
-   for(const i of [u-6,u+w*16-1])for(const j of [v-5,v+h*16-5]){
-    draw(g,i,j,8,10,0);draw(g,i+1,j+1,6,6,2);draw(g,i+2,j+2,4,3,4);
-   }
-  }
- }
 
 }
 const emblems={
