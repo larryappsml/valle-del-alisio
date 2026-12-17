@@ -23,7 +23,7 @@ function page(key){
 }
 export function residentModularRevision(m){
  if(!m?.room?.modular)return 0;
- for(const n of Object.keys(modularAtlases))page(n);
+ for(const n of [0,1,...(m.room.modular.assetPages??[])])page(n);
  return rev;
 }
 const isFloor=k=>k==='woodFloor'||k==='mod-floor'||k==='floor'||k==='tileFloor';
@@ -98,7 +98,7 @@ export function modularMaterial(m,x,y){
  const z=zones.find(q=>cellIn(q,x,y))??nearestZone(m,x,y,zones);
  if(!z)return base;
  const local=asMaterial(z,z?.theme?fallbackMaterials[z.theme]:base);
- if(!z.name)return local;
+ if(c.authored||!z.name)return local;
  const roomAccent=zones.find(p=>wetFloor(p.name));
  local.floor=z===roomAccent?(wetFloor(z.name)??base.floor):base.floor;
  if(/cuarto oscuro/i.test(z.name))local.wall='bluegray';
@@ -181,12 +181,40 @@ function skirting(g,p,tr,x,y){
  box(g,p.shadow,x,y+10,PX,3);box(g,p.light,x,y+10,PX);
  box(g,tr.ink,x,y+13,PX,3);box(g,tr.main,x,y+13,PX);box(g,tr.light,x,y+14,PX);
 }
+function authoredWall(g,r,x,y,fx,fy,m,mat,p,tr){
+ const info=r&&page(r[0]);
+ if(!info?.ready)return false;
+ const [,sx,sy]=r,top=fy===m.room.back,isBase=isFloor(m.tiles[fy+1]?.[fx]);
+ if(top){
+  // The composed plan has an exposed timber headboard. Repeat exactly one
+  // room texture at native scale and add ceiling battens, not a room crop.
+  if(!drawTileRect(g,modularTiles[m.room.modular.floor],x,y))box(g,tr.main,x,y,PX,PX);
+  box(g,'#412c30a0',x,y,PX,PX);
+  for(let i=3;i<PX;i+=4){box(g,tr.shadow,x+i,y+4,1,10);box(g,tr.main,x+i+1,y+4,1,10);}
+  box(g,tr.ink,x,y,PX,2);box(g,tr.light,x,y+2,PX,1);
+  box(g,tr.ink,x,y+14,PX,2);box(g,tr.main,x,y+13,PX);
+  return true;
+ }
+ const body=mat.wall==='celia-wall-dark'?[2,8,6]:[3,9,3];
+ const bottom=isBase?PX-body[2]:PX;
+ for(let row=0;row<bottom;){
+  const n=Math.min(body[1],bottom-row);
+  g.drawImage(info.img,sx,sy+body[0],PX,n,x*U,(y+row)*U,T,n*U);
+  row+=n;
+ }
+ if(isBase){
+  g.drawImage(info.img,sx,sy+PX-body[2],PX,body[2],x*U,(y+bottom)*U,T,body[2]*U);
+  box(g,tr.main,x,y+PX-2,PX,1);box(g,tr.ink,x,y+PX-1,PX);
+ }
+ return true;
+}
 function backWall(g,x,y,fx,fy,m,mat,n){
  const material=wallFallback[mat.wall]??mat.wall;
  const p=WALL[material]??WALL.lime,tr=BEAM[mat.trim]??BEAM.oak;
  const up=isWall(m.tiles[fy-1]?.[fx]),down=isWall(m.tiles[fy+1]?.[fx]);
  const variant=up?down?'mid':'base':'top';
  const r=lookup(modularTiles,[`wall:${mat.wall}:${variant}`,`wall:${mat.wall}`,mat.wall],n);
+ if(m.room.modular.authored&&authoredWall(g,r,x,y,fx,fy,m,mat,p,tr))return;
  if(!drawTileRect(g,r,x,y))limewash(g,p,x,y,fx,fy,n,material);
  if(!up){
   box(g,tr.ink,x,y,PX,3);box(g,tr.light,x,y+2,PX);box(g,tr.main,x,y+3,PX,3);
@@ -208,7 +236,29 @@ function sideWall(g,x,y,mat,left){
  box(g,q.ink,t,y+PX-1,6);
 }
 const isPartition=(m,x,y)=>y>=m.room.back+3&&x>=m.room.left&&x<=m.room.right&&isWall(m.tiles[y]?.[x]);
+function roomBeam(g,x,y,fx,fy,m){
+ const {beam,beamParts,dividerColumns}=m.room.modular;
+ const r=modularProps[beam];
+ if(!r||!beamParts||!dividerColumns?.includes(fx))return false;
+ const [n,sx,sy,w,h]=r,rp=page(n);
+ if(!rp?.ready||w>PX||w<1||h<1||sx+w>rp.img.naturalWidth||sy+h>rp.img.naturalHeight)return false;
+ const [rx,ry,rw,rh]=beamParts.shaft,[cx,cy,cw,ch]=beamParts.cap;
+ const first=!isWall(m.tiles[fy-1]?.[fx]),end=!isWall(m.tiles[fy+1]?.[fx]),at=(PX-rw)>>1;
+ if(rw<1||rh<1||rx+rw>w||ry+rh>h||cx+cw>w||cy+ch>h)return false;
+ // Two native pixels of artwork form the continuous shaft; the dark edging
+ // follows the same tile geometry. The cap sprite appears only at the head.
+ box(g,'#554038',x+at-1,y,rw+2,PX);
+ for(let row=0;row<PX;){
+  const amount=Math.min(rh,PX-row);
+  g.drawImage(rp.img,sx+rx,sy+ry,rw,amount,(x+at)*U,(y+row)*U,rw*U,amount*U);
+  row+=amount;
+ }
+ if(first)g.drawImage(rp.img,sx+cx,sy+cy,cw,ch,(x+((PX-cw)>>1))*U,y*U,cw*U,ch*U);
+ if(end){box(g,'#997552',x+at-1,y+PX-2,rw+2,1);box(g,'#554038',x+at-1,y+PX-1,rw+2,1);}
+ return true;
+}
 function partition(g,x,y,fx,fy,m,mat){
+ if(roomBeam(g,x,y,fx,fy,m))return;
  const q=BEAM[mat.trim]??BEAM.oak,p=WALL[mat.wall]??WALL.lime;
  const n=isPartition(m,fx,fy-1)||isWall(m.tiles[fy-1]?.[fx]);
  const s=isPartition(m,fx,fy+1),w=isPartition(m,fx-1,fy),e=isPartition(m,fx+1,fy);
@@ -235,6 +285,11 @@ function edge(g,x,y,m,fx,fy,mat){
  if(isWall(north))box(g,p.shadow,x,y,PX,2);
  if(isWall(west))box(g,p.shadow,x,y,1,PX);
  if(isWall(east))box(g,p.shadow,x+15,y,1,PX);
+ if(m.room.modular.authored&&(fx===m.room.left||fx===m.room.right)&&fy<m.room.front){
+  const u=fx===m.room.left?0:PX-3;
+  box(g,trim.ink,x+u,y,3,PX);
+  box(g,trim.light,x+u+1,y,1,PX);
+ }
  if(isFloor(north)&&modularMaterial(m,fx,fy-1).floor!==mat.floor){
   box(g,trim.ink,x,y,PX,3);box(g,trim.main,x,y+1,PX,1);
  }
@@ -242,7 +297,9 @@ function edge(g,x,y,m,fx,fy,mat){
   box(g,trim.ink,x,y,3,PX);box(g,trim.main,x+1,y,1,PX);
  }
  if(!isFloor(south)&&!isWall(south)){
-  box(g,trim.ink,x,y+15,PX);box(g,trim.main,x,y+14,PX);
+  if(m.room.modular.authored&&fy===m.room.front-1){
+   box(g,trim.ink,x,y+PX-4,PX,4);box(g,trim.light,x,y+PX-4,PX,1);box(g,trim.main,x,y+PX-3,PX,2);
+  }else{box(g,trim.ink,x,y+15,PX);box(g,trim.main,x,y+14,PX);}
  }
  if(fy===m.room.front){
   box(g,trim.ink,x,y+2,PX,12);box(g,trim.main,x+1,y+3,PX-2,10);
@@ -329,7 +386,15 @@ function floorGlow(g,m){
   for(let dy=-1;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
    const k=Math.abs(dx)+Math.abs(dy);
    if(k>3||!isFloor(m.tiles[o.y+dy]?.[o.x+dx]))continue;
-   box(g,['#ffc68032','#ffbb7721','#ffbc7614','#e9a3630b'][k],(o.x+dx)*PX,(o.y+dy)*PX,PX,PX);
+   if(o.opts?.artSprite==='celia-redlamp'){
+    const material=modularMaterial(m,o.x+dx,o.y+dy);
+    if(material.wall!=='celia-wall-dark')continue;
+    const glow=['#f18b6752','#e8786240','#cf624b2d','#b74e3224'],a=(Math.max(0,k-1))*2;
+    box(g,glow[k],(o.x+dx)*PX+a,(o.y+dy)*PX,PX-a,PX);
+   }else{
+    const light=['#ffc68032','#ffbb7721','#ffbc7614','#e9a3630b'];
+    box(g,light[k],(o.x+dx)*PX,(o.y+dy)*PX,PX,PX);
+   }
   }
  }
 }
@@ -342,7 +407,11 @@ export function paintResidentModularGround(g,m){
  box(g,r.modular?.voidColor??'#242336',0,0,w*PX,h*PX);
  for(let y=r.back;y<=r.front;y++)for(let x=Math.max(0,r.left-1);x<=Math.min(w-1,r.right+1);x++){
   const k=m.tiles[y]?.[x],mats=modularMaterial(m,x,y),fx=x*PX,fy=y*PX;
-  if(isFloor(k)){floor(g,fx,fy,x,y,mats,seed);edge(g,fx,fy,m,x,y,mats);}
+  if(isFloor(k)){
+   floor(g,fx,fy,x,y,mats,seed);
+   if(r.modular.authored&&y<r.modular.corridorStart&&mats.wall==='celia-wall-dark')box(g,'#4830341b',fx,fy,PX,PX);
+   edge(g,fx,fy,m,x,y,mats);
+  }
   if(isPartition(m,x,y)&&floorDirections(m,x,y).length>1){
    // Flooring continues under interior dividers, not around an outer wall.
    floor(g,fx,fy,x,y,mats,seed);
@@ -351,7 +420,16 @@ export function paintResidentModularGround(g,m){
  for(let y=r.back;y<=r.front;y++)for(let x=Math.max(0,r.left-1);x<=Math.min(w-1,r.right+1);x++){
   if(!isWall(m.tiles[y]?.[x]))continue;
   const mats=modularMaterial(m,x,y),fx=x*PX,fy=y*PX;
-  if(y<r.back+3)backWall(g,fx,fy,x,y,m,mats,hash(x,y,seed));
+  if(y<r.back+3){
+   backWall(g,fx,fy,x,y,m,mats,hash(x,y,seed));
+   if(r.modular.authored){
+    if(x===r.left||x===r.right){
+     const u=x===r.left?0:PX-3,trim=BEAM[mats.trim]??BEAM.oak;
+     box(g,trim.ink,fx+u,fy,3,PX);box(g,trim.light,fx+u+1,fy,1,PX);
+    }
+    roomBeam(g,fx,fy,x,y,m);
+   }
+  }
   else if(x<r.left||x>r.right)sideWall(g,fx,fy,mats,x<r.left);
   else{
    const dirs=floorDirections(m,x,y);
@@ -360,7 +438,7 @@ export function paintResidentModularGround(g,m){
   }
  }
  floorGlow(g,m);
- finishWalls(g,m,seed);
+ if(!r.modular.authored)finishWalls(g,m,seed);
  for(const o of m.objects??[])if(isModularGroundProp(o))paintResidentModularProp(g,o.kind,o.x*T,o.y*T,o.opts);
  g.imageSmoothingEnabled=sm;return true;
 }

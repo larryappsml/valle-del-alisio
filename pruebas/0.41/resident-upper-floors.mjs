@@ -62,6 +62,11 @@ function landingAfterStair(map,x,y){
 }
 function chooseAscending(map,fromFloor){
  const {left,right,back,front}=map.room,w=right-left+1;
+ const custom=map.residentStairPreference;
+ if(custom&&canWalk(map,custom.x,custom.y)&&!taken(map,custom.x,custom.y)){
+  const landing=landingAfterStair(map,custom.x,custom.y);
+  if(landing)return {...custom,landing};
+ }
  const preferRight=(number(map.residentBase||map.id)+fromFloor)%2===0;
  const columns=preferRight?[right-2,right-3,22,18,left+2]:[left+2,left+3,18,22,right-2];
  const rows=[back+4,back+5,front-3,front-4];

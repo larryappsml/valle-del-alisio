@@ -1,3 +1,5 @@
+import {applyResidentRoomDesign} from './resident-room-designs.mjs';
+
 /** Physical interiors for Valle del Alisio. Plans are playable tile data, never
  * pre-rendered room pictures. Door (20,20) and legacy interaction IDs stay fixed. */
 const aliases={'home-limonero':'lucia','home-alba':'alba','home-loma':'clara','home-mirador':'bruna','home-patio':'dario'};
@@ -184,6 +186,7 @@ function rankCoordinates(mask,zone,anchor,front){
    });
 }
 export function applyResidentModularLayout(m){
+ if(applyResidentRoomDesign(m))return m;
  const who=personOf(m),raw=plans[who];if(!raw)return m;
  const n=hash(who),f=m.residentFloor||1, r=m.room;
  const [material0,wall0,shape0,main,extra,bed]=raw;
