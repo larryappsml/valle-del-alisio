@@ -4,6 +4,7 @@ import {canWalk} from './map.mjs';
 import {TILE_PIXELS as PX} from './pixel-grid.mjs';
 const CELIA=Object.freeze({
  key:'celia', page:2, width:272, height:208,
+ shell:'celia', shellFixtures:['celia-window','celia-redlamp','celia-curtain'],
  floor:'celia-floor', walls:['celia-wall-dark','celia-wall-studio','celia-wall-bed'],
  zoneNames:['Cuarto oscuro','Estudio fotográfico','Dormitorio'],
  beam:'celia-beam',beamParts:{cap:[0,16,8,6],shaft:[3,22,2,10]},
@@ -72,7 +73,7 @@ export function populateResidentRoomDesign(map,p){
  if(npc){npc.x=left+p.resident[0];npc.y=back+p.resident[1];}
  const offsets=[0,...split,w];
  const zones=p.walls.map((wall,i)=>({name:p.zoneNames?.[i],x:left+offsets[i],y:back,w:offsets[i+1]-offsets[i],h:h-1,floor:p.floor,wall}));
- const r={...map.room,modular:{floor:p.floor,wall:p.walls[1],trim:'oak',zones,authored:true,beam:p.beam,beamParts:p.beamParts,corridorStart:back+p.corridor,dividerColumns:p.dividers.map(x=>left+x),assetPages:[p.page]}};
+ const r={...map.room,modular:{floor:p.floor,wall:p.walls[1],trim:'oak',zones,authored:true,beam:p.beam,beamParts:p.beamParts,corridorStart:back+p.corridor,shell:p.shell,shellFixtures:p.shellFixtures,dividerColumns:p.dividers.map(x=>left+x),assetPages:[p.page]}};
  const m={...map,tiles,objects:keep,room:r};
  for(const prop of p.furniture)m.objects.push(staticProp(m,p,prop,notes[prop.note]));
  const stair={x:left+p.stair[0],y:back+p.stair[1]};

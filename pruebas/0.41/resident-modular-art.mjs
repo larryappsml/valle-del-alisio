@@ -1,15 +1,14 @@
 /** Real room tilemaps. All materials and furniture use the same integer native grid. */
 import {ART_UNITS_PER_PIXEL as U, ART_UNITS_PER_TILE as T, TILE_PIXELS as PX} from './pixel-grid.mjs';
-import {modularAtlases,modularTiles,modularProps} from './resident-modular-art-data.mjs';
+import * as artData from './resident-modular-art-data.mjs';
+const {modularAtlases,modularTiles,modularProps,modularShells={},modularRefinedProps={}}=artData;
 
 const pages=new Map();
 let rev=1;
-function page(key){
- const n=String(key);
- if(!Object.hasOwn(modularAtlases,n)||typeof Image==='undefined')return null;
+function imageSource(n,info){
+ if(!info||typeof Image==='undefined')return null;
  if(!pages.has(n)){
-  const info=modularAtlases[n],raw=typeof info==='string'?info:info?.file;
-  const asset=raw?.replace(/^\.\/assets\//,'');
+  const raw=typeof info==='string'?info:info?.file,asset=raw?.replace(/^\.\/assets\//,'');
   if(!asset||!/^[-a-z0-9]+\.png$/.test(asset))return null;
   const img=new Image(),r={img,ready:false};pages.set(n,r);
   img.decoding='async';
@@ -21,10 +20,39 @@ function page(key){
  }
  return pages.get(n);
 }
+const page=key=>imageSource('atlas:'+key,modularAtlases[key]);
+function shellPage(m){
+ const name=m?.room?.modular?.shell;
+ if(!name||!Object.hasOwn(modularShells,name))return null;
+ const info=modularShells[name],args=residentShellDrawArgs(m.room,info);
+ if(!args)return null;
+ const source=imageSource('shell:'+name,info);
+ return source&&{...source,args,info};
+}
 export function residentModularRevision(m){
  if(!m?.room?.modular)return 0;
  for(const n of [0,1,...(m.room.modular.assetPages??[])])page(n);
+ shellPage(m);
  return rev;
+}
+export function residentShellDrawArgs(room,info){
+ if(!room||!info)return null;
+ const {left,right,front,back}=room,{width,height,door}=info;
+ if(![left,right,front,back,width,height].every(Number.isInteger)||
+    width!==(right-left+1)*PX||height!==(front-back+1)*PX||
+    width<PX||height<PX)return null;
+ if(door&&(!Array.isArray(door)||door.length!==4||door[0]!==PX*(20-left)||door[1]!==height-PX||door[2]!==PX||door[3]!==PX))return null;
+ return [left*T,back*T,width*U,height*U];
+}
+function paintIndependentGroundProps(g,m,baked=[]){
+ const shellFixtures=m.room.modular.shellFixtures??[];
+ for(const o of m.objects??[])if(isModularGroundProp(o)){
+  const sprite=o.opts?.artSprite;
+  // Opt out only if an allowed architectural fixture was also painted in
+  // the empty shell. Furniture and gameplay-examinable items are never hidden.
+  if(!o.action&&shellFixtures.includes(sprite)&&baked.includes(sprite))continue;
+  paintResidentModularProp(g,o.kind,o.x*T,o.y*T,o.opts);
+ }
 }
 const isFloor=k=>k==='woodFloor'||k==='mod-floor'||k==='floor'||k==='tileFloor';
 const isWall=k=>k==='wall'||k==='mod-wall'||k==='partition';
@@ -405,6 +433,15 @@ export function paintResidentModularGround(g,m){
  residentModularRevision(m);
  g.imageSmoothingEnabled=false;
  box(g,r.modular?.voidColor??'#242336',0,0,w*PX,h*PX);
+ // An optional one-to-one art plate supplies architecture/lighting only.
+ // It is never the collision map, never stretches, and contains no furniture.
+ const shell=shellPage(m);
+ if(shell?.ready){
+  g.drawImage(shell.img,...shell.args);
+  paintIndependentGroundProps(g,m,shell.info.bakedFixtures??[]);
+  g.imageSmoothingEnabled=sm;return true;
+ }
+
  for(let y=r.back;y<=r.front;y++)for(let x=Math.max(0,r.left-1);x<=Math.min(w-1,r.right+1);x++){
   const k=m.tiles[y]?.[x],mats=modularMaterial(m,x,y),fx=x*PX,fy=y*PX;
   if(isFloor(k)){
@@ -439,7 +476,7 @@ export function paintResidentModularGround(g,m){
  }
  floorGlow(g,m);
  if(!r.modular.authored)finishWalls(g,m,seed);
- for(const o of m.objects??[])if(isModularGroundProp(o))paintResidentModularProp(g,o.kind,o.x*T,o.y*T,o.opts);
+ paintIndependentGroundProps(g,m);
  g.imageSmoothingEnabled=sm;return true;
 }
 const isModular=o=>Boolean(o?.artModular||o?.modular);
@@ -464,11 +501,13 @@ export function residentModularSpriteDrawArgs(rect,x,y,dx=0,dy=0){
 export function paintResidentModularProp(g,k,x,y,o={}){
  if(!k.startsWith('room-')||!isModular(o))return false;
  const id=typeof o.artSprite==='string'?o.artSprite:typeof o.sprite==='string'?o.sprite:k.slice(5);
- const r=lookup(modularProps,[o.theme?`${o.theme}:${id}`:null,id,o.artFallback],o.seed??0);
- const rug=id.startsWith('rug-');
- if(!r)return rug?fallbackRug(g,id,x,y):false;
- const rp=page(r[0]),a=residentModularSpriteDrawArgs(r,x,y,o.artDx??0,o.artDy??0);
- if(!rp?.ready||!a||a[0]<0||a[1]<0||a[0]+a[2]>rp.img.naturalWidth||a[1]+a[3]>rp.img.naturalHeight)return rug?fallbackRug(g,id,x,y):false;
- const sm=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;
- g.drawImage(rp.img,...a);g.imageSmoothingEnabled=sm;return true;
+ const keys=[o.theme?`${o.theme}:${id}`:null,id,o.artFallback],seed=o.seed??0;
+ const alternative=lookup(modularRefinedProps,keys,seed),normal=lookup(modularProps,keys,seed);
+ for(const r of [alternative,normal])if(r){
+  const rp=page(r[0]),a=residentModularSpriteDrawArgs(r,x,y,o.artDx??0,o.artDy??0);
+  if(!rp?.ready||!a||a[0]<0||a[1]<0||a[0]+a[2]>rp.img.naturalWidth||a[1]+a[3]>rp.img.naturalHeight)continue;
+  const sm=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;
+  g.drawImage(rp.img,...a);g.imageSmoothingEnabled=sm;return true;
+ }
+ return id.startsWith('rug-')?fallbackRug(g,id,x,y):false;
 }
