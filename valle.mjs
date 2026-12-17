@@ -5,7 +5,7 @@ import {drawVillaPropArt,SHOPS,HABITATS,THRESHOLDS} from './villa-oficios.mjs';
 import {sierraLandscape,paintSierraMoss,sierraDecorationCandidates} from './sierra-polish.mjs';
 import {farmLandscape,FARM_DECOR,farmDecorCanPlace,farmKeepsLegacyPiece} from './farm-plan.mjs';
 import {paintWaterworks} from './river-waterworks.mjs';
-import {isSierraShelf,makeReliefProfile,paintRelief,paintStair} from './terrazas-relieve.mjs';
+import {treads,isSierraShelf,makeReliefProfile,paintRelief,paintStair} from './terrazas-relieve.mjs';
 import {densitySpots} from './costa-densidad.mjs';
 import {drawProductionPiece} from './produccion-mundo.mjs';
 import {nearBed,courtyard,accents,wildlife} from './primavera.mjs';
@@ -189,6 +189,8 @@ const doors={'room-faro':0,'room-relics':107,'room-nora':117,'home-limonero':268
 const site={cable:117,spa:126,clock:118,gazebo:335,boat:304,lighthouse:0,glass:74,stage:320,fire:144,tower:307,arch:309,horse:81,cow:83,chair:24,swing:61,export:16};
 const special={'ridge:cable':115,'ranch:mill':78,'ranch:barn':79,'farm:barn':75,'port:barn':17,'port:boat':4,'ruins:cave':310,'ranch:press':88,'station:inn':121,'lake:inn':304,'port:inn':13,'port:shopfront':10,'festival:tent':141,'ridge:tent':114,'river:tent':308,'ruins:inn':336};
 const anchors={home:73,mine:108,'city-train':118};
+// Survey exhibits belong beside the cut, never on a tread or a landing.
+const survey={'bermeja-strata':[26,34],'bermeja-survey':[20,35],'ridge-fossil-23-10':[25,29]};
 const points={repair:[105,118],umbriaGate:[241,122],umbriaShrine:[261,115],umbriaCache:[277,135],'farm-cave-door':[252,17],shipping:[233,25],mill:[258,35],'farm-terrace':[225,24]};
 const active={bridge:true,umbriaOpen:true};
 // These are new local shopfronts. Existing people, quests and doors retain their positions.
@@ -251,7 +253,7 @@ export function populate(maps,nature){
    if(map==='town'&&o.action==='city-train'||o.action==='repair'&&o.x!==19)continue;
    const id=o.kind==='fountain'?58:doors[o.to]??anchors[o.action]??special[map+':'+o.type]??site[o.type];
    const p=placed.get(id),fallback=toWorld(map,o.x,o.y);
-   const [x,y]=p?[p.x,p.y+(p.type==='house'||id===58?1:0)]:points[o.action]??(o.type==='forestGate'?[243,156]:o.type==='treasure'?[108,178]:[fallback.x,fallback.y]);
+   const [x,y]=p?[p.x,p.y+(p.type==='house'||id===58?1:0)]:survey[o.id]??points[o.action]??(o.type==='forestGate'?[243,156]:o.type==='treasure'?[108,178]:[fallback.x,fallback.y]);
    const c=free(x,y,p||points[o.action]?null:map);
    const v=register(o,c,p?null:o.kind==='valley-site'&&o.hitbox?'sign':o.kind);
    if(o.to)byDoor[o.to]=v;
@@ -260,7 +262,9 @@ export function populate(maps,nature){
   }
  }
  for(const o of nature){
-  const t=toWorld(o.map,o.x,o.y);register(o,free(t.x,t.y,o.map),o.kind);
+  const t=toWorld(o.map,o.x,o.y);
+  const c=treads(get(t.x,t.y))?nearest(t.x,t.y,active,v=>v.map===o.map&&connected.has(index(v.wx,v.wy))&&!busy.has(index(v.wx,v.wy))&&!v.apron&&!treads(v)):free(t.x,t.y,o.map);
+  register(o,c,o.kind);
  }
  for(const shop of newVillaDoors){
   const c=get(shop.x,shop.y+1),k=c&&index(c.wx,c.wy);
@@ -329,6 +333,11 @@ function ground(x,y){
   return landscaped(x,y,terrainAt(x,y),c);
  }
  if(c.paint==='bridge')return terrainAt(x,y);
+ if(c.paint==='stair'&&!treads(c)){
+  const under=terrainAt(x,y);
+  if(under.k!=='rock'&&under.k!=='water')return under;
+  return {k:x<110&&y>55&&y<140?'pave':'path',d:1};
+ }
  const k=c.paint==='stair'?(x<111&&y<53||x>=193&&y>=109?'path':'pave'):c.paint;
  return {k,d:1};
 }
@@ -378,6 +387,8 @@ function chunk(cx,cy,season){
   const edge=(dx,dy)=>get(c.wx+dx,c.wy+dy)?.ground!==c.ground;
   const stone=c.ground==='stair';
   if(!stone){
+   // The south bridge ends at the eastern pier. The rest is an approach on land.
+   if(c.wy>=151&&c.wy<=152&&c.wx>=143)continue;
    const X=u*16,Y=v*16;
    const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(X+x,Y+y,w,h)};
    const horizontal=c.wx>110||c.wy===150||c.wy===151||c.wy===149&&c.wx>=59;
@@ -408,6 +419,30 @@ function chunk(cx,cy,season){
 }
 const img=typeof Image==='undefined'?null:new Image();
 if(img)img.src='./assets/piezas.png';
+// Native ground pass before the depth sort. The feet of NPCs never get tinted.
+const feetWidth=new Map([[0,37],[16,57],[73,69],[74,47],[78,40],[108,39],[335,32],
+ [55,24],[56,24],[57,24],[58,30],[59,6],[64,20],[66,8],[69,22],[96,15],
+ [244,6],[254,22],[309,55],[316,19],[318,5],[230,24],[248,13]]);
+export function contacts(g,stack,rain=false){
+ g.save();g.scale(2,2);
+ for(const o of stack){
+  if(o.kind!=='piece'||!atlas[o.id]||o.type==='tree'&&o.id!==147)continue;
+  const a=atlas[o.id],wide=o.type==='house';
+  const w=feetWidth.get(o.id)??(wide?Math.floor(a.w*.39):0);
+  if(!w)continue;
+  const x=o.x*16+8,y=o.y*16+15,r=wide?5:w>12?3:2;
+  for(let j=-r;j<=r;j++){
+   const k=Math.round(w*(1-(j*j)/(r*r)*(wide?.12:.42)));
+   g.fillStyle=rain?'#30213520':'#30213535';
+   g.fillRect(x-k+Math.floor(r*1.35),y+j+2,k*2+2,1);
+   if(j>-2&&j<2){
+    g.fillStyle=j===1?'#39233842':'#281b3180';
+    g.fillRect(x-k,y+j,k*2,1);
+   }
+  }
+ }
+ g.restore();
+}
 export function piece(g,o,time,hero={}){
  if(o.type==='recorrido-decor'){drawRecorridoPiece(g,o);return;}
  if(o.type==='villa-detail'){drawVillaPropArt(g,o.key,o.x,o.y,o.dx,o.dy);return;}
@@ -416,20 +451,13 @@ export function piece(g,o,time,hero={}){
  const x=o.x*16+8-a.a[0],y=o.y*16+15-a.a[1]+(o.type==='wave'?[0,1,2,1][f%4]:0);
  g.save();g.scale(2,2);
  if((o.type==='tree'||o.type==='house')&&hero.x*16+8>=x&&hero.x*16+8<x+a.w&&hero.y<o.y&&hero.y*16+12>=y)g.globalAlpha=.5;
- if(o.type==='tree'||o.type==='house'){
-  g.fillStyle='#28183045';
-  const w=o.type==='tree'?15:Math.floor(a.w/2)-3;
-  for(let i=-4;i<=4;i++){
-   const r=w-Math.floor(w*i*i/32);
-   g.fillRect(o.x*16+11-r,o.y*16+14+i,r*2,1);
-  }
- }
  const variant=(o.x*7+o.y*19)%9;
  const townCherry=o.id===146&&o.x>=7&&o.x<=111&&o.y>=49&&o.y<=118&&(o.x+2*o.y)%5<2;
- const packed=drawProductionPiece(g,townCherry?'encina':a.id,o,time,hero);
+ const packed=o.type!=='tree'&&o.id!==151&&drawProductionPiece(g,a.id,o,time,hero);
  if(packed){}else if(o.id===151||o.type==='tree'&&o.id!==147){
   const kind=o.id===151?'cypress':o.id===148?'pine':o.id===146&&!townCherry?'cherry':'leafy';
-  const tree=arbolPixel(kind,1.65+variant*.08,variant,hero.season);
+  const confined=get(o.x,o.y)?.paint==='rock'||o.x>164&&o.x<195&&Math.abs(o.y-83)<5;
+  const tree=arbolPixel(kind,(confined?1.12:1.55)+variant*.075,variant,hero.season);
   g.drawImage(tree.img,o.x*16+8-tree.ox,o.y*16+14-tree.oy);
  }else{
   const bob=o.id>=1&&o.id<=7?[0,1,1,0,-1,-1][(f+o.id)%6]:0;
@@ -456,6 +484,23 @@ export function piece(g,o,time,hero={}){
   }
  }
  accents(g,o,a,time,hero);
+ if(o.id===108){
+  const u=o.x*16+8,v=o.y*16+15;
+  for(const side of [-1,1]){
+   const anchor=u+side*24;
+   for(let j=0;j<3;j++){
+    const dx=anchor+side*j*7,dy=v-3-j%2;
+    g.fillStyle='#463638';g.fillRect(dx-4,dy,9,4);
+    g.fillStyle='#947e68';g.fillRect(dx-3,dy-1,7,3);
+    g.fillStyle='#d3b88a';g.fillRect(dx-3,dy-1,5,1);
+   }
+   for(let i=0;i<5;i++){
+    const dx=anchor+side*(4+i*4),dy=v+2+(seed(i,o.x)%5);
+    g.fillStyle='#947247';g.fillRect(dx,dy,3,2);
+    g.fillStyle='#f0ce84';g.fillRect(dx,dy,2,1);
+   }
+  }
+ }
  if(o.id===309){
    for(let j=0;j<20;j++){
     const dx=x+12+(j*43)%116,dy=y+83+Math.round(Math.sin(j*2.7)*7);

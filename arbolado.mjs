@@ -26,7 +26,7 @@ export class Buf{
 
 // ——— Follaje ———
 const LEAF={
- leafy:ramp(['#1d3b26','#2c5a2a','#3f7a2c','#5c9b31','#86bd3c','#b5dc5a']),
+ leafy:ramp(['#253f31','#305433','#437739','#679541','#91b94b','#c4d96a']),
  cherry:ramp(['#6a2a4a','#a2416e','#d0699a','#ec95bd','#f8bfd7','#fff0f6']),
  pine:ramp(['#10282a','#17403a','#1f5a46','#2c7550','#46925c','#78b86c']),
  bush:ramp(['#1d3b26','#2f5f2a','#457f2e','#62a033','#8cc443','#bde364']),
@@ -99,13 +99,13 @@ function trunk(B,R,cx,top,bot,w){
  for(let x=cx-Math.round(w/2)-3;x<=cx+Math.round(w/2)+3;x++)B.set(x,bot+1,BARK[0]);
 }
 function groundShadow(B,cx,cy,rx,ry){
- for(let y=-ry;y<=ry;y++)for(let x=-rx;x<=rx;x++){const q=(x/rx)**2+(y/ry)**2;if(q<=1&&!B.alpha(cx+x,cy+y))B.set(cx+x,cy+y,[20,40,20],q>.7?50:80);}
+ for(let y=-ry;y<=ry;y++)for(let x=-rx;x<=rx;x++){const q=(x/rx)**2+(y/ry)**2;if(q<=1&&!B.alpha(cx+x,cy+y))B.set(cx+x,cy+y,[20,40,20],q>.78?36:q>.25?64:106);}
 }
 
 /** Árbol frondoso o cerezo. rad en casillas (radio de copa). */
 function arbolFrondoso(kind,rad,seed,season){
- const R=rng(seed*7919+17),rx=Math.round(rad*16),ry=Math.round(rx*.86),W=rx*2+8,Ht=Math.round(ry*2+rx*.45+8);
- const B=new Buf(W,Ht),cx=W>>1,cy=ry+3,base=Ht-4;
+ const R=rng(seed*7919+17),rx=Math.round(rad*16),ry=Math.round(rx*.86),W=rx*2+8,Ht=Math.round(ry*2+rx*.45+12);
+ const B=new Buf(W,Ht),cx=W>>1,cy=ry+3,base=Ht-8;
  groundShadow(B,cx+2,base,Math.round(rx*.8),Math.max(3,Math.round(rx*.22)));
  trunk(B,R,cx,cy,base,Math.max(4,Math.round(rx/5)));
  let pal=LEAF[kind]||LEAF.leafy;if(season==='autumn'&&kind!=='pine')pal=LEAF.autumn;if(season==='winter')pal=LEAF.winter;

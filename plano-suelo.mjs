@@ -148,7 +148,12 @@ function waterPx(x,y,d){
   // Shallow water shares the same world contour as the mud and pebbles.
   const h=d*16,sediment=vnoise(x,y,12,41),shallow=Math.max(0,1-h/(13+sediment*15));
   const mud=mix([128,133,93],[109,158,132],Math.min(1,h/10));
-  if(h<1.6&&band>.50)return mix(mud,p[4],.34);
+  // Eroded bank, submerged pebbles and a broken reflection on the same contour.
+    const rib=hash(x>>2,y>>2,121),line=1+Math.floor(3*sediment);
+    if(h<line)return rib>.72?[137,110,73]:[104,87,56];
+    if(h<line+2)return rib>.64?[162,144,106]:[65,80,68];
+    if(h<line+4)return rib>.67?[87,112,101]:[56,109,107];
+    if(h<line+5&&wave>.52)return [150,203,177];
   const clear=mix(p[k],mud,shallow*.74);
   if(wave>.97&&x%8<4&&h>5)return mix(clear,p[6],.33);
   return clear;
@@ -222,7 +227,12 @@ export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=n
     c=mix(c,damp,Math.min(.92,Math.max(0,1-e/margin)*1.44));
    }
   }else if(k==='grass'&&d<.18)c=mix(c,PAL[season]?.grass[1]||c,Math.max(0,1-d/.18)*.62);
-  c=paintProduction(k,wx,wy,season,d,c);
+  if(k!=='water'||d>.65)c=paintProduction(k,wx,wy,season,d,c);
+  if(k==='path'&&d<.27){
+   const edge=d*16,chip=hash(wx>>1,wy>>1,53);
+   if(edge<.9+chip)c=mix(c,[116,91,53],.55);
+   else if(edge<2.8&&chip>.78)c=[232,199,139];
+  }
   if(relief)c=reliefGround(k,wx,wy,season,d,c,relief(i,j),k==='rock'&&wx<1776&&wy<848?grassPx(wx,wy,season,1):null);
   const o=(j*W+i)*4;px[o]=c[0];px[o+1]=c[1];px[o+2]=c[2];px[o+3]=255;
  }

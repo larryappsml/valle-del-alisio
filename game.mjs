@@ -1,6 +1,6 @@
 import {album,tiles as ceramics,ceramic} from './azulejos.mjs';
 import {drawProductionFurrow,drawProductionOrchard,drawProductionOre,drawProductionCoop,drawProductionPort} from './produccion-mundo.mjs';
-import {ORIGINS,WORLD_BOUNDS,toWorld,worldCell,scene,piece,populate,services,refreshPeople,arrive,entryAt,pins,nearest} from './valle.mjs';
+import {ORIGINS,WORLD_BOUNDS,toWorld,worldCell,scene,contacts,piece,populate,services,refreshPeople,arrive,entryAt,pins,nearest} from './valle.mjs';
 import {guide} from './atlas-guide.mjs';
 import {setShifts,installSites,secondShift} from './valley-residents.mjs';
 import {profiles,residents,lineFor,migrateCast} from './valley-life.mjs';
@@ -1519,6 +1519,7 @@ function render(now,dt,figure=null){
   }
  }
  if(nextAction&&route.length){const p=worldPos(nextAction.map||state.location,nextAction.x,nextAction.y);outline(p.x,p.y,'#ffe690');}
+ if(isOutside)contacts(ctx,stack,state.rain);
  if(!mine())for(const o of stack)if(o.kind!=='piece')castPixelShadow(ctx,o.kind,o.x*T,o.y*T,state.season,state.rain?.5:1);
  const figurePos=figure?worldPos(state.location,figure[0],figure[1]):{x:vX,y:vY};
  stack.push({...figurePos,kind:'player'});

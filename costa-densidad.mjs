@@ -7,7 +7,7 @@ const A=[
  [168,92,181,'water'],[236,93,185,'water'],[168,106,184,'water'],[236,109,187,'water'],[533,104,181,'water'],
  // Cala: sombrillas con toalla, restos de marea y bancos de acceso.
  [21,85,157,'sand'],[22,92,162,'sand'],[239,89,174,'sand'],[21,97,177,'sand'],[22,108,178,'sand'],[33,91,170,'sand'],
- [247,95,155,'land'],[551,99,164,'land'],[244,74,148,'land'],[155,105,173,'land'],
+ [551,99,164,'land'],[244,74,148,'land'],[155,105,173,'land'],
  // Peñón y vado inferior: caliza y matas costeras que acompañan el sendero al faro.
  [168,10,165,'rock'],[236,12,174,'rock'],[168,33,173,'land'],[155,26,166,'land'],[244,17,163,'land'],[64,34,171,'land'],
  // Juncos en la desembocadura baja del lago, con claros laterales para leer el canal.

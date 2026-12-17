@@ -13,9 +13,12 @@ if(sprite)sprite.src='./assets/river-waterworks.png';
 export function paintWaterworks(g,box){
  if(!sprite?.complete||!sprite.naturalWidth)return 0;
  let count=0;
- for(const [,x,y,w,h,u,v] of WATERWORKS){
+ for(const [id,x,y,w,h,u,v] of WATERWORKS){
   if(x>box.right+1||y>box.bottom+1||x+w<box.left||y+h<box.top)continue;
-  g.drawImage(sprite,u,v,w*16,h*16,x*32,y*32,w*32,h*32);count++;
+  // The last 16 columns of the original southern panel contain a flat
+  // gravel strip. Stop on the stone abutment; the engine draws the approach.
+  const width=id==='ribera-sur'?16:w;
+  g.drawImage(sprite,u,v,width*16,h*16,x*32,y*32,width*32,h*32);count++;
  }
  return count;
 }

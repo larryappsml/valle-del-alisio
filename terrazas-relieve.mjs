@@ -16,7 +16,7 @@ const mod=(n,d)=>((n%d)+d)%d;
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const unit=(t)=>Math.max(0,Math.min(1,t));
 function fill(g,k,x,y,w,h){g.fillStyle=k;g.fillRect(x,y,w,h)}
-const setting=(x,y)=>x<111&&y<53?'sierra':x<119&&y>=119?'coast':null;
+const setting=(x,y)=>x<111&&y<53||x>=240&&y>=110?'sierra':x<119&&y>=119?'coast':null;
 const pick=(x,y,row)=>hash(x,y,row)%31;
 function ledgeKind(x,y,c){
  return c?.paint==='rock'&&walls.some(([a,j,w])=>j===y&&x>=a&&x<a+w)?'masonry':null;
@@ -24,8 +24,8 @@ function ledgeKind(x,y,c){
 // Sampling columns with a halo rather than drawing a wall per rock cell.
 // The next non-rock coordinate defines the toe; deepest rock uses a quiet slope.
 export function makeReliefProfile(cx,cy,sample){
- const S=2,W=128,H=128,pad=16,span=27,w=W+pad*2,h=H+span*2;
- if(!setting(cx,cy)&&!(cx<119&&cy+16>119))return null;
+ const S=1,W=256,H=256,pad=18,span=48,w=W+pad*2,h=H+span*2;
+ if(!setting(cx,cy)&&!(cx<119&&cy+16>119)&&!(cx>=240&&cy+16>110))return null;
  const run=new Uint16Array(w*h),up=new Uint16Array(w*h),side=new Uint8Array(w*h),rock=new Uint8Array(w*h);
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   const x=cx+(i-pad+.5)*S/16,y=cy+(j-span+.5)*S/16;
@@ -40,9 +40,11 @@ export function makeReliefProfile(cx,cy,sample){
   n=0;for(let i=w-1;i>=0;i--){const o=j*w+i;n=rock[o]?n+1:0;side[o]=Math.min(side[o],n);}
  }
  return (i,j)=>{
-  const o=(span+(j>>1))*w+(i>>1)+pad;
-  if(rock[o])return {toe:Math.min(64,(run[o]-1)*S+1-(j&1)),back:Math.min(64,(up[o]-1)*S+(j&1)),side:Math.min(32,side[o]*S-1)};
-  return {above:up[o-w]?1:up[o-w*2]?3:up[o-w*3]?5:99};
+  const o=(span+j)*w+i+pad;
+  if(rock[o])return {toe:Math.min(47,run[o]-1),back:Math.min(47,up[o]-1),side:Math.min(17,side[o]),
+   turn:Math.sign(Math.min(47,run[o+1])-Math.min(47,run[o-1]))};
+  for(let n=1;n<=6;n++)if(rock[o-w*n])return {above:n};
+  return {above:99};
  };
 }
 // Offset clusters, with a lit shoulder and a dark fracture below each slab.
@@ -66,7 +68,7 @@ export const sierraHeight=x=>29+Math.round(Math.sin(x*.025)*3+Math.sin(x*.095)*2
 const lipOffset=6;
 // Convert only the tops of broad stone masses. The face remains an obstacle.
 export function isSierraShelf(x,y,sample){
- if(setting(x,y)!=='sierra'||sample(x,y).k!=='rock')return false;
+ if(x>=111||setting(x,y)!=='sierra'||sample(x,y).k!=='rock')return false;
  const limit=(sierraHeight(x*16)+lipOffset+2)/16;
  for(let d=0;d<=limit;d+=.125)if(sample(x,y+d).k!=='rock')return false;
  return sample(x-.43,y).k==='rock'&&sample(x+.43,y).k==='rock'&&sample(x,y-.23).k==='rock';
@@ -80,23 +82,38 @@ export function reliefGround(k,x,y,season,d,old,profile,grass){
   if(f>2&&gravel===0)return mix(old,palette[s][3],.65);
   return mix(old,s==='sierra'?dirt:dark,f===1?.49:f===3?.26:.12);
  }
- if(profile.toe==null)return old; // exact 1 px material boundary beats the 2 px profile
- const {toe,back}=profile,p=palette[s],weather=hash(x>>2,y>>2,41)%23;
- const height=s==='coast'?15+Math.round(Math.sin(x*.063)*2):sierraHeight(x);
- const shoulder=height+lipOffset, edge=profile.side??0;
- const shelf=s==='sierra'&&toe>=shoulder&&edge>7&&back>3;
- if(shelf&&toe>=shoulder+6&&edge>=13&&back>=8&&grass)return grass;
+ // Use this same column for the high shelf, the turning edge and the foot.
+ const {toe,back,side,turn}=profile;
+ if(toe==null)return old;
+ const p=palette[s],sun=hash(x>>2,y>>2,41);
+ const natural=s==='sierra';
+ const recess=Math.max(0,1-Math.abs(x-296)/67)*Math.max(0,1-Math.abs(y-475)/72);
+ const crest=natural?(x>=3840?47:Math.min(47,sierraHeight(x)+lipOffset+Math.round(17*recess))):17;
+ const turf=season==='winter'?[209,224,210]:season==='autumn'?[193,152,65]:[154,181,64];
+ const root=season==='winter'?[95,108,116]:season==='autumn'?[123,82,52]:[85,103,43];
+ const cap=natural?Math.max(0,Math.min(toe-crest,side-4,back-1)):0;
+ if(natural&&toe>crest+5&&grass)return grass;
+ // Thin slivers read as earth cuts, not miniature mountains.
+ const depth=toe+back+1;
+ const top=Math.min(back,crest-toe,side+1);
+ const nick=(hash(x>>2,0,66)%4);
+ if(natural&&top<=2+nick&&toe>2){
+  if(cap>0&&grass)return mix(turf,grass,cap/6);
+  if(top<=0)return mix(turf,grass||turf,.5);
+  if(top===1)return mix(turf,[251,213,122],.38);
+  if(top<=2+nick)return top===2?root:mix(root,p[1],.5);
+ }
  const f=facet(x,y);
- const shade=.78+.22*unit(toe/height);
- let ink=mix(p[0],p[4],shade*(.12+f*.94));
- const green=season==='winter'?[179,191,179]:season==='autumn'?[151,141,82]:[124,145,78];
- const lip=Math.abs(toe-shoulder);
- // Vegetation straddles the crest; no stripe drawn around the whole stone patch.
- if(s==='sierra'&&lip<6&&back>1&&edge>3)ink=mix(ink,green,(1-lip/6)*(.57+.012*weather));
- if(shelf&&grass)ink=mix(ink,grass,Math.min(unit((toe-shoulder+2)/7),unit((edge-4)/8),unit((back-1)/7)));
- if(s==='sierra'&&back<4&&d<.23)ink=mix(ink,green,.24*(4-back)/4);
- if(toe<5||edge<4)ink=mix(ink,dark,.49*unit(Math.max((5-toe)/5,(4-edge)/4)));
- if(weather===0&&hash(x,y,29)%9===0)ink=mix(ink,p[4],.28);
+ const light=f+(turn>0?.09:turn<0?-.08:0);
+ let ink=p[light<.29?0:light<.46?1:light<.58?2:light<.71?3:4];
+ // A continuous fissure at the base, broken shelves of slate and limestone.
+ const fold=mod(x+Math.floor(y/5)+Math.round(2*Math.sin(y*.19)),23);
+ if(fold<2&&top>4&&toe>3&&mod(y+Math.floor(x/23)*11,31)<18)
+  ink=fold===0?p[0]:p[3];
+ if(top<5&&top>2&&natural)ink=mix(ink,dirt,.46);
+ if(toe<2||side===1)return toe===0?dark:p[0];
+ if(toe<5||depth<7)return mix(ink,p[0],.47);
+ if(sun%17===0&&top<9&&natural)return mix(ink,root,.62);
  return ink;
 }
 export function ridgeFaceAt(x,y,read){
@@ -128,7 +145,7 @@ export function paintRelief(g,cx,cy,season,read){
    const wx=x*16+i;
    const nearEdge=Math.min(first?i:16,last?15-i:16);
    const shift=nearEdge<6?Math.floor((6-nearEdge)*.7):0;
-   const roll=Math.round(Math.sin(wx*.064)*1.5);
+   const roll=0;
    const top=Math.max(base-21+roll+shift,above?.ground==='stair'?v*16:-999);
    const foot=base-Math.floor(shift/2);
    if(below&&!below.solid&&!['water','bridge','stair','rock'].includes(below.ground)){
@@ -140,7 +157,16 @@ export function paintRelief(g,cx,cy,season,read){
    for(let j=Math.max(top,0);j<=Math.min(foot,255);j++){
     const a=j-top,b=foot-j,wy=cy*16+j;
     let color=a===0?p[3]:a===1?(season==='winter'?'#e1e4dc':p[5]):a===2?p[4]:b<2?p[0]:p[masonry(wx,wy)];
-    if(nearEdge<3&&a>2)color=p[nearEdge===0?0:2];
+    // Capstones share their joints across tile boundaries. Quoins wrap
+    // around the ends and the stair reveals instead of leaving open seams.
+    const joint=mod(wx,21),buttress=mod(wx+19,137);
+    if(a<5)color=a===0?p[1]:a===1?p[5]:a===4?p[0]:joint===0?p[1]:p[4];
+    if(nearEdge<6||buttress<8){
+     const u=nearEdge<6?nearEdge:buttress;
+     color=a===0||b===0||u===0?p[0]:a===1||u===1?p[5]:a===5||b===3?p[1]:u===5?p[2]:p[3];
+    }else if(a>4&&a<12&&hash(wx>>2,y,30)%37<2&&mod(wx,4)<3){
+     color=a<8?'#455b36':a<10?'#648336':'#87a446';
+    }
     fill(g,color,x0+i,j,1,1);
    }
   }
@@ -148,12 +174,15 @@ export function paintRelief(g,cx,cy,season,read){
 }
 const drop=n=>n>1?1:0;
 const cuts=[
+ [8,9,30,35,32,35],[22,23,30,35,32,35],
  [41,44,13,19,16,19],[45,48,37,42,38,41],[86,89,46,52,47,51],[103,106,39,45,40,44],
- [41,45,106,117,106,110],[75,79,106,116,106,110],[98,102,106,114,106,110],
- [49,54,124,137,126,133],[254,258,123,132,124,128],
+ [254,258,123,132,124,128],
 ];
 export function treads(c){
  if(c?.ground!=='stair')return false;
+ // The actual step between the terraces is at y=105. The long rectangles
+ // below it and the esplanade on the way to Candil are level approaches.
+ if(c.wy>105&&c.wy<118&&c.wx<110||c.wy>=124&&c.wy<=137&&c.wx<110)return false;
  const a=cuts.find(([l,r,t,b])=>c.wx>=l&&c.wx<=r&&c.wy>=t&&c.wy<=b);
  return !a||c.wy>=a[4]&&c.wy<=a[5];
 }
@@ -166,19 +195,49 @@ export function paintStair(g,u,v,c,read){
  const cleft=rural?['#65544b','#8b7560','#a99576','#c0ab8c']:p;
  const step=(i,j,w,h,k)=>fill(g,k,x0+i,y0+j,w,h);
  // Pre-cut opening, milled into the profile, with the existing ground visible on the threshold.
- const low=sideL?4:0,high=sideR?12:16;
+ const low=sideL?6:0,high=sideR?10:16;
+ const stone=rural?['#483c38','#705447','#987453','#be976d','#deb982','#ffe3ae']:p;
+ const short=top&&bottom;
+ // Vertical risers end at a worn threshold, with matching shoulders on both sides.
+ if(top&&rural){
+  for(const left of [true,false]){
+   if(left?!sideL:!sideR)continue;
+   for(let j=0;j<16;j++){
+    const width=Math.min(9,2+(j>>1));
+    step(left?-width:16,j,width,1,stone[j<2?4:j<5?3:2]);
+    step(left?-1:16,j,1,1,stone[0]);
+   }
+  }
+ }
+ // Stone returns rise from the apron on both sides. Fit the top course to
+ // a one-tile city wall and cut back the earth on longer mountain flights.
+ for(const left of [true,false]){
+  if(left?!sideL:!sideR)continue;
+  const i=left?0:10;
+  for(let j=0;j<16;j++){
+   const h=top?Math.max(0,4-Math.floor(j/3)):bottom?Math.max(0,Math.floor((j-4)/3)):0;
+   step(i,j,6,1,stone[0]);
+   if(h)step(left?0:16-h,j,h,1,stone[2]);
+  }
+ }
+
  for(let j=0;j<16;j++){
-  const border=top&&j<3||bottom&&j>12;
-  const wy=y*16+j,s=mod(wy,8),landing=y%4===0&&!top&&!bottom&&j>=5&&j<=12;
-  if(!border){
-   const tread=landing?cleft[2]:s===0?cleft[3]:s<5?cleft[2]:s<7?cleft[1]:cleft[0];
-   step(low,j,high-low,1,tread);
-   if(sideL){step(0,j,4,1,cleft[0]);step(1,j,2,1,s<4?cleft[3]:cleft[1]);}
-   if(sideR){step(12,j,4,1,cleft[0]);step(12,j,2,1,s<4?cleft[2]:cleft[1]);}
-   const h=hash(x,wy,73);
-   if(s===2&&h%3===0)step(Math.max(low,2+h%9),j,2,1,cleft[1]);
-  }else if(j===2||j===13){
-   step(low,j,high-low,1,cleft[2]);
+  const wy=y*16+j,s=mod(wy,short?4:6);
+  const lip=top&&j<2,base=bottom&&j>=14;
+  const tone=base?0:lip?4:s===0?5:s<3?3:s===(short?3:5)?1:2;
+  step(low,j,high-low,1,stone[tone]);
+  if(tone===3){
+   const seam=mod(Math.floor(wy/6)*7+x*3,16);
+   if(seam>=low&&seam<high)step(seam,j,1,1,stone[2]);
+  }
+  for(const left of [true,false]){
+   if(left?!sideL:!sideR)continue;
+   const i=left?1:10,cap=(top&&j<6)||(bottom&&j>=10);
+   step(i,j,5,1,stone[0]);
+   step(i+1,j,3,1,stone[cap?4:s===0?2:3]);
+   step(i+1,j,1,1,stone[5]);
+   if(cap&&(j===0||j===10||j===5||j===15))step(i,j,5,1,stone[j===0||j===10?5:1]);
+   if(!cap&&rural&&hash(x,wy>>2,13)%4===0)step(left?0:14,j,2,1,'#667238');
   }
  }
 }
