@@ -1,4 +1,5 @@
 import {drawResidentInteriorArt,paintResidentInteriorNote,residentInteriorRevision} from './resident-interior-art.mjs';
+import {paintResidentModularProp} from './resident-modular-art.mjs';
 
 /** Talleres y casas de la Villa de la Sal. Pincel nativo de 16 px por casilla. */
 const P={
@@ -412,9 +413,26 @@ function specimen(Q,p,type){
    e(p.stone[0],-2,-14,4,3);e(p.accent[2],-3,-15,2,2);r(p.ink[3],2,-16,5,4);r(p.wood[1],3,-15,3);r('#e6d3ac',-8,-21,4);
  }
 }
+const furnitureFallback=Object.freeze({
+ wardrobe:'cabinet',dresser:'cabinet',bookcase:'archives',sideboard:'cabinet',
+ bench:'chair',armchair:'chair','floor-lamp':'lantern',camera:'exhibit','darkroom-table':'workbench',
+ 'photo-prints':'chart',easel:'drafting',apothecary:'scales',sewing:'workbench',beehive:'hive',
+ minerals:'exhibit',barrel:'cask',saddle:'toolrack','lighthouse-lens':'lantern',
+});
 export function paintDetailedInteriorProp(g,k,x,y,o={}){
  if(!k.startsWith('room-'))return false;
+ if(o.artModular||o.modular){
+  const symbol=String(o.artSprite??o.sprite??k.slice(5));
+  const old=symbol.startsWith('bed-')?'bed':furnitureFallback[symbol]??k.slice(5);
+  const drawn=paintResidentModularProp(g,k,x,y,o)||paintLegacyInteriorProp(g,'room-'+old,x,y,o);
+  if(o.artNote)paintResidentInteriorNote(g,x,y);
+  return drawn||o.artNote===true;
+ }
+ if(o.artModularRoom)return k==='room-exit'||paintLegacyInteriorProp(g,k,x,y,o);
  if(!o.artAnnex&&residentInteriorRevision(o.map))return o.artNote?paintResidentInteriorNote(g,x,y):true;
+ return paintLegacyInteriorProp(g,k,x,y,o);
+}
+function paintLegacyInteriorProp(g,k,x,y,o){
  const p=P[o.variant]||P['home-limonero'],type=k.slice(5);
  const Q=pen(g,Math.round((x+16)/2)*2,Math.round((y+24)/2)*2),{r,e,l,poly}=Q;
  const yes=()=>true;

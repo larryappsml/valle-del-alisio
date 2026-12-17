@@ -3,6 +3,7 @@ import {residentHomeSites,residentHomeById,residentHomeInterior} from './residen
 import {buildResidentInteriors,scheduleResidentHomes,homeTime} from './resident-homes.mjs';
 import {buildResidentUpperFloors,drawResidentFloorObject,residentFloorGuide} from './resident-upper-floors.mjs';
 import {residentInteriorRevision} from './resident-interior-art.mjs';
+import {paintResidentModularGround,residentModularRevision,isModularGroundProp} from './resident-modular-art.mjs';
 import {paintDetailedInterior} from './interiors-detail.mjs';
 import {tallerTree,drawTaller,drawTallerTree} from './taller.mjs';
 import {album,tiles as ceramics,ceramic} from './azulejos.mjs';
@@ -1502,7 +1503,8 @@ function terrainSampler(map){
 }
 
 function groundKey(map){
- return [map,state.season,residentInteriorRevision(map),map==='river'?state.bridge:false,map==='mine'?state.mine.floor:map==='house'?[state.minute>=1130||state.minute<390,state.rain,state.houseAnnex].join('-'):map==='farm'?[Number(featureOpen(state,'terrace')),pavingRevision].join('-'):map===RELIC_HOUSE_ID?relicProgress(state).stage:0].join('/');
+ const modular=residentModularRevision(mapFor(map));
+ return [map,state.season,modular?'m'+modular:residentInteriorRevision(map),map==='river'?state.bridge:false,map==='mine'?state.mine.floor:map==='house'?[state.minute>=1130||state.minute<390,state.rain,state.houseAnnex].join('-'):map==='farm'?[Number(featureOpen(state,'terrace')),pavingRevision].join('-'):map===RELIC_HOUSE_ID?relicProgress(state).stage:0].join('/');
 }
 function outsideInput(map){
  const {x:ox,y:oy}=ORIGINS[map];
@@ -1530,7 +1532,7 @@ function canvasGround(map){
  const g=ground.getContext('2d',{alpha:false});g.scale(1/ART_UNITS_PER_PIXEL,1/ART_UNITS_PER_PIXEL);g.imageSmoothingEnabled=false;
  if(outside){
   const {info,land,raw}=outsideInput(map);drawOutdoorGround(g,info,land,raw);
- }else{
+ }else if(!paintResidentModularGround(g,mapFor(map))){
   const land=(x,y)=>landAt(x,y,map);
   if(!drawCityGround(g,land,map,{season:state.season,rain:state.rain})){
    for(let y=0;y<30;y++)for(let x=0;x<40;x++){
@@ -1634,6 +1636,7 @@ function render(now,dt,figure=null){
      }
      if(!isOutside)for(const o of nature)if(o.map===map&&(!state.foraged[o.id]||state.day-state.foraged[o.id]>=2))push(o);
      if(!isOutside)for(const o of mapFor(map).objects){
+       if(isModularGroundProp(o))continue;
        const motion=trackedNeighbor(o,map)&&neighborMotion.pose(o.npc);
        const x=motion?.x??o.x,y=motion?.y??o.y;
        if(!visibleObject(o,map)||x<left-ox-3||x>right-ox+3||y<top-oy-4||y>bottom-oy+4)continue;
@@ -1702,6 +1705,7 @@ function render(now,dt,figure=null){
  const pull=retrieval?(now-retrieval.start)/470:1
  const retrieving=!reduced&&pull>=0&&pull<1
  let playerKey
+ const artModularRoom=!!mapFor(state.location)?.room?.modular;
  // On the same row the hands and tools must remain visible over signs and trunks.
  stack.sort((a,b)=>a.y-b.y||Number(a.kind==='player')-Number(b.kind==='player')||a.x-b.x);
  for(const o of stack){
@@ -1735,7 +1739,7 @@ function render(now,dt,figure=null){
    else {
      const occludes=['tree','pine','mill','farmhouse','shop','barn'].includes(o.kind)&&Math.abs(vX-o.x)<1.25&&o.y>vY&&o.y-vY<2.8
      if(occludes)ctx.globalAlpha=.48
-     const art={stage:o.kind.startsWith('relic-')?relicStage:undefined,shown:relics,time:reduced?0:now,minute:state.minute,season:state.season,rain:state.rain,fixed:state.mill,seed:(o.sx??o.x)*131+(o.sy??o.y)*37,id:o.id,label:o.label,map:o.map,...o.opts,state,harvested:!!state.foraged[o.id]&&state.day-state.foraged[o.id]<2,fruit:false};
+     const art={artModularRoom,stage:o.kind.startsWith('relic-')?relicStage:undefined,shown:relics,time:reduced?0:now,minute:state.minute,season:state.season,rain:state.rain,fixed:state.mill,seed:(o.sx??o.x)*131+(o.sy??o.y)*37,id:o.id,label:o.label,map:o.map,...o.opts,state,harvested:!!state.foraged[o.id]&&state.day-state.foraged[o.id]<2,fruit:false};
      if(o.kind==='village-lamp'&&Object.hasOwn(state.life.switches,o.id)){
        if(state.life.switches[o.id]&&night>.012)lights.push(localEmission(o.kind,o.x,o.y));
        drawSite(ctx,x,y,{...art,type:'lamp'});continue;

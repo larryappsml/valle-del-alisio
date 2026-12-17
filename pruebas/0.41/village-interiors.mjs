@@ -1,6 +1,6 @@
 /** Interiores de la Villa de la Sal. Las casillas conservan las reglas de map.mjs. */
 import {residentRoomGeometry} from './resident-room-sizes.mjs';
-import {applyResidentInteriorArtLayout} from './resident-interior-art.mjs';
+import {applyResidentModularLayout} from './resident-modular-layout.mjs';
 import {paintDetailedInterior,paintDetailedInteriorProp} from './interiors-detail.mjs';
 import {PLAZA_DOOR} from './villa-plaza.mjs';
 import {ARRABAL_DOORS,ARRABAL_ID} from './arrabal.mjs';
@@ -107,7 +107,7 @@ function make(record){
  for(const [i,p] of [...props,npc].entries())m.objects.push({id:id+'-'+i,opts:{theme,variant:id,seed:i*71},...p});
  const exit={id:id+'-return',x:20,y:20,to:d.map,tx:d.backX,ty:d.backY,label:'Salir a '+(EXIT_NAMES[d.map]||'la calle'),action:'travel'};
  m.objects.push({...exit,kind:'room-exit',opts:{theme,variant:id}});m.exits.push(exit);
- return applyResidentInteriorArtLayout(m);
+ return applyResidentModularLayout(m);
 }
 export const VILLAGE_INTERIORS=Object.freeze(Object.fromEntries(homes.map(o=>[o.id,make(o)])));
 export const isVillageInterior=id=>Object.hasOwn(VILLAGE_INTERIORS,id);

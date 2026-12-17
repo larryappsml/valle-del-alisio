@@ -1,6 +1,6 @@
 /** The homes are real indoor maps, never aliases of shops or quest rooms. */
 import {residents} from './valley-life.mjs';
-import {applyResidentInteriorArtLayout} from './resident-interior-art.mjs';
+import {applyResidentModularLayout} from './resident-modular-layout.mjs';
 import {residentRoomGeometry,residentFurnitureTiles} from './resident-room-sizes.mjs';
 export const LEGACY_HOMES=Object.freeze({
  alba:'home-alba',lucia:'home-limonero',clara:'home-loma',bruna:'home-mirador',dario:'home-patio'
@@ -90,7 +90,7 @@ function make(site,back){
  const backDoor={id:id+'-return',x:20,y:20,to:site.map,tx:back.x,ty:back.y,kind:'room-exit',action:'travel',label:'Salir a la calle',opts};
  const actor={id:id+'-resident',npc:n.id,kind:'npc',x:m%2?21:19,y:Math.max(first+1,15+(m%3===0?1:0)),solid:false,label:n.name,action:'talk',away:true};
  objects.push(actor,backDoor);
- return applyResidentInteriorArtLayout({id,name:'Casa de '+n.name,residentId:n.id,room,house:true,indoors:true,w:40,h:30,tiles,objects,exits:[backDoor],spawn:{x:20,y:19}});
+ return applyResidentModularLayout({id,name:'Casa de '+n.name,residentId:n.id,room,house:true,indoors:true,w:40,h:30,tiles,objects,exits:[backDoor],spawn:{x:20,y:19}});
 }
 export function buildResidentInteriors(sites,toLocal){
  return Object.freeze(Object.fromEntries(sites.filter(site=>people.has(site.id)&&!site.existing&&!LEGACY_HOMES[site.id])

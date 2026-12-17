@@ -1,4 +1,4 @@
-import {applyResidentInteriorArtLayout} from './resident-interior-art.mjs';
+import {applyResidentModularLayout} from './resident-modular-layout.mjs';
 import {canWalk,exitAt} from './map.mjs';
 import {MULTISTORY_RESIDENCES,FLOOR_NOTES} from './resident-floor-counts.mjs';
 import {ART_UNITS_PER_PIXEL as U} from './pixel-grid.mjs';
@@ -30,7 +30,7 @@ function makeUpper(base,floor,total){
  const s=number(id),noteX=s%2===0?left+1:right-1;
  const note={id:id+'-note',kind:'resident-floor-note',action:'interior-note',
    x:noteX,y:front-2,label,text,solid:false,opts:{variant,floor}};
- return applyResidentInteriorArtLayout({id,name:base.name+' · Planta '+floor,house:true,indoors:true,
+ return applyResidentModularLayout({id,name:base.name+' · Planta '+floor,house:true,indoors:true,
    residentBase:base.id,residentFloor:floor,residentLevels:total,room,
    w:base.w,h:base.h,tiles,objects:[note],exits:[],spawn:{x:20,y:19}});
 }
