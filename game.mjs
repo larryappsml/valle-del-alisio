@@ -62,7 +62,7 @@ import {drawVillaPortrait} from './villa-actors.mjs';
 import {voiceMood,spriteMood} from './conversation-art.mjs';
 import {villageVoice} from './village-voices.mjs';
 import {panelEmblems,mapEmblem,itemEmblem} from './ui-icons.mjs';
-import {eveningLight,localEmission,shadeValley} from './local-light.mjs';
+import {atlasLamp,eveningLight,localEmission,shadeValley} from './local-light.mjs';
 import {addStreetLights,drawStreetLamp} from './street-lights.mjs';
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(['world','area','calendar','clock','money','quest-text','energy','energy-text','health','toast','taskline','near-label','journal','map','bag','act','joystick','thumb','hotbar','panel','panel-kicker','panel-title','panel-body','close','splash','start'].map(id=>[id,$(id)]));
@@ -1519,7 +1519,7 @@ function render(now,dt,figure=null){
   }
  }
  if(nextAction&&route.length){const p=worldPos(nextAction.map||state.location,nextAction.x,nextAction.y);outline(p.x,p.y,'#ffe690');}
- if(isOutside)contacts(ctx,stack,state.rain);
+ if(isOutside)contacts(ctx,stack,state.rain,state.minute,night);
  if(!mine())for(const o of stack)if(o.kind!=='piece')castPixelShadow(ctx,o.kind,o.x*T,o.y*T,state.season,state.rain?.5:1);
  const figurePos=figure?worldPos(state.location,figure[0],figure[1]):{x:vX,y:vY};
  stack.push({...figurePos,kind:'player'});
@@ -1534,7 +1534,10 @@ function render(now,dt,figure=null){
    if(o.kind==='azulejo'){
     ctx.save();ctx.scale(2,2);ceramic(ctx,x/2+8,y/2+15,o.i,state.life.flags[o.id],reduced?0:now);ctx.restore();continue;
    }
-   if(o.kind==='piece'){if(night>.012&&state.life.switches[o.key]!==false&&[244,59,125,318].includes(o.id))lights.push({style:'harbor',x:x+16,y:y-64});piece(ctx,o,reduced?0:now,{...figurePos,season:state.season,minute:state.minute,switches:state.life.switches,night:night>.012,crest:o.id===73&&album(state).count===6});continue;}
+   if(o.kind==='piece'){if(night>.012&&state.life.switches[o.key]!==false){
+     const lamp=atlasLamp(o.id,x,y);if(lamp)lights.push(lamp);
+    }
+    piece(ctx,o,reduced?0:now,{...figurePos,season:state.season,minute:state.minute,switches:state.life.switches,night:night>.012,lamplight:night,lights,crest:o.id===73&&album(state).count===6});continue;}
    if(o.kind==='player'){
      if(now<wakeUntil&&!prologue&&!reduced&&state.location==='house'&&!moving){
        drawHeroWake(ctx,x,y,1-(wakeUntil-now)/1050,{dir:'down'});continue;

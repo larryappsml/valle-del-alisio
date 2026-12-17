@@ -1,3 +1,4 @@
+import {drawTide,tideFrame,waterLight} from './oleaje.mjs';
 import {paintRecorrido,drawRecorridoPiece} from './recorrido-decor.mjs';
 import {tiles} from './azulejos.mjs';
 import {villaLandscape,portLandscape,villaDecorationCandidates,protectsVilla} from './villa-plan.mjs';
@@ -342,10 +343,10 @@ function ground(x,y){
  return {k,d:1};
 }
 function remember(key,image){
- if(cache.has(key)){image.close?.();return;}
+ if(cache.has(key)){image.image.close?.();return;}
  if(cache.size>=54){
   const first=cache.keys().next().value;
-  cache.get(first).close?.();cache.delete(first);
+  cache.get(first).image.close?.();cache.delete(first);
  }
  cache.set(key,image);
 }
@@ -370,8 +371,8 @@ function warm(l,t,r,b,season){
 }
 if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
  self.onmessage=e=>{
-  const tile=chunk(...e.data).transferToImageBitmap();
-  cache.clear();self.postMessage(tile,[tile]);
+  const {image,depth}=chunk(...e.data),tile=image.transferToImageBitmap();
+  cache.clear();self.postMessage({image:tile,depth},depth?[tile,depth.buffer]:[tile]);
  };
 }
 function chunk(cx,cy,season){
@@ -379,7 +380,9 @@ function chunk(cx,cy,season){
  if(cache.has(key)){const hit=cache.get(key);cache.delete(key);cache.set(key,hit);return hit;}
  const a=typeof document==='undefined'?new OffscreenCanvas(256,256):document.createElement('canvas');a.width=a.height=256;
  const g=a.getContext('2d'),profile=makeReliefProfile(cx*16,cy*16,ground);
- g.putImageData(paintGround(g.createImageData(256,256),cx*16,cy*16,16,16,season,S,ground,profile),0,0);
+ const mask=new Uint8Array(65536);
+ const base=paintGround(g.createImageData(256,256),cx*16,cy*16,16,16,season,S,ground,profile,mask);
+ g.putImageData(base,0,0);
  courtyard(g,cx,cy,season);
  for(let v=0;v<16;v++)for(let u=0;u<16;u++){
   const c=get(cx*16+u,cy*16+v);
@@ -415,7 +418,16 @@ function chunk(cx,cy,season){
  }
  paintRelief(g,cx*16,cy*16,season,get);
  paintSierraMoss(g,cx*16,cy*16,season,get);
- remember(key,a);return a;
+ // Exclude every pixel covered by masonry, wood, moss or a foreground bank.
+ let depth=null;
+ if(mask.some(Boolean)){
+  const finished=new Uint32Array(g.getImageData(0,0,256,256).data.buffer);
+  const original=new Uint32Array(base.data.buffer);
+  for(let i=0;i<mask.length;i++)if(original[i]!==finished[i])mask[i]=0;
+  depth=mask;
+ }
+ const tile={image:a,depth};
+ remember(key,tile);return tile;
 }
 const img=typeof Image==='undefined'?null:new Image();
 if(img)img.src='./assets/piezas.png';
@@ -423,7 +435,8 @@ if(img)img.src='./assets/piezas.png';
 const feetWidth=new Map([[0,37],[16,57],[73,69],[74,47],[78,40],[108,39],[335,32],
  [55,24],[56,24],[57,24],[58,30],[59,6],[64,20],[66,8],[69,22],[96,15],
  [244,6],[254,22],[309,55],[316,19],[318,5],[230,24],[248,13]]);
-export function contacts(g,stack,rain=false){
+export function contacts(g,stack,rain=false,minute=720,night=0){
+ const cast=Math.max(-1,Math.min(1,(780-minute)/390));
  g.save();g.scale(2,2);
  for(const o of stack){
   if(o.kind!=='piece'||!atlas[o.id]||o.type==='tree'&&o.id!==147)continue;
@@ -433,13 +446,38 @@ export function contacts(g,stack,rain=false){
   const x=o.x*16+8,y=o.y*16+15,r=wide?5:w>12?3:2;
   for(let j=-r;j<=r;j++){
    const k=Math.round(w*(1-(j*j)/(r*r)*(wide?.12:.42)));
-   g.fillStyle=rain?'#30213520':'#30213535';
-   g.fillRect(x-k+Math.floor(r*1.35),y+j+2,k*2+2,1);
+   g.fillStyle=rain||night>.5?'#30213520':'#30213535';
+   g.fillRect(x-k+Math.round(r*(.55+cast*1.6)*(1-night)),y+j+2,k*2+2,1);
    if(j>-2&&j<2){
     g.fillStyle=j===1?'#39233842':'#281b3180';
     g.fillRect(x-k,y+j,k*2,1);
    }
   }
+ }
+ g.restore();
+}
+// Native glass panes [left, right, top, width, height]. Preserve mullions and shutters.
+const glazing={
+ 36:[[19,23,37,3,7]],37:[[22,26,36,3,8],[50,54,59,3,8]],
+ 38:[[22,27,35,4,9],[38,43,35,4,9]],39:[[33,38,35,4,8]],
+ 40:[[22,27,35,4,7],[55,60,35,4,7],[73,78,35,4,7]],
+ 43:[[16,20,38,3,7]],45:[[45,49,43,3,9]],46:[[47,52,38,4,10]],
+ 49:[[17,21,35,3,9],[48,52,35,3,9]],50:[[40,44,39,3,9],[24,28,64,3,9]],
+ 73:[[72,80,52,6,8],[72,80,62,6,6],[44,52,94,4,8],[110,116,90,4,6]],
+ 229:[[44,49,46,4,6],[65,70,46,4,6]]
+};
+function lightWindows(g,o,x,y,hero){
+ if(!hero.lamplight||!glazing[o.id])return;
+ const fade=Math.min(1,Math.max(0,(1350+(o.x*17)%90-hero.minute)/24));
+ if(!fade)return;
+ g.save();g.globalAlpha*=fade*hero.lamplight;
+ for(const [l,r,t,w,h] of glazing[o.id]){
+  for(const u of [l,r]){
+   g.fillStyle='#ffae52';g.fillRect(x+u,y+t,w,h);
+   g.fillStyle='#ffdf86';g.fillRect(x+u,y+t+1,w-1,h-2);
+   g.fillStyle='#fff4bc';g.fillRect(x+u,y+t+1,1,2);
+  }
+  hero.lights.push({style:'window',x:2*x+l+r+w,y:2*(y+t)+h,power:fade});
  }
  g.restore();
 }
@@ -483,6 +521,7 @@ export function piece(g,o,time,hero={}){
    }
   }
  }
+ if(!packed&&o.type==='house')lightWindows(g,o,x,y,hero);
  accents(g,o,a,time,hero);
  if(o.id===108){
   const u=o.x*16+8,v=o.y*16+15;
@@ -516,7 +555,8 @@ export function piece(g,o,time,hero={}){
 }
 export function scene(g,s,box,time,stack,visible,gone){
  const {left:l,right:r,top:t,bottom:b}=box;
- for(let y=t>>4;y<=b>>4;y++)for(let x=l>>4;x<=r>>4;x++)g.drawImage(chunk(x,y,s.season),x*512,y*512,512,512);
+ const light=waterLight(s),frame=tideFrame(time);
+ for(let y=t>>4;y<=b>>4;y++)for(let x=l>>4;x<=r>>4;x++)drawTide(g,chunk(x,y,s.season),x,y,frame,light,s.rain);
  warm(l,t,r,b,s.season);
  wildlife(g,box,time,get);
  paintLagoLandscape(g,s,box,time,stack,get,(x,y)=>spots.has(index(x,y))||rows[y]?.some(p=>p.x===x&&p.type!=='wave'));

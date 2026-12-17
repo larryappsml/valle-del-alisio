@@ -161,7 +161,7 @@ function waterPx(x,y,d){
  return p[k];
 }
 /** Pinta el suelo de una zona de casillas en un ImageData (16 px por casilla). */
-export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=null,relief=null){
+export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=null,relief=null,waterMask=null){
  const px=img.data,W=tw*PX;
  for(let j=0;j<th*PX;j++)for(let i=0;i<W;i++){
   const wx=tx0*PX+i,wy=ty0*PX+j,u=(wx+.5)/PX,v=(wy+.5)/PX,{k,d,depth,bank}=override?.(u,v)??material(u/scale,v/scale);
@@ -172,7 +172,9 @@ export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=n
     c=j===0||j===6||col===0?ROCK[0]:j<3?ROCK[1]:j===5||j===12?PAVE[4]:j<6?ROCK[2]:PAVE[2];
     break;
    }
-   case 'water':c=waterPx(wx,wy,d);break;
+   case 'water':
+    if(waterMask)waterMask[j*W+i]=1+Math.min(254,Math.max(0,Math.floor(d*16)));
+    c=waterPx(wx,wy,d);break;
    case 'path':c=pathPx(wx,wy,d);break;
    case 'pave':c=pavePx(wx,wy,d);break;
    case 'marsh':{
