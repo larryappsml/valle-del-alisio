@@ -1,0 +1,26 @@
+#game[data-prologue] .hud,#game[data-prologue] .deck,#game[data-prologue] .taskline,#game[data-prologue] .toast{visibility:hidden}
+#arrival{position:fixed;inset:auto 0 0;max-width:none;max-height:none;width:100%;margin:0;padding:0 0 calc(env(safe-area-inset-bottom) + clamp(11px,5vh,58px));overflow:visible;border:0;background:none;color:#483723;box-shadow:none;border-radius:0}
+#arrival::backdrop{background:linear-gradient(180deg,#223d4e50 0%,transparent 35%,transparent 46%,#24382d84 100%)}
+.arrival-card{width:min(625px,calc(100% - 24px));margin-left:clamp(12px,8vw,130px);background:#fff0c9;border:4px solid #815b42;box-shadow:0 0 0 2px #332e2b,0 5px #503c32,inset 0 0 0 2px #edcf87,0 16px 38px #1f2c3670;padding:clamp(12px,2.1vw,26px);border-radius:8px;position:relative}
+.arrival-tag{display:flex;justify-content:space-between;align-items:center;color:#684826;font-size:12px;font-weight:900;letter-spacing:.13em;padding-bottom:7px;border-bottom:2px solid #c5a36d;}
+#arrival-steps{font-family:monospace;font-size:16px;color:#40715b;letter-spacing:.22em;white-space:nowrap}
+.arrival-story{display:flex;gap:14px;align-items:center;}
+.arrival-story h2{color:#315b50;font:800 clamp(25px,3.8vw,45px)/1.02 Georgia,serif;margin:12px 0 8px;letter-spacing:-.04em}
+#arrival-line{font-size:clamp(14px,1.3vw,16px);font-weight:620;line-height:1.55;max-width:49ch;margin:0 0 13px;text-wrap:pretty;}
+#arrival-portrait{image-rendering:pixelated;width:72px;height:96px;flex:none;background:#d7e2bb;border:2px solid #987245;box-shadow:inset 0 0 0 2px #f4e3a8;border-radius:5px}
+.arrival-actions,.arrival-actions>div{display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap}
+#arrival-next{padding:9px 16px;background:#416f53;border:2px solid #2e5441;color:#fff4ce;box-shadow:0 2px #28493a;border-radius:5px;min-height:40px}
+.arrival-quiet{background:none;color:#544029;border:0;box-shadow:none;font-size:12px;min-height:38px;text-decoration:underline;text-underline-offset:3px}
+.welcome .arrival-quiet{display:block;margin:7px auto 0;color:#4d3c2a}
+#arrival :focus-visible,.welcome :focus-visible{outline:2px solid #2d6047;outline-offset:3px}
+.machine-status{padding:7px 10px;background:#e1ead1;border:1px solid #aeb687;border-radius:5px;font-weight:750}
+.landmark-file{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.landmark-file p{margin:0;padding:5px;border-bottom:1px solid #d5bc8a}
+@media(max-width:700px){.arrival-card{margin-inline:auto}.arrival-story{gap:9px}#arrival-portrait{width:53px;height:71px}.arrival-quiet{font-size:11px}}
+
+@media(max-width:700px){
+ #game[data-prologue] .hud,#game[data-prologue] .deck,#game[data-prologue] .taskline{display:none}
+ #arrival[open]{inset:0 auto auto 0;width:100dvw;height:100dvh;display:grid;align-items:end;padding:8px 12px max(16px,env(safe-area-inset-bottom));overflow:hidden}
+ .arrival-card{width:100%;margin:0;max-height:calc(100dvh - 26px);overflow-y:auto;}
+}
+@media(max-width:400px){.arrival-actions{gap:4px}.arrival-actions>div{gap:3px}#arrival-next{padding-inline:11px}}

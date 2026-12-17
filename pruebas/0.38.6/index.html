@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="alisio-version" content="0.38.6-prueba-pages"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Valle del Alisio · Prueba 0.38.6</title><meta name="description" content="Tu propia finca en un valle mediterráneo. Cultiva, pesca, explora una mina y devuelve la vida al pueblo.">
+<meta name="theme-color" content="#263a34"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.png"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./ui-pixel.css?v=21"><link rel="stylesheet" href="./arrival.css?v=21"><link rel="stylesheet" href="./village-ui.css?v=21"><link rel="stylesheet" href="./inventory.css?v=21"><link rel="stylesheet" href="./homestead-ui.css?v=21"><link rel="stylesheet" href="./nightfall.css?v=21"><link rel="stylesheet" href="./hud-art.css?v=23"><link rel="stylesheet" href="./hud-pixel.css?v=23"><link rel="stylesheet" href="./menu-pixel.css?v=23"><link rel="stylesheet" href="./dialogue-pixel.css?v=25"><link rel="stylesheet" href="./progression-ui.css?v=26"></head>
+<body><main id="game">
+<canvas id="world" tabindex="-1" aria-label="Mundo del Valle del Alisio en pixel art"></canvas>
+<header class="hud">
+ <div class="brand"><div class="crest" aria-hidden="true">❦</div><div><div class="eyebrow">VALLE DEL ALISIO</div><h1 id="area">Finca del Alisio</h1></div></div>
+ <div class="top-actions"><button id="journal" title="Abrir el cuaderno">Cuaderno</button><button id="map" title="Abrir el mapa">Mapa</button></div>
+ <div class="stats"><span id="calendar">Primavera · Día 1</span><span id="clock">06:00</span><span id="money">180 soles</span></div>
+ <div id="quest-note" class="quest-note"><b>PRIMER ENCARGO</b><span id="quest-text">Siembra tus primeras semillas.</span></div>
+</header>
+<div id="toast" class="toast" hidden role="status"></div>
+<div class="taskline" id="taskline"><span id="near-icon" aria-hidden="true" hidden></span><span id="near-label">Explora la finca</span></div>
+<div class="deck">
+ <div class="meters"><div class="meter" aria-label="Energía"><span id="energy" class="energy"></span></div><b id="energy-text">100 de energía</b><b id="health" hidden></b></div>
+ <div id="hotbar" class="hotbar" aria-label="Cinturón de acceso rápido"></div>
+ <div class="controls"><div id="joystick" class="joystick" role="group" aria-label="Mando para mover al personaje"><i id="thumb"></i></div><div class="key-tip">WASD · Mover<br>E · Usar · Q · Inventario</div><div class="right-controls"><button id="bag" title="Abrir el inventario">Inventario</button><button id="act" class="act">Usar</button></div></div>
+</div>
+<dialog id="panel" aria-labelledby="panel-title"><header><div class="panel-heading"><span id="panel-crest" aria-hidden="true"></span><div><p class="eyebrow" id="panel-kicker">CUADERNO DEL VALLE</p><h2 id="panel-title"></h2></div></div><button id="close" aria-label="Cerrar">×</button></header><div id="panel-body"></div></dialog>
+<section id="conversation" class="conversation" hidden aria-labelledby="voice-name" aria-describedby="voice-text">
+ <div class="voice-frame"><canvas id="voice-face" width="64" height="64" aria-hidden="true"></canvas></div>
+ <div class="voice-copy">
+  <header><span id="voice-name"></span><span id="voice-role"></span></header>
+  <p id="voice-text" aria-live="polite"></p>
+  <div id="voice-actions" class="voice-actions"></div>
+ </div>
+ <button type="button" id="voice-close" aria-label="Terminar conversación" title="Terminar conversación"><svg viewBox="0 0 12 8" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="#1d3632" d="M6 1h2v1h1v1h1v1h1v2h-1v1H8v1H6V6H1V4h5z"/><path fill="#fff0ce" d="M6 0h2v1h1v1h1v1h1v2h-1v1H8v1H6V5H1V3h5z"/><path fill="#d3a975" d="M1 4h6v1H1zm6 1h2v1H7z"/></svg></button>
+</section>
+<section id="splash" class="splash" hidden>
+ <div class="welcome"><p class="eyebrow">UNA VIDA JUNTO AL MAR</p><div class="cover-mark" aria-hidden="true">❦</div><h2>Valle del<br>Alisio</h2><p>Una finca por levantar, un pueblo al que conocer y todo el tiempo del mundo para echar raíces.</p><button id="start">Empezar la historia</button><button type="button" class="arrival-quiet" id="start-direct">Ir directamente a la finca</button><small>Juega a tu ritmo · Guarda en este dispositivo</small></div>
+</section>
+<dialog id="arrival" aria-labelledby="arrival-title" aria-describedby="arrival-line">
+ <div class="arrival-card">
+  <div class="arrival-tag"><span id="arrival-scene"></span><span id="arrival-steps" aria-label="Escena"></span></div>
+  <div class="arrival-story"><canvas id="arrival-portrait" width="72" height="96" aria-hidden="true" hidden></canvas><div><h2 id="arrival-title"></h2><p id="arrival-line"></p></div></div>
+  <div class="arrival-actions"><button type="button" id="arrival-skip" class="arrival-quiet">Saltar introducción</button><div><button type="button" id="arrival-back" class="arrival-quiet" hidden>Anterior</button><button type="button" id="arrival-next">Continuar</button></div></div>
+ </div>
+</dialog>
+<section id="nightfall" hidden aria-label="Descanso" aria-live="polite">
+ <canvas id="night-paint" width="288" height="148" aria-hidden="true"></canvas>
+ <div class="night-copy"><p id="night-caption"></p><h2 id="night-heading"></h2></div>
+</section>
+</main><script type="module" src="./game.mjs?v=32.2"></script>
+</body></html>
