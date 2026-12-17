@@ -2,8 +2,9 @@ import {VILLA_STREETS,VILLA_TERRACE_PROTECT} from './villa-plan.mjs';
 import {terrainArt} from './tierra-arte.mjs';
 
 // Distances are in absolute cells. The same layout is used by the chunk worker.
-const bins=new Map(),roads=[];
+const bins=new Map(),roads=[],tileMemo=new Map(),resolved=new Map();
 function add(a,b,r,plaza=false){
+ tileMemo.clear();resolved.clear();
  const [x,y]=a,dx=b[0]-x,dy=b[1]-y;
  const s={x,y,dx,dy,r,plaza,inv:1/(dx*dx+dy*dy||1)};
  const pad=r+1;
@@ -55,36 +56,81 @@ export function connectPorch(x,y,approach){
  add([x-.38,y+.06],[x+1.38,y+.06],.66);
  for(let i=1;i<route.length;i++)add(route[i-1],route[i],.67);
 }
-export function quarter(x,y,base){
- if(x<5||x>114||y<50||y>=123||!['grass','path','pave'].includes(base.k))return null;
+// Snap the old survey to a native orthogonal tile mask. Survey curves still
+// describe *which cells belong to a street*, never fractional pixels in the final.
+const mask=(x,y,n=0)=>{
+ let v=Math.imul(x+391,1597334677)^Math.imul(y-195,3812015801)^Math.imul(n+23,1284865837);
+ v=Math.imul(v^(v>>>16),73244475);return (v^(v>>>15))>>>0;
+};
+function surveyTile(tx,ty){
+ const key=ty*256+tx;
+ if(tileMemo.has(key))return tileMemo.get(key);
+ const x=tx+.5,y=ty+.5;
  const list=bins.get(Math.floor(y/8)*32+Math.floor(x/8));
  let d=-20,square=-20;
  if(list)for(const s of list){
   const t=fraction(s,x,y),u=x-s.x-t*s.dx,v=y-s.y-t*s.dy;
-  const q=s.r-Math.sqrt(u*u+v*v);
+  const q=s.r-Math.hypot(u,v);
   if(s.plaza)square=Math.max(square,q);
   d=Math.max(d,q);
  }
- if(d>0)return {k:square>0?'patio':'calzada',d,court:square};
- if(base.k==='pave'&&y<118.9)return {k:'grass',d:-d};
- return null;
+ const tile={stone:d>0,court:square>0};
+ tileMemo.set(key,tile);return tile;
 }
-// Staggered courses of pale limestone, ceramic bands at the public squares.
-export function paving(x,y,d,square){
- const e=d*16,band=square*16;
- const j=Math.floor(y/7),dy=y%7;
- const seed=(Math.imul(j,165667)+379)>>>0;
- const width=10+seed%5,u=x+(seed>>4&15),i=Math.floor(u/width),dx=u%width;
- const n=(Math.imul(i,315943)^Math.imul(j,73471))>>>0;
- const a=terrainArt[square>0?5:6],k=((x&63)+(y&63)*64)*3;
- const f=(a[k]-162)*.20+(n%13-6);
- if(e<.95)return [113,85,58];
- if(e<4.8){
-  if(e<1.8)return [244,216,160];
-  if(e>4||((x+y*2)%17===0))return [161,118,85];
-  return [215+f,168+f,119+f];
+export function villaPavingTile(tx,ty){
+ const key=ty*256+tx;
+ if(resolved.has(key))return resolved.get(key);
+ let v=surveyTile(tx,ty);
+ if(!v.stone&&ty>=105&&ty<=106&&tx>=50&&tx<=52)v={stone:true,court:false}; // low front apron at the existing door opening
+ if(!v.stone){
+  const adj=[surveyTile(tx,ty-1),surveyTile(tx+1,ty),surveyTile(tx,ty+1),surveyTile(tx-1,ty)];
+  // Fill a lonely grass square enclosed on all four sides. Larger courtyards
+  // and every continuous grass verge remain independent areas.
+  if(adj.every(q=>q.stone))v={stone:true,court:adj.filter(q=>q.court).length>=2};
  }
- if(band>0&&band<4.8)return band<1||band>4?[224,199,147]:[160,97,68];
- const light=f+(dy===0||dx===0?-22:dy===1||dx===1?10:dy===6?-6:0);
- return square>0?[209+light,168+light,133+light]:[215+light,193+light,155+light];
+ resolved.set(key,v);return v;
+}
+const turf={k:'grass',d:.58};
+const grassMouth=[0,0,1,1,2,2,2,1,0,0,0,0,1,0,0,0];
+export function quarter(x,y,base){
+ if(x<5||x>114||y<50||y>=123||!['grass','path','pave'].includes(base.k))return null;
+ const tx=Math.floor(x),ty=Math.floor(y),tile=villaPavingTile(tx,ty);
+ if(!tile.stone)return (base.k==='pave'||(x>=11&&x<111&&y>=55&&y<118.9))&&y<118.9?turf:null;
+ const u=Math.min(15,Math.floor((x-tx)*16)),v=Math.min(15,Math.floor((y-ty)*16));
+ const n=!villaPavingTile(tx,ty-1).stone,s=!villaPavingTile(tx,ty+1).stone;
+ const e=!villaPavingTile(tx+1,ty).stone,w=!villaPavingTile(tx-1,ty).stone;
+ // Hand pixel-cut the corner in the one tile at the junction, never draw
+ // a long diagonal or run a fixed-width outline around the whole road.
+ const corner=[4,2,1,1];
+ if((n&&w&&v<4&&u<corner[v])||(n&&e&&v<4&&15-u<corner[v])||
+    (s&&w&&v>=12&&u<corner[15-v])||(s&&e&&v>=12&&15-u<corner[15-v]))return turf;
+ const phase=mask(tx,ty)%16, mouth=(q)=>grassMouth[(q+phase)&15];
+ // Where the player sees the far edge from the high side, grassy blades meet
+ // the paving directly instead of being wrapped by another vertical curb.
+ if((s&&15-v<mouth(u))||(w&&u<Math.max(0,mouth(v)-1))||(e&&15-u<Math.max(0,mouth(15-v)-1)))return turf;
+ // A curb is a south-facing face at the *upper* edge of the lower street.
+ // Break up the band at crossings, convex corners and small verge pockets.
+ const northCurb=n&&(!w&&!e||u>=4&&u<=11)&&v<3;
+ const grain=n||s||w||e;
+ return {k:tile.court?'patio':'calzada',d:1,court:tile.court?1:0,edge:northCurb?1:grain?2:0};
+}
+// Stone courses are authored on a 16px grid. The two rows of each tile
+// share world-space joints, so the painter has no rotated or rescaled stone.
+export function paving(x,y,d,square,edge=0){
+ const tx=x>>4,ty=y>>4,u=x&15,v=y&15;
+ const j=y>>3,dy=y&7,du=(x+((j&1)?4:0))&7;
+ const rock=mask((x+((j&1)?4:0))>>3,j,62);
+ const base=square>0?[216,194,163]:[204,184,151];
+ const a=terrainArt[square>0?5:6],k=((x&63)+(y&63)*64)*3;
+ let v0=(rock%21-10)*.58+(a[k]-162)*.105;
+ const joint=(dy===0||du===0),lip=dy===1&&du>=2&&du<=5;
+ v0+=joint?-17:lip?8:dy===7?-5:0;
+ if(edge===1){
+  const m=mask(tx,ty,77)%11;
+  if(v===0)return [193+m,176+m,132+m];
+  if(v===1)return u%8===0?[155,128,95]:[174+m,150+m,114+m];
+  if(v===2)return [153+m,133+m,103+m];
+ }
+ if(edge===2&&mask(x,y,81)%37===0)v0-=7;
+ return base.map(z=>z+v0);
 }

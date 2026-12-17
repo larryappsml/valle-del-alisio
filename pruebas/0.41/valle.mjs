@@ -1,5 +1,5 @@
-import {quarter,connectPatio,connectPorch} from './barrios.mjs';
-import {terraces,arch} from './miradores.mjs';
+import {quarter,connectPatio,connectPorch} from './barrios.mjs?v=0422';
+import {terraces,arch} from './miradores.mjs?v=0422';
 import {tiles as materials} from './taller-suelos.mjs';
 import {tallerTree,drawTaller,drawTallerTree} from './taller.mjs';
 import {drawTide,tideFrame,waterLight} from './oleaje.mjs';
@@ -20,7 +20,7 @@ import {paintLagoLandscape,suppressScatter} from './bosque-polish.mjs';
 import {arbolPixel} from './arbolado.mjs';
 import atlas from './piezas.mjs';
 import {terrainAt} from './relieve.mjs';
-import {paintGround} from './plano-suelo.mjs';
+import {paintGround} from './plano-suelo.mjs?v=0422';
 import {PLANO_ARBOLES,PLANO_ESCALERAS} from './plano-datos.mjs';
 const W=288,H=192,S=1.2;
 export const WORLD_BOUNDS={width:W,height:H,minX:0,minY:0,maxX:W,maxY:H};
@@ -386,6 +386,12 @@ function ground(x,y){
   return landscaped(x,y,terrainAt(x,y),c);
  }
  if(c.paint==='bridge')return terrainAt(x,y);
+ // Legacy stair corridor tiles far from the treads are flat landings. The
+ // colored master-plan rock sliver beneath them must not show through the
+ // new cobbled approach. This changes their paint, never their cell type.
+ if(c.paint==='stair'&&c.wx<112&&c.wy>=50&&c.wy<119&&['town','villa-alta','arrabal'].includes(c.map))
+  return {k:'calzada',d:1,court:0};
+
  if(c.paint==='stair'&&!treads(c)){
   const under=terrainAt(x,y);
   if(under.k!=='rock'&&under.k!=='water')return landscaped(x,y,under,c);
@@ -413,7 +419,7 @@ function warm(l,t,r,b,season){
   if(cache.has(key))continue;
   try{
    if(!painter){
-    painter=new Worker(new URL('./valle.mjs',import.meta.url),{type:'module'});
+    painter=new Worker(import.meta.url,{type:'module'});
     painter.onmessage=e=>{remember(pendingTile,e.data);pendingTile=null};
     painter.onerror=()=>{failed=true;painter.terminate()};
    }
@@ -710,7 +716,7 @@ export function scene(g,s,box,time,stack,visible,gone,npcPose=()=>null){
  const light=waterLight(s),frame=tideFrame(time);
  for(let y=t>>4;y<=b>>4;y++)for(let x=l>>4;x<=r>>4;x++)drawTide(g,chunk(x,y,s.season),x,y,frame,light,s.rain);
  terraces(g,box,stack,get,(x,y)=>residentApproach.has(index(x,y))||keepLanding(x,y)||
-   !!spots.get(index(x,y))||!!get(x,y)?.facade||!!get(x,y)?.apron||occupied(x,y));
+   !!spots.get(index(x,y))||!!get(x,y)?.facade||!!get(x,y)?.apron||occupied(x,y),s.season);
  warm(l,t,r,b,s.season);
  wildlife(g,box,time,get);
  paintLagoLandscape(g,s,box,time,stack,get,(x,y)=>spots.has(index(x,y))||rows[y]?.some(p=>p.x===x&&p.type!=='wave'));
