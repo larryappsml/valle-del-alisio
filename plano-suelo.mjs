@@ -39,7 +39,7 @@ const hex=c=>{const n=parseInt(c.slice(1),16);return [n>>16,(n>>8)&255,n&255];};
 const ramp=a=>a.map(hex);
 // Colores tomados del plano (percentiles de cada material) y ajustados por estación.
 const PAL={
- spring:{grass:ramp(['#5f8f1f','#7fae22','#9fc82a','#b8d94a','#d7eb86']),flower:ramp(['#f2a6c8','#fff3a8','#ffffff'])},
+ spring:{grass:ramp(['#628238','#82a63c','#98b946','#aec959','#cddd84']),flower:ramp(['#f2a6c8','#fff3a8','#ffffff'])},
  summer:{grass:ramp(['#66881c','#88a922','#a7c22e','#bfd451','#dbe68c']),flower:ramp(['#ffd25a','#ff9f6b','#ffffff'])},
  autumn:{grass:ramp(['#7a6a1f','#9a8526','#b89b32','#cfb453','#e6d48c']),flower:ramp(['#e9823e','#c9462f','#f7d27a'])},
  winter:{grass:ramp(['#8aa3a8','#a9bfc2','#c9dadb','#e2eded','#f7fbfb']),flower:ramp(['#ffffff','#dfe9f2','#c7d6e4'])}
@@ -58,7 +58,8 @@ function grassPx(x,y,s,d){
  if(x<1776&&y<848){
   const light=vnoise(x,y,31,64),tu=vnoise(x,y,7,9);
   c=mix(g.grass[2],g.grass[light>.50?3:1],Math.abs(light-.5)*.81+Math.abs(tu-.5)*.42);
- }else if(m<.3)c=g.grass[1];else if(m>.74)c=g.grass[3];
+ }else if(m<.38)c=mix(c,g.grass[1],m<.24?.55:.29);
+ else if(m>.65)c=mix(c,g.grass[3],m>.78?.53:.28);
  // Matas: trazos verticales cortos, más oscuros abajo.
  const tuft=hash(x>>2,y>>2,3);
  if(tuft>.93&&(x&3)===1&&(y&3)<3)c=mix(c,(y&3)===2?g.grass[1]:g.grass[3],.65);
@@ -84,7 +85,7 @@ function pavePx(x,y,d){
  const t=hash(col,row,10);
  let c=PAVE[t<.22?2:t<.85?3:4];
  if(iy===0||ix===0)c=PAVE[1];else if(iy===1&&ix<6)c=PAVE[4];else if(iy===5&&ix>4)c=PAVE[2];
- if(d<.08)c=PAVE[0];else if(d<.16)c=PAVE[4];
+ if(d<.08)c=PAVE[1];else if(d<.16)c=PAVE[3];
  return c;
 }
 function rockPx(x,y,d){
@@ -230,6 +231,8 @@ export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=n
    }
   }else if(k==='grass'&&d<.18)c=mix(c,PAL[season]?.grass[1]||c,Math.max(0,1-d/.18)*.62);
   if(k!=='water'||d>.65)c=paintProduction(k,wx,wy,season,d,c);
+  // Lime mortar and worn paving share a midtone. Leave steps and kerbs distinct.
+  if(k==='pave')c=mix(c,wx<1540&&wy>1950?[181,168,149]:[204,180,158],.43);
   if(k==='path'&&d<.27){
    const edge=d*16,chip=hash(wx>>1,wy>>1,53);
    if(edge<.9+chip)c=mix(c,[116,91,53],.55);

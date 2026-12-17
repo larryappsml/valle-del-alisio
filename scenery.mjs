@@ -117,18 +117,18 @@ export function castPixelShadow(g,kind,x,y,season,strength=1){
  g.drawImage(bitmap,Math.round((x-x0)/2)*2,Math.round((y-y0)/2)*2,W,H);
 }
 function paintShadow(g,s,x,y,season,strength){
- const [w,h]=s,cx=x+18+w*.055,cy=y+24;
+ const [w,h]=s,cx=x+16-w*.045,cy=y+24;
  const old=g.globalAlpha;
  g.globalAlpha=old*.16*strength;
  const color=season==='winter'?'#415967':'#244555';
  for(let i=0;i<h;i+=2){
    const a=Math.sin((i+1)/(h+1)*Math.PI),span=Math.round(w*(.43+.58*a));
-   rect(g,color,cx-span/2+i*.55,cy+i,span,2);
+   rect(g,color,cx-span/2-i*.55,cy+i,span,2);
  }
  g.globalAlpha=old*.075*strength;
  for(let i=0;i<h;i+=2){
    const a=Math.sin((i+1)/(h+1)*Math.PI),span=Math.round(w*(.31+.35*a));
-   rect(g,color,cx-span/2-5+i*.35,cy+i-1,span,2);
+   rect(g,color,cx-span/2-3-i*.35,cy+i-1,span,2);
  }
  g.globalAlpha=old;
 }

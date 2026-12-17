@@ -62,7 +62,7 @@ function facet(x,y){
  }
  if(best>44||yy>=4)return .16+(n%4)*.03;
  const hi=best>6&&yy<=-2?.20:0;
- return .44+hi+(n%9)*.026-(xx>5?.1:0);
+ return .44+hi+(n%9)*.026+(xx>4?.085:xx<-4?-.105:0);
 }
 export const sierraHeight=x=>29+Math.round(Math.sin(x*.025)*3+Math.sin(x*.095)*2);
 const lipOffset=6;
@@ -80,7 +80,7 @@ export function reliefGround(k,x,y,season,d,old,profile,grass){
   if(!['grass','path','pave','sand'].includes(k)||profile.above>5)return old;
   const f=profile.above,gravel=hash(x>>1,y>>1,85)%19;
   if(f>2&&gravel===0)return mix(old,palette[s][3],.65);
-  return mix(old,s==='sierra'?dirt:dark,f===1?.49:f===3?.26:.12);
+  return mix(old,[55,43,59],[0,.49,.35,.23,.14,.07][f]);
  }
  // Use this same column for the high shelf, the turning edge and the foot.
  const {toe,back,side,turn}=profile;
@@ -100,7 +100,7 @@ export function reliefGround(k,x,y,season,d,old,profile,grass){
  if(natural&&top<=2+nick&&toe>2){
   if(cap>0&&grass)return mix(turf,grass,cap/6);
   if(top<=0)return mix(turf,grass||turf,.5);
-  if(top===1)return mix(turf,[251,213,122],.38);
+  if(top===1)return mix(turf,[255,230,149],.66);
   if(top<=2+nick)return top===2?root:mix(root,p[1],.5);
  }
  const f=facet(x,y);
@@ -110,7 +110,13 @@ export function reliefGround(k,x,y,season,d,old,profile,grass){
  const fold=mod(x+Math.floor(y/5)+Math.round(2*Math.sin(y*.19)),23);
  if(fold<2&&top>4&&toe>3&&mod(y+Math.floor(x/23)*11,31)<18)
   ink=fold===0?p[0]:p[3];
- if(top<5&&top>2&&natural)ink=mix(ink,dirt,.46);
+ // Reflected light on the upper facets, occlusion just below the turf.
+ if(natural&&top>2){
+  if(top<=5+nick)ink=mix(ink,[55,41,46],.55);
+  else if(top<=8+nick)ink=mix(ink,p[0],.24);
+  else if(toe>10&&light>.68)ink=mix(ink,[233,196,135],.31);
+  if(toe<11)ink=mix(ink,[65,50,62],(11-toe)*.036);
+ }
  if(toe<2||side===1)return toe===0?dark:p[0];
  if(toe<5||depth<7)return mix(ink,p[0],.47);
  if(sun%17===0&&top<9&&natural)return mix(ink,root,.62);
@@ -161,9 +167,10 @@ export function paintRelief(g,cx,cy,season,read){
     // around the ends and the stair reveals instead of leaving open seams.
     const joint=mod(wx,21),buttress=mod(wx+19,137);
     if(a<5)color=a===0?p[1]:a===1?p[5]:a===4?p[0]:joint===0?p[1]:p[4];
+    if(a===5)color=p[1];
     if(nearEdge<6||buttress<8){
      const u=nearEdge<6?nearEdge:buttress;
-     color=a===0||b===0||u===0?p[0]:a===1||u===1?p[5]:a===5||b===3?p[1]:u===5?p[2]:p[3];
+     color=a===0||b===0||u===0?p[0]:a===1||u===(nearEdge<6&&last?1:4)?p[5]:a===5||b===3?p[1]:u===5?p[2]:p[3];
     }else if(a>4&&a<12&&hash(wx>>2,y,30)%37<2&&mod(wx,4)<3){
      color=a<8?'#455b36':a<10?'#648336':'#87a446';
     }
@@ -226,6 +233,8 @@ export function paintStair(g,u,v,c,read){
   const lip=top&&j<2,base=bottom&&j>=14;
   const tone=base?0:lip?4:s===0?5:s<3?3:s===(short?3:5)?1:2;
   step(low,j,high-low,1,stone[tone]);
+  // The right parapet casts a narrow shadow over the treads.
+  if(sideR&&!base)step(high-3,j,3,1,stone[Math.max(0,tone-1)]);
   if(tone===3){
    const seam=mod(Math.floor(wy/6)*7+x*3,16);
    if(seam>=low&&seam<high)step(seam,j,1,1,stone[2]);
@@ -235,7 +244,7 @@ export function paintStair(g,u,v,c,read){
    const i=left?1:10,cap=(top&&j<6)||(bottom&&j>=10);
    step(i,j,5,1,stone[0]);
    step(i+1,j,3,1,stone[cap?4:s===0?2:3]);
-   step(i+1,j,1,1,stone[5]);
+   step(i+3,j,1,1,stone[5]);
    if(cap&&(j===0||j===10||j===5||j===15))step(i,j,5,1,stone[j===0||j===10?5:1]);
    if(!cap&&rural&&hash(x,wy>>2,13)%4===0)step(left?0:14,j,2,1,'#667238');
   }

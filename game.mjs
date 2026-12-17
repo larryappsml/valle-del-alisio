@@ -1519,10 +1519,10 @@ function render(now,dt,figure=null){
   }
  }
  if(nextAction&&route.length){const p=worldPos(nextAction.map||state.location,nextAction.x,nextAction.y);outline(p.x,p.y,'#ffe690');}
- if(isOutside)contacts(ctx,stack,state.rain,state.minute,night);
  if(!mine())for(const o of stack)if(o.kind!=='piece')castPixelShadow(ctx,o.kind,o.x*T,o.y*T,state.season,state.rain?.5:1);
  const figurePos=figure?worldPos(state.location,figure[0],figure[1]):{x:vX,y:vY};
  stack.push({...figurePos,kind:'player'});
+ if(isOutside)contacts(ctx,stack,state.rain,state.minute,night,state.season);
  const pull=retrieval?(now-retrieval.start)/470:1
  const retrieving=!reduced&&pull>=0&&pull<1
  let playerKey

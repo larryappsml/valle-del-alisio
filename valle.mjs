@@ -432,22 +432,54 @@ function chunk(cx,cy,season){
 const img=typeof Image==='undefined'?null:new Image();
 if(img)img.src='./assets/piezas.png';
 // Native ground pass before the depth sort. The feet of NPCs never get tinted.
-const feetWidth=new Map([[0,37],[16,57],[73,69],[74,47],[78,40],[108,39],[335,32],
+const feetWidth=new Map([[154,10],[155,10],[156,10],[559,7],[0,37],[16,57],[73,69],[74,47],[78,40],[108,39],[335,32],
  [55,24],[56,24],[57,24],[58,30],[59,6],[64,20],[66,8],[69,22],[96,15],
  [244,6],[254,22],[309,55],[316,19],[318,5],[230,24],[248,13]]);
-export function contacts(g,stack,rain=false,minute=720,night=0){
- const cast=Math.max(-1,Math.min(1,(780-minute)/390));
+function nativeTree(o,season){
+ const variant=(o.x*7+o.y*19)%9;
+ const townCherry=o.id===146&&o.x>=7&&o.x<=111&&o.y>=49&&o.y<=118&&(o.x+2*o.y)%5<2;
+ const kind=o.id===151?'cypress':o.id===148?'pine':o.id===146&&!townCherry?'cherry':'leafy';
+ const confined=get(o.x,o.y)?.paint==='rock'||o.x>164&&o.x<195&&Math.abs(o.y-83)<5;
+ return arbolPixel(kind,(confined?1.12:1.55)+variant*.075,variant,season);
+}
+const isNativeTree=o=>o.id===151||o.type==='tree'&&o.id!==147;
+export function contacts(g,stack,rain=false,minute=720,night=0,season='spring'){
+ const strength=(rain?.46:1)*(1-night*.76);
+ const reach=1+Math.min(.4,Math.abs(780-minute)/1200);
  g.save();g.scale(2,2);
  for(const o of stack){
-  if(o.kind!=='piece'||!atlas[o.id]||o.type==='tree'&&o.id!==147)continue;
+  const x=Math.round(o.x*16)+8,y=Math.round(o.y*16)+15;
+  if(o.kind==='npc'||o.kind==='player'){
+   g.fillStyle='#261e37';g.globalAlpha=.22*strength;
+   for(let j=0;j<6;j++)g.fillRect(x-4-j*2,y-2+j,9-(j===5?3:0),1);
+   g.globalAlpha=.38;g.fillRect(x-4,y-1,8,2);g.globalAlpha=1;
+   continue;
+  }
+  if(o.kind!=='piece'||!atlas[o.id])continue;
+  if(isNativeTree(o)){
+   const tree=nativeTree(o,season);
+   g.globalAlpha=.23*strength;
+   g.drawImage(tree.shade,x-tree.sx,y-1);
+   g.globalAlpha=1;
+   continue;
+  }
   const a=atlas[o.id],wide=o.type==='house';
-  const w=feetWidth.get(o.id)??(wide?Math.floor(a.w*.39):0);
+  const w=feetWidth.get(o.id)??(wide?Math.floor(a.w*.39):o.id===147?9:0);
   if(!w)continue;
-  const x=o.x*16+8,y=o.y*16+15,r=wide?5:w>12?3:2;
+  const r=wide?5:w>12?3:2;
+  const lamp=[59,125,244,318].includes(o.id);
+  const height=Math.round(Math.min(wide?15:lamp?14:7,a.a[1]*.16)*reach);
+  g.fillStyle='#291e40';g.globalAlpha=strength*(wide?.205:.18);
+  for(let j=wide?-5:0;j<height;j++){
+   const k=lamp?(j<height-3?2:5):w-Math.floor(Math.max(0,j)*w*.18/height);
+   const shift=Math.round((j+(wide?5:0))*1.45);
+   g.fillRect(x-k-shift,y+j,2*k,1);
+  }
+  g.globalAlpha=1;
   for(let j=-r;j<=r;j++){
    const k=Math.round(w*(1-(j*j)/(r*r)*(wide?.12:.42)));
    g.fillStyle=rain||night>.5?'#30213520':'#30213535';
-   g.fillRect(x-k+Math.round(r*(.55+cast*1.6)*(1-night)),y+j+2,k*2+2,1);
+   g.fillRect(x-k-2,y+j+1,k*2+2,1);
    if(j>-2&&j<2){
     g.fillStyle=j===1?'#39233842':'#281b3180';
     g.fillRect(x-k,y+j,k*2,1);
@@ -481,6 +513,29 @@ function lightWindows(g,o,x,y,hero){
  }
  g.restore();
 }
+// Left jamb, first row beneath the eave and span in the original sprite.
+const eaves={
+ 36:[13,31,51],37:[15,30,46],38:[13,28,56],39:[9,28,40],
+ 40:[15,28,75],43:[10,34,32],45:[10,37,49],46:[14,30,62],
+ 49:[11,28,51],50:[14,32,58],73:[134,80,31],229:[15,43,75]
+};
+function cornice(g,id,x,y){
+ const roof=eaves[id];if(!roof)return;
+ const [left,top,w]=roof,u=x+left,v=y+top;
+ g.fillStyle='#45223379';g.fillRect(u,v,w,1);
+ g.fillStyle='#612c343d';g.fillRect(u,v+1,w-1,2);
+ g.fillStyle='#75352b35';
+ for(let i=3;i<w-2;i+=9)g.fillRect(u+i,v+2,2,2);
+ if(id===73){
+  // Two slopes of the farmhouse gable, with the west face in shade.
+  for(let i=0;i<50;i++){
+   const h=Math.round(i*.91);
+   g.fillStyle='#52223666';g.fillRect(x+29+i,y+80-h,1,3);
+   g.fillStyle='#54203735';g.fillRect(x+128-i,y+80-h,1,2);
+  }
+  g.fillStyle='#58243950';g.fillRect(x+65,y+79,24,3);
+ }
+}
 export function piece(g,o,time,hero={}){
  if(o.type==='recorrido-decor'){drawRecorridoPiece(g,o);return;}
  if(o.type==='villa-detail'){drawVillaPropArt(g,o.key,o.x,o.y,o.dx,o.dy);return;}
@@ -489,13 +544,13 @@ export function piece(g,o,time,hero={}){
  const x=o.x*16+8-a.a[0],y=o.y*16+15-a.a[1]+(o.type==='wave'?[0,1,2,1][f%4]:0);
  g.save();g.scale(2,2);
  if((o.type==='tree'||o.type==='house')&&hero.x*16+8>=x&&hero.x*16+8<x+a.w&&hero.y<o.y&&hero.y*16+12>=y)g.globalAlpha=.5;
- const variant=(o.x*7+o.y*19)%9;
- const townCherry=o.id===146&&o.x>=7&&o.x<=111&&o.y>=49&&o.y<=118&&(o.x+2*o.y)%5<2;
  const packed=o.type!=='tree'&&o.id!==151&&drawProductionPiece(g,a.id,o,time,hero);
- if(packed){}else if(o.id===151||o.type==='tree'&&o.id!==147){
-  const kind=o.id===151?'cypress':o.id===148?'pine':o.id===146&&!townCherry?'cherry':'leafy';
-  const confined=get(o.x,o.y)?.paint==='rock'||o.x>164&&o.x<195&&Math.abs(o.y-83)<5;
-  const tree=arbolPixel(kind,(confined?1.12:1.55)+variant*.075,variant,hero.season);
+ if(packed){}else if(isNativeTree(o)){
+  const tree=nativeTree(o,hero.season);
+  // Test head and chest against real foliage, not the old atlas rectangle.
+  const hx=Math.round((hero.x-o.x)*16)+tree.ox,hy=Math.round((hero.y-o.y)*16)+tree.oy;
+  const covered=hero.y<o.y&&[8,16,24].some(d=>tree.buf.alpha(hx,hy-d)>180);
+  g.globalAlpha=covered?.56:1;
   g.drawImage(tree.img,o.x*16+8-tree.ox,o.y*16+14-tree.oy);
  }else{
   const bob=o.id>=1&&o.id<=7?[0,1,1,0,-1,-1][(f+o.id)%6]:0;
@@ -521,7 +576,10 @@ export function piece(g,o,time,hero={}){
    }
   }
  }
- if(!packed&&o.type==='house')lightWindows(g,o,x,y,hero);
+ if(!packed&&o.type==='house'){
+  cornice(g,o.id,x,y);
+  lightWindows(g,o,x,y,hero);
+ }
  accents(g,o,a,time,hero);
  if(o.id===108){
   const u=o.x*16+8,v=o.y*16+15;
