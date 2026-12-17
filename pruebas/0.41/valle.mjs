@@ -1,19 +1,20 @@
-import {quarter,connectPatio,connectPorch} from './barrios.mjs?v=0422';
-import {terraces,arch} from './miradores.mjs?v=0422';
+import {quarter,connectPatio,connectPorch} from './barrios.mjs?v=0424';
+import {terraces,arch} from './miradores.mjs?v=0424';
 import {tiles as materials} from './taller-suelos.mjs';
 import {tallerTree,drawTaller,drawTallerTree} from './taller.mjs';
-import {drawTide,tideFrame,waterLight} from './oleaje.mjs';
+import {drawTide,tideFrame,waterLight} from './oleaje.mjs?v=0424';
 import {paintRecorrido,drawRecorridoPiece} from './recorrido-decor.mjs';
 import {tiles} from './azulejos.mjs';
 import {villaLandscape,portLandscape,villaDecorationCandidates,protectsVilla} from './villa-plan.mjs';
 import {drawVillaPropArt,SHOPS,HABITATS,THRESHOLDS} from './villa-oficios.mjs';
 import {residentHomeSites,residentHomeInterior} from './resident-home-sites.mjs';
-import {drawResidentFacade} from './resident-house-art.mjs?v=0423';
+import {drawResidentFacade} from './resident-house-art.mjs?v=0424';
 import {exteriorContact,paintExteriorContact} from './exterior-contact.mjs?v=0423';
+import {makeEdgeProps,edgePropContact,paintEdgeProp} from './exterior-edge-props.mjs?v=0424';
 import {sierraLandscape,paintSierraMoss,sierraDecorationCandidates} from './sierra-polish.mjs';
 import {farmLandscape,FARM_DECOR,farmDecorCanPlace,farmKeepsLegacyPiece} from './farm-plan.mjs?v=0423';
-import {paintWaterworks} from './river-waterworks.mjs';
-import {treads,isSierraShelf,makeReliefProfile,paintRelief,paintStair} from './terrazas-relieve.mjs';
+import {paintWaterworks} from './river-waterworks.mjs?v=0424';
+import {treads,isSierraShelf,makeReliefProfile,paintRelief,paintStair} from './terrazas-relieve.mjs?v=0424';
 import {densitySpots} from './costa-densidad.mjs';
 import {drawProductionPiece} from './produccion-mundo.mjs';
 import {nearBed,courtyard,accents,wildlife} from './primavera.mjs';
@@ -21,7 +22,8 @@ import {paintLagoLandscape,suppressScatter} from './bosque-polish.mjs';
 import {arbolPixel} from './arbolado.mjs';
 import atlas from './piezas.mjs';
 import {terrainAt} from './relieve.mjs';
-import {paintWorldTiles} from './world-autotiles.mjs?v=0423';
+import {paintWorldTiles,worldTileMaterial} from './world-autotiles.mjs?v=0424';
+import {paintFreshwaterBanks,paintFallFoam} from './freshwater-bank.mjs?v=0424';
 import {PLANO_ARBOLES,PLANO_ESCALERAS} from './plano-datos.mjs';
 const W=288,H=192,S=1.2;
 export const WORLD_BOUNDS={width:W,height:H,minX:0,minY:0,maxX:W,maxY:H};
@@ -103,7 +105,7 @@ for(const [x,y,w,h] of [[167,82,24,2],[102,121,49,2],[116,137,37,2],[120,151,46,
  rect(x,y,w,h,(u,v,c)=>{if(c.ground==='water'||y===103||y===82||y>=148&&x<80)surface(u,v,'bridge')});
 }
 // Continuous decks across the traced river, and the landings of the fish market.
-for(const [x,y,w,h,k] of [[121,121,26,2,'bridge'],[121,137,29,2,'bridge'],[130,151,27,2,'bridge'],[13,146,6,6,'bridge'],[22,30,2,6,'stair'],[8,30,2,6,'stair']]){
+for(const [x,y,w,h,k] of [[48,149,2,1,'bridge'],[121,121,26,2,'bridge'],[121,137,29,2,'bridge'],[130,151,27,2,'bridge'],[13,146,6,6,'bridge'],[22,30,2,6,'stair'],[8,30,2,6,'stair']]){
  rect(x,y,w,h,(u,v)=>surface(u,v,k));
 }
 for(const [x,y] of [[57,20],[57,24],[57,28],[136,187],[136,191]])place(170,x,y,'falls');
@@ -270,6 +272,25 @@ for(const {home} of residencePlots)for(const [x,y] of home.approach){
 const landscapeDetails=[];
 for(const o of [...sierraDecorationCandidates((x,y)=>worldCell(x,y,active),occupied),...FARM_DECOR.filter(v=>farmDecorCanPlace(v.x,v.y,get(v.x,v.y))&&!occupied(v.x,v.y)),...densitySpots(get,occupied)])
  landscapeDetails.push({kind:'piece',id:o.sprite,x:o.x,y:o.y,type:'prop'});
+let edgeProps=Object.freeze([]);
+export const exteriorEdgeProps=()=>edgeProps;
+const scenicDetailCells=new Set(landscapeDetails.map(p=>index(Math.round(p.x),Math.round(p.y))));
+const mappedBenches=new Set([64,254,299,315,316,317]);
+const staticBenchSites=[...rows.flatMap(row=>row.filter(p=>mappedBenches.has(p.id))),...landscapeDetails.filter(p=>mappedBenches.has(p.id))];
+function edgeBlocked(x,y,narrow,key){
+ const c=get(x,y),k=index(x,y);
+ if(!c||!connected.has(k)||c.solid||c.facade!=null||c.apron||c.resource||c.highShelf||protectedPlot(x,y)||nearBed(x,y)||
+    residentApproach.has(k)||keepLanding(x,y)||occupied(x,y)||scenicDetailCells.has(k))return true;
+ // Do not fill the existing continuous hedge at the south lip in Villa.
+ if(c.map==='town'&&y===107&&x>=56&&x<=74)return true;
+ if(key==='bench'&&staticBenchSites.some(p=>Math.hypot(p.x-x,p.y-y)<5))return true;
+ const gap=narrow?1:2;
+ for(let v=y-gap;v<=y+gap;v++)for(let u=x-gap;u<=x+gap;u++){
+  const k2=index(u,v),n=get(u,v);
+  if(spots.has(k2)||keepLanding(u,v)||residentApproach.has(k2)||['stair','bridge'].includes(n?.ground)||n?.apron||n?.resource)return true;
+ }
+ return false;
+}
 const byDoor={},actors=new Map(),fixed=[],people=[];
 const busy=new Set();
 // Ignore isolated ledges when adapting old interaction coordinates.
@@ -338,6 +359,7 @@ export function populate(maps,nature){
   const c=get(o.x+218,o.y+17);
   if(c&&!c.solid&&!c.apron&&!busy.has(index(c.wx,c.wy))&&c.ground!=='water')c.resource=o;
  }
+ edgeProps=makeEdgeProps({cell:get,painted:(x,y)=>ground(x,y).k,blocked:edgeBlocked});
 }
 export function services(){
  return fixed.filter(v=>v.action==='door'||['home','repair','shipping','umbriaGate'].includes(v.action))
@@ -451,6 +473,8 @@ function chunk(cx,cy,season){
   const edge=(dx,dy)=>get(c.wx+dx,c.wy+dy)?.ground!==c.ground;
   const stone=c.ground==='stair';
   if(!stone){
+   // Candil's new link is stamped above the matching main pier below.
+   if(c.wy===149&&c.wx>=48&&c.wx<=49)continue;
    // The south bridge ends at the eastern pier. The rest is an approach on land.
    if(c.wy>=151&&c.wy<=152&&c.wx>=143)continue;
    const X=u*16,Y=v*16;
@@ -490,6 +514,7 @@ function chunk(cx,cy,season){
   const finished=new Uint32Array(g.getImageData(0,0,256,256).data.buffer);
   const original=new Uint32Array(base.data.buffer);
   for(let i=0;i<mask.length;i++)if(original[i]!==finished[i])mask[i]=0;
+  paintFreshwaterBanks(g,mask,cx,cy,(x,y)=>worldTileMaterial(ground,x,y),(x,y)=>get(x,y)?.ground==='bridge',season);
   depth=mask;
  }
  const tile={image:a,depth};
@@ -520,6 +545,11 @@ export function contacts(g,stack,rain=false,minute=720,night=0,season='spring'){
    g.fillStyle='#261e37';g.globalAlpha=.22*strength;
    for(let j=0;j<6;j++)g.fillRect(x-4-j*2,y-2+j,9-(j===5?3:0),1);
    g.globalAlpha=.38;g.fillRect(x-4,y-1,8,2);g.globalAlpha=1;
+   continue;
+  }
+  if(o.type==='edge-prop'){
+   const contact=edgePropContact(o);
+   if(contact)paintExteriorContact(g,contact,strength);
    continue;
   }
   const contact=exteriorContact(o);
@@ -600,6 +630,7 @@ function cornice(g,id,x,y){
 }
 export function piece(g,o,time,hero={}){
  if(o.type==='portal')return arch(g,o);
+ if(o.type==='edge-prop')return paintEdgeProp(g,o);
  if(o.type==='recorrido-decor'){
   if(o.id==='almendro_en_flor'){
    const tree=tallerTree(146,hero.season,0,true);
@@ -621,7 +652,10 @@ export function piece(g,o,time,hero={}){
  }
  if(!img.complete||!img.naturalWidth)return;
  const f=Math.floor(time/180),a=atlas[o.type==='falls'?170+f%3:o.id];
- const x=o.x*16+8-a.a[0],y=o.y*16+15-a.a[1]+(o.type==='wave'?[0,1,2,1][f%4]:0);
+ // The two upper Bermeja falls were anchored a tile east of their pools.
+ // Align painted water with the wet cells without moving or blocking any cell.
+ const upperFall=o.type==='falls'&&o.x===57&&o.y<=24;
+ const x=(o.x-(upperFall?1:0))*16+8-a.a[0],y=(o.y-(upperFall&&o.y===24?1:0))*16+15-a.a[1]+(o.type==='wave'?[0,1,2,1][f%4]:0);
  g.save();g.scale(2,2);
  if((o.type==='tree'||o.type==='house')&&hero.x*16+8>=x&&hero.x*16+8<x+a.w&&hero.y<o.y&&hero.y*16+12>=y)g.globalAlpha=.5;
  const heave=o.id>=1&&o.id<=7?[0,1,1,0,-1,-1][(f+o.id)%6]:0;
@@ -661,6 +695,7 @@ export function piece(g,o,time,hero={}){
   cornice(g,o.id,x,y);
   lightWindows(g,o,x,y,hero);
  }
+ if(o.type==='falls')paintFallFoam(g,x,y,time);
  accents(g,o,a,time,hero);
  if(o.id===108){
   const u=o.x*16+8,v=o.y*16+15;
@@ -705,6 +740,7 @@ export function scene(g,s,box,time,stack,visible,gone,npcPose=()=>null){
  paintRecorrido(g,box,stack,get,(x,y)=>spots.has(index(x,y))||rows[y]?.some(o=>o.x===x&&(o.type==='house'||o.type==='tree')),time,s.rain);
  const inView=(x,y)=>x>=l-10&&x<=r+10&&y>=t-2&&y<=b+11;
  for(const p of landscapeDetails)if(inView(p.x,p.y))stack.push(p);
+ for(const p of edgeProps)if(inView(p.x,p.y))stack.push(p);
  for(let y=Math.max(0,t-2);y<=Math.min(H-1,b+11);y++)for(const p of rows[y])if(inView(p.x,y)&&farmKeepsLegacyPiece(p,get(p.x,p.y))){
   if(p.type==='deck'||p.type==='wave')piece(g,p,time,{rain:s.rain});else stack.push(p);
  }

@@ -4,6 +4,10 @@ import {ART_UNITS_PER_PIXEL as U,snapArt} from './pixel-grid.mjs';
 export const detailedFacades=Object.freeze({
  adrian:Object.freeze({path:'./assets/fachada-adrian-0424.png',width:96,height:104,doorX:48,doorY:104}),
  bruno:Object.freeze({path:'./assets/fachada-bruno-0424.png',width:96,height:104,doorX:48,doorY:104})
+,
+ mateo:Object.freeze({"path":"./assets/fachada-mateo-0425.png","width":96,"height":104,"doorX":48,"doorY":104}),
+ hugo:Object.freeze({"path":"./assets/fachada-hugo-0425.png","width":96,"height":104,"doorX":48,"doorY":104}),
+ nora:Object.freeze({"path":"./assets/fachada-nora-0425.png","width":96,"height":104,"doorX":48,"doorY":104})
 });
 const images=new Map();
 if(typeof Image!=='undefined'){

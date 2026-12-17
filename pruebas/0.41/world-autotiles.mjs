@@ -3,7 +3,7 @@
  * select from small fixed masks, not from the source contour at each pixel. */
 import {terrainArt} from './tierra-arte.mjs';
 import {TILE_PIXELS as N} from './pixel-grid.mjs';
-import {reliefGround} from './terrazas-relieve.mjs';
+import {reliefGround} from './terrazas-relieve.mjs?v=0424';
 const ink={
  spring:{grass:[[133,162,63],[150,174,72],[171,188,82]],path:[[189,146,86],[213,171,105],[224,186,124]]},
  summer:{grass:[[132,157,49],[153,174,57],[181,192,69]],path:[[191,147,81],[218,176,103],[229,186,116]]},
@@ -33,6 +33,24 @@ const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
 const limit=(v)=>Math.max(0,Math.min(255,v));
 const shade=(a,d)=>a.map(z=>limit(z+d));
 const grassId={spring:0,summer:0,autumn:1,winter:2};
+/** One stable accent place per five cells on every row (20% density);
+ * run the rule only on grassy cells, never on a doorway or on the path. */
+export function meadowAccent(tx,ty){
+ const block=Math.floor(tx/5),offset=tx-block*5;
+ return offset===hash(block,ty,157)%5?1+(hash(tx,ty,159)%5):0;
+}
+function meadowMark(c,u,v,variant,accent,season){
+ if(!accent||season==='winter')return c;
+ const x=4+(variant%7),y=5+((variant>>1)%5);
+ const dx=u-x,dy=v-y;
+ if(accent<=2&&(dx===0&&dy>=-2&&dy<=1||dx===1&&dy===-1||dx===-1&&dy===0))
+  return shade(c,dy===-2?12:-12);
+ if(accent<=4&&accent>2&&(dx===0&&dy===0||Math.abs(dx)+Math.abs(dy)===1))
+  return shade(c,dx===0&&dy===0?10:-14);
+ if(accent===5&&Math.abs(dx)+Math.abs(dy)<=1)
+  return mix(c,dx===0&&dy===0?[202,170,67]:[226,210,155],.43);
+ return c;
+}
 const tileMap=(k,x,y)=>{
  if(k==='patio'||k==='villa-plaza')return 'plaza';
  if(k==='calzada'||k==='villa-calle')return 'villa';
@@ -89,15 +107,26 @@ function cornerUnder(u,v,n,e,s,w){
  return n&&w&&v<4&&u<cut[v]||n&&e&&v<4&&15-u<cut[v]||
   s&&w&&v>=12&&u<cut[15-v]||s&&e&&v>=12&&15-u<cut[15-v];
 }
-function materialTile(k,adj,variant,season,group,phase,sea=false,waterBand=0){
- const key=[k,...adj,variant,season,group,phase,sea,waterBand].join('/');
+function materialTile(k,adj,variant,season,group,phase,sea=false,waterBand=0,accent=0){
+ const key=[k,...adj,variant,season,group,phase,sea,waterBand,accent].join('/');
  if(matCache.has(key))return matCache.get(key);
  const px=new Uint8ClampedArray(N*N*4), depths=new Uint8Array(N*N);
  const n=family(k)!==family(adj[0]),e=family(k)!==family(adj[1]),s=family(k)!==family(adj[2]),w=family(k)!==family(adj[3]);
  for(let v=0;v<N;v++)for(let u=0;u<N;u++){
   const i=v*N+u, dd=[n?v:16,e?15-u:16,s?15-v:16,w?u:16], d=Math.min(...dd), side=dd.indexOf(d);
   const a=adj[side]||k, grd=a==='grass'||a==='snow';
-  let c=flat(k,u,v,season,variant,group,phase,isWet(a)&&d<2);
+  // Layer 0: a continuous substrate on each tile. Pull the warm subsoil
+  // through only where the vegetation stencil leaves small gaps.
+  const floor=k==='sand'||k==='water'?k:'path';
+  let c=flat(floor,u,v,season,variant,group,phase);
+  // Layers 1–2: meadow cap and then the stone/soil top, which is covered
+  // locally by the cardinal grass fringe defined below.
+  if(k!=='path'&&k!=='sand'&&k!=='water')
+   c=flat(k,u,v,season,variant,group,phase,isWet(a)&&d<2);
+  if(k==='grass'){
+   if(hash(u,v,variant+18)%53===0)c=mix(c,flat(floor,u,v,season,variant,group,phase),.22);
+   c=meadowMark(c,u,v,variant,accent,season);
+  }
   if(k==='water'){
    const texture=terrainArt[sea?13:12];
    const offset=(((variant&3)*16+u)+(((variant>>2)&3)*16+v)*64)*3;
@@ -148,7 +177,7 @@ export function paintWorldTiles(img,x0,y0,tw,th,season,sample,relief=null,waterM
   const wx=x+x0,wy=y+y0,k=cells[y+2][x+2],adj=sides.map(([u,v])=>cells[y+2+v][x+2+u]);
   const v=hash(wx,wy,5)&15,group=(hash(wx>>2,wy>>2,8)%9)-4;
   const waterBand=k==='water'?(adj.some(a=>a!=='water')?1:sides.some(([u,v])=>cells[y+2+v*2][x+2+u*2]!=='water')?2:3):0;
-  const {px,depths}=materialTile(k,adj,v,season,group,(wy>>1)&1,k==='water'&&wy>=130&&wx<118,waterBand);
+  const {px,depths}=materialTile(k,adj,v,season,group,(wy>>1)&1,k==='water'&&wy>=130&&wx<118,waterBand,k==='grass'?meadowAccent(wx,wy):0);
   for(let i=0;i<N;i++){
    const off=(y*N+i)*width+x*N;
    target.set(px.subarray(i*N*4,(i+1)*N*4),off*4);

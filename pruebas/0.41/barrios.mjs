@@ -15,7 +15,27 @@ function add(a,b,r,plaza=false){
  return s;
 }
 function road(r,...pts){for(let i=1;i<pts.length;i++)roads.push(add(pts[i-1],pts[i],r))}
-for(const {width,pts} of VILLA_STREETS)road(width*.43,...pts);
+/** Runs of roughly four cells along the dominant axis, with perpendicular
+ * elbows. Never rotate or compress the stone to trace the survey vector. */
+export function orthogonalStreet(pts){
+ const path=[];
+ const put=(x,y)=>{const a=path.at(-1);if(!a||a[0]!==x||a[1]!==y)path.push([x,y]);};
+ for(let i=0;i<pts.length;i++){
+  const [x,y]=pts[i].map(v=>Math.floor(v)+.5);
+  if(i===0){put(x,y);continue;}
+  const [a,b]=path.at(-1), dx=x-a,dy=y-b;
+  if(!dx||!dy){put(x,y);continue;}
+  const horizontal=Math.abs(dx)>=Math.abs(dy), main=horizontal?dx:dy,cross=horizontal?dy:dx;
+  const n=Math.max(1,Math.round(Math.abs(main)/4));
+  for(let j=1;j<=n;j++){
+   const along=Math.round(main*j/n),step=Math.round(cross*j/n),before=Math.round(cross*(j-1)/n);
+   if(horizontal){put(a+along,b+before);put(a+along,b+step);}
+   else{put(a+before,b+along);put(a+step,b+along);}
+  }
+ }
+ return path;
+}
+for(const {width,pts} of VILLA_STREETS)road(width*.43,...orthogonalStreet(pts));
 road(1.75,[87.5,50],[87.5,56],[88.5,61]);
 road(1.42,[15.5,69.5],[30,69.6],[40,69.6],[48,68.6],[61,69.6],[73,69.5],[86,69.5],[98,67.5],[103,67]);
 road(1.72,[11,81],[15,84],[18,89],[24,90],[32,86.5],[43,89],[57,89],[68,87]);
@@ -29,9 +49,16 @@ road(1.6,[48.5,119],[48,122],[49,125]);
 road(1.6,[82.5,119],[82,122],[84,125]);
 for(const {y,gaps} of VILLA_TERRACE_PROTECT)
  for(const x of gaps)road(2.34,[x+.5,y-2.2],[x+.5,y+2.6]);
-// Rounded plazas leave the building fronts and the market visually distinct.
-for(const [x,y,u,v,r] of [[70,88.6,79,88.6,7.65],[68,99.8,88,99.8,3.8],[51,65.6,60,65.6,3.9],[21,66,29,66,2.7],[29,86,44,86,3.6],[97,96,105,96,3.1],[14,81,18,81,3.4]])
- add([x,y],[u,v],r,true);
+// Authored axes and softly clipped corners, never a circular crop of a
+// rectangle of paving. The ceramic compass rose is a separate inlay.
+const courts=[
+ [64,82,85,96,2],[65,97,91,103,1],[49,62,64,69,1],
+ [19,64,31,69,1],[27,83,47,90,1],[95,94,108,99,1],[12,78,20,84,1]
+];
+const inCourt=(x,y)=>courts.some(([l,t,r,b,cut])=>{
+ if(x<l||x>r||y<t||y>b)return false;
+ return Math.min(x-l,r-x)+Math.min(y-t,b-y)>=cut;
+});
 function fraction(s,x,y){return Math.max(0,Math.min(1,((x-s.x)*s.dx+(y-s.y)*s.dy)*s.inv))}
 export function connectPatio(x,y,w){
  if(x<8||x>111||y<53||y>110)return;
@@ -67,14 +94,15 @@ function surveyTile(tx,ty){
  if(tileMemo.has(key))return tileMemo.get(key);
  const x=tx+.5,y=ty+.5;
  const list=bins.get(Math.floor(y/8)*32+Math.floor(x/8));
- let d=-20,square=-20;
+ let d=-20;
  if(list)for(const s of list){
   const t=fraction(s,x,y),u=x-s.x-t*s.dx,v=y-s.y-t*s.dy;
   const q=s.r-Math.hypot(u,v);
-  if(s.plaza)square=Math.max(square,q);
+
   d=Math.max(d,q);
  }
- const tile={stone:d>0,court:square>0};
+ const court=inCourt(tx,ty);
+ const tile={stone:d>0||court,court};
  tileMemo.set(key,tile);return tile;
 }
 export function villaPavingTile(tx,ty){

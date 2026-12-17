@@ -4,7 +4,7 @@
 import atlas from './piezas.mjs';
 import {pieces as taller} from './taller-rects.mjs';
 import {villaSprites} from './villa-oficios-sprites.mjs';
-import {residentFacadeFrame} from './resident-house-art.mjs?v=0423';
+import {residentFacadeFrame} from './resident-house-art.mjs?v=0424';
 
 const benches=new Set([64,254,279,299,315,316,317]);
 const tables=new Set([55,56,57,69]);

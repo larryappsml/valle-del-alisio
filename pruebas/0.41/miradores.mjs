@@ -1,4 +1,4 @@
-import {RETAINING_PILOT_ROW,RETAINING_HEIGHT,retainingRuns,drawRetainingFace} from './villa-retaining.mjs';
+import {builtTerraces,retainingRuns,drawRetainingFace,drawStoneFlight} from './villa-retaining.mjs?v=0424';
 import {strata} from './riscos-arte.mjs';
 import {portals} from './portales-rects.mjs';
 let art;
@@ -16,15 +16,16 @@ function band(n){
  return bands.get(n);
 }
 const retainingFaces=new Map();
-function pilotFace(g,run,y,n,season,stairs){
- const key=[run.start,run.end,season].join('/');
- const x=run.start*16,top=(y+1)*16-RETAINING_HEIGHT-5;
+function levelStrip(g,run,y,n,season,stairs,height,profile){
+ const key=[y,run.start,run.end,run.ground,season].join('/');
+ const x=run.start*16,top=(y+1)*16-height-5;
  if(!retainingFaces.has(key)){
   const c=document.createElement('canvas');
-  c.width=(run.end-run.start)*16;c.height=RETAINING_HEIGHT+16;
+  c.width=(run.end-run.start)*16;c.height=height+9;
   const layer=c.getContext('2d');layer.imageSmoothingEnabled=false;
   layer.translate(-x,-top);
-  drawRetainingFace(layer,run,y,band(n),season,stairs);
+  if(run.ground==='stair')drawStoneFlight(layer,run,y,height,profile);
+  else drawRetainingFace(layer,run,y,band(n),season,stairs,height,profile);
   retainingFaces.set(key,c);
  }
  g.drawImage(retainingFaces.get(key),x,top);
@@ -75,44 +76,18 @@ for(const [id,pts] of Object.entries({
  lavanda:[[16,59],[33,58],[68,57],[25,75],[50,77],[82,76],[33,102],[57,99],[59,110],[107,117],[93,114],[102,112]],
  luz:[[28,69],[36,69],[57,69],[65,69],[83,69],[91,69],[34,91],[42,91],[39,102],[72,102],[80,102],[42,115],[54,115],[76,115],[88,115]]
 }))for(const [x,y] of pts)gardens.push([id,x,y]);
-export const levels=[[11,72,93,3,40],[10,94,50,3,33],[35,105,66,3,36],[13,118,86,1,45],[119,36,70,1,39],[207,48,70,1,34]];
+export const levels=builtTerraces;
 export function terraces(g,{left,right,top,bottom},stack,get,occupied=()=>false,season='spring'){
  if(!art)return;
  g.save();g.scale(2,2);g.imageSmoothingEnabled=false;
- for(const [x,y,w,n,height] of levels){
+ for(const [x,y,w,n,height,profile] of levels){
   if(y<top-1||y>bottom+4||x>right||x+w<left)continue;
-  const foot=(y+1)*16;
-  if(y===RETAINING_PILOT_ROW){
-   const runs=retainingRuns(x,y,w,get);
-   for(const [i,run] of runs.entries()){
-    if(run.end<left||run.start>right)continue;
-    const a=run.start*16,width=(run.end-run.start)*16;
-    if(run.ground==='rock'){
-     pilotFace(g,run,y,n,season,{
-      left:runs[i-1]?.ground==='stair',right:runs[i+1]?.ground==='stair'
-     });
-    }else if(run.ground==='stair'){
-     g.drawImage(art,...portals.gradas,a,foot-RETAINING_HEIGHT+3,width,RETAINING_HEIGHT-2);
-    }
-   }
-   continue;
-  }
-  for(let i=x;i<x+w;){
-   const start=i,k=get(i,y)?.ground;
-   while(i<x+w&&get(i,y)?.ground===k)i++;
-   if(i<left||start>right)continue;
-   const a=start*16,width=(i-start)*16;
-   if(k==='rock'){
-    g.fillStyle='#301d3938';g.fillRect(a,foot,width,3);
-    g.fillStyle='#301d391a';g.fillRect(a+2,foot+3,width-4,4);
-    for(let j=0;j<width;){
-     const u=(a+j+13*y)%512,len=Math.min(width-j,512-u);
-     g.drawImage(band(n),u,0,len,40,a+j,foot-height,len,height);
-     j+=len;
-    }
-   }else if(k==='stair'||k==='pave'&&width<=80){
-    g.drawImage(art,...portals.gradas,a,foot-height-2,width,height+4);
-   }
+  const runs=retainingRuns(x,y,w,get);
+  for(const [i,run] of runs.entries()){
+   if(run.end<left||run.start>right||!['rock','stair'].includes(run.ground))continue;
+   levelStrip(g,run,y,n,season,{
+    left:runs[i-1]?.ground==='stair',right:runs[i+1]?.ground==='stair'
+   },height,profile);
   }
  }
  for(const [id,x,y] of gardens){

@@ -1,3 +1,4 @@
+import {builtTerraceAt} from './villa-retaining.mjs';
 import {strata} from './riscos-arte.mjs';
 import {terrainArt} from './tierra-arte.mjs';
 /** Relief on a 16 px tile grid. Mountain faces follow the existing ground mask
@@ -163,7 +164,7 @@ export function paintRelief(g,cx,cy,season,read){
  const p=palette.town;
  for(let v=-1;v<=17;v++)for(let u=0;u<16;u++){
   const x=cx+u,y=cy+v,c=read(x,y);if(!ledgeKind(x,y,c)||c.ground!=='rock')continue;
-  const left=read(x-1,y),right=read(x+1,y),above=read(x,y-1),below=read(x,y+1);
+  const left=read(x-1,y),right=read(x+1,y),above=read(x,y-1);
   const x0=u*16,base=v*16+15,first=!ledgeKind(x-1,y,left),last=!ledgeKind(x+1,y,right);
   for(let i=0;i<16;i++){
    const wx=x*16+i;
@@ -172,12 +173,8 @@ export function paintRelief(g,cx,cy,season,read){
    const roll=0;
    const top=Math.max(base-21+roll+shift,above?.ground==='stair'?v*16:-999);
    const foot=base-Math.floor(shift/2);
-   if(below&&!below.solid&&!['water','bridge','stair','rock'].includes(below.ground)){
-    for(let k=1;k<=5-drop(shift);k++){
-     g.fillStyle=k<3?'rgba(75,58,50,.29)':'rgba(75,58,50,.12)';
-     g.fillRect(x0+i,foot+k,1,1);
-    }
-   }
+   // Exterior terrace strips now own the shallow contact shadow. The
+   // static native masonry backup is still available in each ground chunk.
    for(let j=Math.max(top,0);j<=Math.min(foot,255);j++){
     const a=j-top,b=foot-j,wy=cy*16+j;
     let color=a===0?p[3]:a===1?(season==='winter'?'#e1e4dc':p[5]):a===2?p[4]:b<2?p[0]:p[masonry(wx,wy)];
@@ -197,7 +194,6 @@ export function paintRelief(g,cx,cy,season,read){
   }
  }
 }
-const drop=n=>n>1?1:0;
 const cuts=[
  [8,9,30,35,32,35],[22,23,30,35,32,35],
  [41,44,13,19,16,19],[45,48,37,42,38,41],[86,89,46,52,47,51],[103,106,39,45,40,44],
@@ -212,7 +208,7 @@ export function treads(c){
  return !a||c.wy>=a[4]&&c.wy<=a[5];
 }
 export function paintStair(g,u,v,c,read){
- if(!treads(c))return;
+ if(!treads(c)||builtTerraceAt(c.wx,c.wy))return;
  const x=c.wx,y=c.wy,x0=u*16,y0=v*16,p=palette.town;
  const stair=(i,j)=>treads(read(x+i,y+j));
  const sideL=!stair(-1,0),sideR=!stair(1,0),top=!stair(0,-1),bottom=!stair(0,1);
