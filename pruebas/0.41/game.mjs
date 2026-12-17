@@ -84,6 +84,7 @@ import {KIT_TOOLS,loadKit,hasTool,buyKitTool,kitEntry,equipBeltSlot,equipKitItem
 import {renderInventory,renderBelt} from './inventory-ui.mjs';
 import {drawPortrait,PORTRAIT_W,PORTRAIT_H} from './portraits.mjs';
 import {drawVillaPortrait} from './villa-actors.mjs';
+import {drawGeneratedPortrait, generatedNeighborsReady} from './generated-neighbors.mjs';
 import {voiceMood,spriteMood} from './conversation-art.mjs';
 import {villageVoice} from './village-voices.mjs';
 import {panelEmblems,mapEmblem,itemEmblem} from './ui-icons.mjs';
@@ -1030,6 +1031,14 @@ function openConversation(id,line,moment){
  $('voice-name').textContent=npc.name;$('voice-role').textContent=npc.role;
  renderConversation();$('voice-close').focus({preventScroll:true});
 }
+function paintResidentFace(face,id,mood,hasVillaFallback=false){
+ const brush=face.getContext('2d');
+ brush.imageSmoothingEnabled=false;
+ brush.clearRect(0,0,face.width,face.height);
+ if(!drawGeneratedPortrait(brush,id)&&!(hasVillaFallback&&drawVillaPortrait(brush,id,0,0,{expression:mood}))){
+  drawPortrait(brush,id,0,0,hasVillaFallback?{expression:mood,framed:false}:{expression:mood});
+ }
+}
 function renderConversation(){
  if(!conversation)return;
  const {npc,line,moment}=conversation,body=$('voice-actions');body.replaceChildren();
@@ -1039,8 +1048,7 @@ function renderConversation(){
  if(face.width!==PORTRAIT_W)face.width=PORTRAIT_W;
  if(face.height!==PORTRAIT_H)face.height=PORTRAIT_H;
  face.dataset.expression=mood;
- const brush=face.getContext('2d');brush.imageSmoothingEnabled=false;brush.clearRect(0,0,PORTRAIT_W,PORTRAIT_H);
- if(!drawVillaPortrait(brush,npc.id,0,0,{expression:mood})) drawPortrait(brush,npc.id,0,0,{expression:mood,framed:false});
+ paintResidentFace(face,npc.id,mood,true);
  $('voice-text').textContent=line;
  const ids=Object.keys(state.inventory).filter(k=>E.ITEMS[k]&&E.ITEMS[k].kind!=='collectible'&&E.itemCount(state,k)>0&&!['seed','decoration'].includes(E.ITEMS[k].kind));
  if(ids.length&&state.friendship[npc.id].giftDay!==state.day){
@@ -1166,9 +1174,19 @@ function arrivalChapter(){
  $('arrival-skip').textContent=prologue.replay?'Volver a la partida':'Saltar introducción';
  next.textContent=last?(prologue.replay?'Volver a la partida':'Abrir la cancela'):'Continuar';
  portrait.hidden=!c.portrait;
- if(c.portrait){portrait.width=PORTRAIT_W;portrait.height=PORTRAIT_H;drawPortrait(portrait.getContext('2d'),c.portrait,0,0,{expression:voiceMood(c.portrait)});}
+ if(c.portrait){portrait.width=PORTRAIT_W;portrait.height=PORTRAIT_H;paintResidentFace(portrait,c.portrait,voiceMood(c.portrait));}
  next.focus();
 }
+// If a dialog opened during an unusually slow PNG load, repaint just its
+// portrait. Leave conversation choices, focus and progress completely alone.
+generatedNeighborsReady.then(ok=>{
+ if(!ok)return;
+ if(conversation)paintResidentFace($('voice-face'),conversation.npc.id,conversation.mood,true);
+ if(prologue){
+  const id=CHAPTERS[prologue.index]?.portrait;
+  if(id)paintResidentFace($('arrival-portrait'),id,voiceMood(id));
+ }
+});
 function endArrival(){
  if(!prologue)return;
  const {replay}=prologue;prologue=null;arrival.close();delete $('game').dataset.prologue;

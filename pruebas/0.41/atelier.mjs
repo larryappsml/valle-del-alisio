@@ -17,6 +17,7 @@ function brushes(g,seed){
 }
 const ink='#422e40', timber='#743d34',honey='#df9352',cream='#ffdf98'
 import {illustrated} from './illustration.mjs'
+import {drawGeneratedNeighbor} from './generated-neighbors.mjs';
 import {drawCrop,drawFurrow} from './farm-crops.mjs'
 import {stampPerson} from './farm-actors.mjs'
 import {drawFarmObject} from './farm-objects.mjs'
@@ -96,7 +97,7 @@ export function person(g,x,y,o){
  const key=frameKey(o)
  const [,oval]=brushes(g,0)
  oval('#182e4255',x+16,y+28,12,4)
- if(drawVillaPerson(g,x,y,o)||drawHero(g,x,y,key)||drawNeighbor(g,x,y,o))return key
+ if(drawGeneratedNeighbor(g,x,y,o)||drawVillaPerson(g,x,y,o)||drawHero(g,x,y,key)||drawNeighbor(g,x,y,o))return key
  const scale=density===3&&loaded?3:2
  stampPerson(g,scale===3?large:atlas,(scale===3?triple:frames)[key],key,scale,x+16,y+29)
  return key
