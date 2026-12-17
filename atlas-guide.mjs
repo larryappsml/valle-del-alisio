@@ -22,7 +22,7 @@ export function guide(host,grid,s,go,where=null){
  const picture=document.createElement('div');
  picture.className='valley-picture';
  const img=document.createElement('img');
- img.src='./assets/alisio-valle.png';
+ img.src='./assets/mapa-editor/atlas-jugable.png';
  img.alt='Valle del Alisio, desde la sierra a la desembocadura';
  picture.append(img);
  if(where){

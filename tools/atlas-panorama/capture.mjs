@@ -49,8 +49,8 @@ try{
  const context=await browser.newContext({viewport:{width:1536,height:1024},serviceWorkers:'block',reducedMotion:'reduce'});
  await context.addInitScript(s=>{
   if(location.hostname==='127.0.0.1'){
-   localStorage.setItem('valle-del-alisio-v1',JSON.stringify(s));
-   localStorage.setItem('alisio-desktop',JSON.stringify({zoom:1,volume:0,reduced:true}));
+   localStorage.setItem('valle-del-alisio-tilemap-original-v1',JSON.stringify(s));
+   localStorage.setItem('alisio-tilemap-original-desktop',JSON.stringify({zoom:1,volume:0,reduced:true}));
   }
  },fresh);
  const page=await context.newPage(),errors=[];

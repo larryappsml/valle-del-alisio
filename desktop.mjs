@@ -1,6 +1,6 @@
 import {ART_UNITS_PER_PIXEL} from './pixel-grid.mjs';
 import * as E from './engine.mjs'
-const pref='alisio-desktop'
+const pref='alisio-tilemap-original-desktop'
 export const settings={zoom:0,volume:25,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,bindings:{}}
 try{Object.assign(settings,JSON.parse(localStorage.getItem(pref)))}catch{}
 function persist(){try{localStorage.setItem(pref,JSON.stringify(settings))}catch{}}

@@ -1,3 +1,4 @@
+import {drawEditorObject} from './mapa-editor.mjs';
 import {album,tiles as ceramics,ceramic} from './azulejos.mjs';
 import {drawProductionFurrow,drawProductionOrchard,drawProductionOre,drawProductionCoop,drawProductionPort} from './produccion-mundo.mjs';
 import {ORIGINS,WORLD_BOUNDS,toWorld,worldCell,scene,piece,populate,services,refreshPeople,arrive,entryAt,pins,nearest} from './valle.mjs';
@@ -69,7 +70,7 @@ const ui=Object.fromEntries(['world','area','calendar','clock','money','quest-te
 const output=ui.world.getContext('2d',{alpha:false});
 const worldPixels=document.createElement('canvas');
 const ctx=worldPixels.getContext('2d',{alpha:false});
-const key='valle-del-alisio-v1', keys=new Set();
+const key='valle-del-alisio-tilemap-original-v1', keys=new Set();
 let saved=null;try{saved=JSON.parse(localStorage.getItem(key))}catch{}
 migrateCast(saved);
 W.registerWorkshop();installRelics(E.ITEMS);registerAlborItems(E.ITEMS);
@@ -1519,7 +1520,7 @@ function render(now,dt,figure=null){
   }
  }
  if(nextAction&&route.length){const p=worldPos(nextAction.map||state.location,nextAction.x,nextAction.y);outline(p.x,p.y,'#ffe690');}
- if(!mine())for(const o of stack)if(o.kind!=='piece')castPixelShadow(ctx,o.kind,o.x*T,o.y*T,state.season,state.rain?.5:1);
+ if(!mine())for(const o of stack)if(o.kind!=='piece'&&o.kind!=='tilemap-piece')castPixelShadow(ctx,o.kind,o.x*T,o.y*T,state.season,state.rain?.5:1);
  const figurePos=figure?worldPos(state.location,figure[0],figure[1]):{x:vX,y:vY};
  stack.push({...figurePos,kind:'player'});
  const pull=retrieval?(now-retrieval.start)/470:1
@@ -1530,6 +1531,7 @@ function render(now,dt,figure=null){
  for(const o of stack){
    const mark=o.map==='farm'&&impactMarks.get((o.sx??o.x)+','+(o.sy??o.y)),pulse=!reduced&&mark&&mark.until>now?Math.sin((mark.until-now)*.072)*1.75:0;
    const x=snapArt(o.x*T+pulse),y=snapArt(o.y*T);
+   if(o.kind==='tilemap-piece'){drawEditorObject(ctx,o);continue;}
    if(o.kind==='azulejo'){
     ctx.save();ctx.scale(2,2);ceramic(ctx,x/2+8,y/2+15,o.i,state.life.flags[o.id],reduced?0:now);ctx.restore();continue;
    }

@@ -1,3 +1,4 @@
+import {importedMaterial,paintEditorGround,editorObjects} from './mapa-editor.mjs';
 import {paintRecorrido,drawRecorridoPiece} from './recorrido-decor.mjs';
 import {tiles} from './azulejos.mjs';
 import {villaLandscape,portLandscape,villaDecorationCandidates,protectsVilla} from './villa-plan.mjs';
@@ -5,7 +6,7 @@ import {drawVillaPropArt,SHOPS,HABITATS,THRESHOLDS} from './villa-oficios.mjs';
 import {sierraLandscape,paintSierraMoss,sierraDecorationCandidates} from './sierra-polish.mjs';
 import {farmLandscape,FARM_DECOR,farmDecorCanPlace,farmKeepsLegacyPiece} from './farm-plan.mjs';
 import {paintWaterworks} from './river-waterworks.mjs';
-import {isSierraShelf,makeReliefProfile,paintRelief,paintStair} from './terrazas-relieve.mjs';
+import {makeReliefProfile,paintRelief,paintStair} from './terrazas-relieve.mjs';
 import {densitySpots} from './costa-densidad.mjs';
 import {drawProductionPiece} from './produccion-mundo.mjs';
 import {nearBed,courtyard,accents,wildlife} from './primavera.mjs';
@@ -44,8 +45,7 @@ function owner(c,map){
  c.map=map;c.x=c.wx-ORIGINS[map].x;c.y=c.wy-ORIGINS[map].y;
 }
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){
- const sample=terrainAt(x+.5,y+.5),c={wx:x,wy:y,ground:sample.k,base:sample};
- if(sample.k==='rock'&&isSierraShelf(x+.5,y+.5,terrainAt)){c.ground='grass';c.highShelf=true;}
+ const sample=terrainAt(x+.5,y+.5),c={wx:x,wy:y,ground:importedMaterial(x+.5,y+.5,sample.k),base:sample};
  owner(c,district(x,y));grid.push(c);
 }
 function surface(x,y,k){
@@ -471,16 +471,23 @@ export function piece(g,o,time,hero={}){
 }
 export function scene(g,s,box,time,stack,visible,gone){
  const {left:l,right:r,top:t,bottom:b}=box;
- for(let y=t>>4;y<=b>>4;y++)for(let x=l>>4;x<=r>>4;x++)g.drawImage(chunk(x,y,s.season),x*512,y*512,512,512);
- warm(l,t,r,b,s.season);
+ const editorFloor=paintEditorGround(g,box);
+ if(!editorFloor){
+  for(let y=t>>4;y<=b>>4;y++)for(let x=l>>4;x<=r>>4;x++)g.drawImage(chunk(x,y,s.season),x*512,y*512,512,512);
+  warm(l,t,r,b,s.season);
+ }
  wildlife(g,box,time,get);
  paintLagoLandscape(g,s,box,time,stack,get,(x,y)=>spots.has(index(x,y))||rows[y]?.some(p=>p.x===x&&p.type!=='wave'));
- paintWaterworks(g,box);
- paintRecorrido(g,box,stack,get,(x,y)=>spots.has(index(x,y))||rows[y]?.some(o=>o.x===x&&(o.type==='house'||o.type==='tree')));
+ if(editorFloor)stack.push(...editorObjects(box));
+ else {
+  paintWaterworks(g,box);
+  paintRecorrido(g,box,stack,get,(x,y)=>spots.has(index(x,y))||rows[y]?.some(o=>o.x===x&&(o.type==='house'||o.type==='tree')));
+ }
  const inView=(x,y)=>x>=l-10&&x<=r+10&&y>=t-2&&y<=b+11;
  for(const p of landscapeDetails)if(inView(p.x,p.y))stack.push(p);
  for(let y=Math.max(0,t-2);y<=Math.min(H-1,b+11);y++)for(const p of rows[y])if(inView(p.x,y)&&farmKeepsLegacyPiece(p,get(p.x,p.y))){
-  if(p.type==='deck'||p.type==='wave')piece(g,p,time);else stack.push(p);
+  if(editorFloor&&p.id===140&&p.x===222&&p.y===151)continue; // El círculo de la edición original ya se dibuja desde sus teselas.
+  if(p.type==='deck'||p.type==='wave'){if(!editorFloor)piece(g,p,time);}else stack.push(p);
  }
  for(let y=t;y<=b+2;y++)for(let x=l;x<=r;x++){
   const c=get(x,y);if(!c)continue;
