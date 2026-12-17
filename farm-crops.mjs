@@ -1,3 +1,4 @@
+import {drawProductionCrop} from './production-crops.mjs';
 // Original 16 × 16 pixel crop frames. One sprite occupies exactly one cell.
 // Logical 32-unit world coordinates are unchanged; no fractional sample sizes.
 export const cropArtIds=Object.freeze(['turnip','radish','berry','wild','bean','snowpea','wheat','corn','melon','pumpkin','frost','beet','eggplant','potato']);
@@ -160,6 +161,7 @@ export function cropFrame(id,stage=0){
  return nativeFrames.get(id)?.[Math.max(0,Math.min(3,stage|0))]??null;
 }
 export function drawCrop(g,x,y,o){
+ if(drawProductionCrop(g,x,y,o))return true;
  const f=cropFrame(o.crop,o.stage);if(!f)return false;
  const k=o.crop+'/'+Math.max(0,Math.min(3,o.stage|0));
  let source=cache.get(k);

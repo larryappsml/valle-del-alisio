@@ -1,4 +1,5 @@
 import {album,tiles as ceramics,ceramic} from './azulejos.mjs';
+import {drawProductionFurrow,drawProductionOrchard,drawProductionOre,drawProductionCoop,drawProductionPort} from './produccion-mundo.mjs';
 import {ORIGINS,WORLD_BOUNDS,toWorld,worldCell,scene,piece,populate,services,refreshPeople,arrive,entryAt,pins,nearest} from './valle.mjs';
 import {guide} from './atlas-guide.mjs';
 import {setShifts,installSites,secondShift} from './valley-residents.mjs';
@@ -57,6 +58,7 @@ import {drawLandmark} from './landmarks-art.mjs';
 import {KIT_TOOLS,loadKit,hasTool,buyKitTool,kitEntry,equipBeltSlot,equipKitItem,clearKitSelection} from './kit.mjs';
 import {renderInventory,renderBelt} from './inventory-ui.mjs';
 import {drawPortrait,PORTRAIT_W,PORTRAIT_H} from './portraits.mjs';
+import {drawVillaPortrait} from './villa-actors.mjs';
 import {voiceMood,spriteMood} from './conversation-art.mjs';
 import {villageVoice} from './village-voices.mjs';
 import {panelEmblems,mapEmblem,itemEmblem} from './ui-icons.mjs';
@@ -905,7 +907,7 @@ function renderPanel(){
      const bar=el('div',null,'fishbar');
      fishWindow=el('span',null,'fish-target');fishPointer=el('span',null,'fish-pointer');
      const width=2*(1-state.fishing.difficulty)/2.15;
-     const fish=el('canvas');fish.width=34;fish.height=32;fish.style.cssText='width:68px;image-rendering:pixelated';drawObject(fish.getContext('2d'),'fish',0,0,{seed:1,type:state.fishing?.id});b.append(fish);
+     const fish=el('canvas');fish.width=34;fish.height=32;fish.style.cssText='width:68px;image-rendering:pixelated';drawObject(fish.getContext('2d'),'fish',0,0,{seed:1,type:state.fishing?.id,fishingIcon:true});b.append(fish);
      fishWindow.style.left=100*(state.fishing.target-width/2)+'%';fishWindow.style.width=width*100+'%';bar.append(fishWindow,fishPointer);b.append(bar);
      btn(b,'Recoger',()=>{const p=fishPhase(performance.now()),delta=Math.abs(p-state.fishing.target);const r=E.reel(state,Math.max(0,1-delta*2.15));retrieval={start:performance.now(),caught:r.ok,type:r.id};react(r,2300);renderPanel()});
    }
@@ -1014,7 +1016,7 @@ function renderConversation(){
  if(face.height!==PORTRAIT_H)face.height=PORTRAIT_H;
  face.dataset.expression=mood;
  const brush=face.getContext('2d');brush.imageSmoothingEnabled=false;brush.clearRect(0,0,PORTRAIT_W,PORTRAIT_H);
- drawPortrait(brush,npc.id,0,0,{expression:mood,framed:false});
+ if(!drawVillaPortrait(brush,npc.id,0,0,{expression:mood})) drawPortrait(brush,npc.id,0,0,{expression:mood,framed:false});
  $('voice-text').textContent=line;
  const ids=Object.keys(state.inventory).filter(k=>E.ITEMS[k]&&E.ITEMS[k].kind!=='collectible'&&E.itemCount(state,k)>0&&!['seed','decoration'].includes(E.ITEMS[k].kind));
  if(ids.length&&state.friendship[npc.id].giftDay!==state.day){
@@ -1449,7 +1451,7 @@ function render(now,dt,figure=null){
        if(t.decor==='path')drawTile(ctx,'stone',px,py,{season:state.season,seed:x*137+y});
        if(t.tilled){
          const soil=t.tilled?{n:farmTile(x,y-1,map)?.tilled,s:farmTile(x,y+1,map)?.tilled,w:farmTile(x-1,y,map)?.tilled,e:farmTile(x+1,y,map)?.tilled}:null;
-         drawTile(ctx,t.watered?'wet':'tilled',px,py,{season:state.season,time:reduced?0:now,seed:x*127+y,soil});
+         if(!drawProductionFurrow(ctx,px,py,t,soil,(u,v)=>farmTile(x+u,y+v,map)?.tilled))drawTile(ctx,t.watered?'wet':'tilled',px,py,{season:state.season,time:reduced?0:now,seed:x*127+y,soil});
        }
        const tree=E.treeAt(state,x,y);
        if(tree)stack.push({x:wx,y:wy,map,sx:x,sy:y,kind:'planted-orchard',opts:tree});
@@ -1477,14 +1479,27 @@ function render(now,dt,figure=null){
      }
      if(map==='farm'&&state.coop){
        push({x:coopSite.x,y:coopSite.y,kind:'barn',label:'Gallinero'});
-       for(let i=0;i<state.ducks;i++)push({x:coopSite.x-1+i*.7,y:coopSite.y+1.7,kind:'duck'});
-       for(let i=0;i<state.coop.birds;i++)push({x:coopSite.x+.2+(i%3)*.52+Math.sin(now*.0018+i)*.12,y:coopSite.y+1.25+Math.cos(now*.001+i)*.28,kind:'chicken'});
+       // Fauna renders around the coop; these offsets never affect saved actors or collision.
+       for(let i=0;i<state.ducks;i++)push({x:coopSite.x-1.25+i*.88,y:coopSite.y+1.9+(i%2)*.28,kind:'duck',opts:{direction:i%2?'left':'right'}});
+       for(let i=0;i<state.coop.birds;i++){
+         const phase=now*.0018+i,t=reduced?0:phase;
+         const x=coopSite.x+(i%2)*.98+.30+Math.sin(t)*.12;
+         const y=coopSite.y+1.25+Math.floor(i/2)*.59+(reduced?0:Math.cos(now*.001+i)*.17);
+         const motion=state.minute>=1200||state.minute<380?'sleep':Math.abs(Math.cos(t))>.72?'walk':'peck';
+         const direction=Math.cos(t)<0?'left':'right';
+         push({x,y,kind:'chicken',opts:{direction,motion,coat:i%2?'brown':'white'}});
+       }
      }
    }else{
      for(let x=6;x<35;x+=7)for(let y of [5,13,24])push({x,y,kind:'torch'});
      push({x:20,y:4,kind:'portal'});push({x:20,y:23,kind:'portal'});
-     for(const o of state.mine.nodes)if(o.hp)push({...o,kind:'ore',opts:{ore:o.type,floor:state.mine.floor,name:o.type,color:({copper:'#d59266',quartz:'#eedcc8',amber:'#e5b35b',gem:'#84d1d2',coal:'#34434e'})[o.type]}});
-     for(const o of state.mine.enemies)if(o.hp)push({...enemyPosition(o,now),kind:'enemy',opts:{type:o.type,alert:o.warn,color:({slime:'#8fbc94',bat:'#967bb1',spirit:'#78c3cc'})[o.type]}});
+     for(const o of state.mine.nodes)if(o.hp)push({...o,kind:'ore',opts:{ore:o.type,damaged:o.hp<o.maxHp,floor:state.mine.floor,name:o.type,color:({copper:'#d59266',quartz:'#eedcc8',amber:'#e5b35b',gem:'#84d1d2',coal:'#34434e'})[o.type]}});
+     for(const o of state.mine.enemies)if(o.hp){
+       const anim=enemyMotion.get(o);
+       const lunge=anim?.lunge&&now<anim.start+anim.ms?Math.max(0,(now-anim.start)/anim.ms):undefined;
+       const direction=state.x<o.x?'left':'right';
+       push({...enemyPosition(o,now),kind:'enemy',opts:{type:o.type,alert:o.warn,lunge,direction,color:({slime:'#8fbc94',bat:'#967bb1',spirit:'#78c3cc'})[o.type]}});
+     }
    }
  }
  const f=front(),fWorld=worldPos(state.location,f.x,f.y);
@@ -1518,7 +1533,7 @@ function render(now,dt,figure=null){
    if(o.kind==='azulejo'){
     ctx.save();ctx.scale(2,2);ceramic(ctx,x/2+8,y/2+15,o.i,state.life.flags[o.id],reduced?0:now);ctx.restore();continue;
    }
-   if(o.kind==='piece'){if(night>.012&&state.life.switches[o.key]!==false&&[244,59,125,318].includes(o.id))lights.push({style:'harbor',x:x+16,y:y-64});piece(ctx,o,reduced?0:now,{...figurePos,season:state.season,switches:state.life.switches,night:night>.012,crest:o.id===73&&album(state).count===6});continue;}
+   if(o.kind==='piece'){if(night>.012&&state.life.switches[o.key]!==false&&[244,59,125,318].includes(o.id))lights.push({style:'harbor',x:x+16,y:y-64});piece(ctx,o,reduced?0:now,{...figurePos,season:state.season,minute:state.minute,switches:state.life.switches,night:night>.012,crest:o.id===73&&album(state).count===6});continue;}
    if(o.kind==='player'){
      if(now<wakeUntil&&!prologue&&!reduced&&state.location==='house'&&!moving){
        drawHeroWake(ctx,x,y,1-(wakeUntil-now)/1050,{dir:'down'});continue;
@@ -1545,7 +1560,8 @@ function render(now,dt,figure=null){
        drawSite(ctx,x,y,{...art,type:'lamp'});continue;
      }
      if(night>.012){const light=localEmission(o.kind,o.x,o.y);if(light)lights.push(light);}
-     if(o.kind==='planted-orchard')drawOrchard(ctx,x,y,art);
+     if(o.kind==='planted-orchard'){if(!drawProductionOrchard(ctx,x,y,art))drawOrchard(ctx,x,y,art);}
+     else if(o.kind==='ore'&&drawProductionOre(ctx,x,y,art)||o.kind==='barn'&&o.label==='Gallinero'&&drawProductionCoop(ctx,x,y)||state.location==='mine'&&o.kind==='portal'&&drawProductionPort(ctx,x,y,state.mine.floor,state.mine.opened&&o.y===4)){}
      else if(!drawStreetLamp(ctx,o.kind,x,y,art)&&!drawVillaProp(ctx,o.kind,x,y,art)&&!drawPlazaProp(ctx,o.kind,x,y,art)&&!drawGeoProp(ctx,o.kind,x,y,art))drawObject(ctx,o.kind,x,y,art);
      if(!reduced&&o.opts?.formerly&&mark?.gone&&mark.until>now)drawTreeFall(ctx,x,y,(now-mark.born)/(mark.until-mark.born),o.opts.formerly==='pine');
      if(!reduced&&['farmhouse','shop','inn','shopfront'].includes(o.type||o.kind)&&mapFor(o.map)?.objects.some(v=>v.npc&&visibleObject(v,o.map)&&Math.abs(v.x-o.sx)<6&&Math.abs(v.y-o.sy)<5)){

@@ -3,6 +3,8 @@
    se pinta por píxel nativo (16 por casilla), así que orillas, caminos y peñas
    siguen las mismas curvas que el dibujo y no la rejilla. */
 import {PLANO_W,PLANO_H,PLANO_ORDEN,PLANO_CAPAS} from './plano-terreno.mjs';
+import {reliefGround} from './terrazas-relieve.mjs';
+import {paintProduction} from './produccion-terreno.mjs';
 export {PLANO_W,PLANO_H};
 const PX=16,CW=PLANO_W+1;
 const decode=s=>{
@@ -42,7 +44,6 @@ const PAL={
  autumn:{grass:ramp(['#7a6a1f','#9a8526','#b89b32','#cfb453','#e6d48c']),flower:ramp(['#e9823e','#c9462f','#f7d27a'])},
  winter:{grass:ramp(['#8aa3a8','#a9bfc2','#c9dadb','#e2eded','#f7fbfb']),flower:ramp(['#ffffff','#dfe9f2','#c7d6e4'])}
 };
-const PATH=ramp(['#c98d34','#e9ae3c','#f7c766','#fcd47b','#fee393']);
 const PAVE=ramp(['#8d7a78','#b29d96','#caa99e','#dcc0b6','#eedad1']);
 const ROCK=ramp(['#4e3e46','#6f5d63','#8f7c7f','#ad9b9b','#d2c2bc']);
 const SAND=ramp(['#d29a66','#ebc183','#f6d596','#fde4a6','#fef1d1']);
@@ -54,22 +55,28 @@ function grassPx(x,y,s,d){
  // Hierba limpia, estilo de granja en 16 px: grandes manchas suaves y matas sueltas, sin ruido.
  const g=PAL[s]||PAL.spring,m=vnoise(x,y,22,2)+(hash(x,y,9)-.5)*.08;
  let c=g.grass[2];
- if(m<.3)c=g.grass[1];else if(m>.74)c=g.grass[3];
+ if(x<1776&&y<848){
+  const light=vnoise(x,y,31,64),tu=vnoise(x,y,7,9);
+  c=mix(g.grass[2],g.grass[light>.50?3:1],Math.abs(light-.5)*.81+Math.abs(tu-.5)*.42);
+ }else if(m<.3)c=g.grass[1];else if(m>.74)c=g.grass[3];
  // Matas: trazos verticales cortos, más oscuros abajo.
  const tuft=hash(x>>2,y>>2,3);
- if(tuft>.93&&(x&3)===1&&(y&3)<3)c=(y&3)===2?g.grass[1]:g.grass[3];
+ if(tuft>.93&&(x&3)===1&&(y&3)<3)c=mix(c,(y&3)===2?g.grass[1]:g.grass[3],.65);
  if(tuft<.012&&(x&3)===2&&(y&3)===1)c=g.flower[(hash(x,y,4)*3)|0];
  return c;
 }
 function pathPx(x,y,d){
- const m=vnoise(x,y,14,6)+(hash(x,y,8)-.5)*.1;
- let c=PATH[m<.4?2:3];
- if(hash(x>>1,y>>1,5)>.97)c=PATH[1];
- const rim=d*16+hash(x>>1,y>>1,42);
-   if(rim<1.15)c=[137,111,51];else if(rim<2.5)c=PATH[0];else if(rim<4)c=PATH[1];
- if(hash(x>>1,y>>1,7)>.985)c=PAVE[1];   // guijarros
+ const m=vnoise(x,y,19,6),n=hash(x>>1,y>>1,5),rim=d*16;
+ // Two colours of compacted earth, with a loose gravel verge rather than a hard contour.
+ let c=mix([194,157,94],[225,191,126],m);
+ if(rim<5){
+  const verge=vnoise(x,y,5,39);
+  c=mix(c,[121,109,66],Math.max(0,1-rim/5)*(.22+verge*.34));
+ }
+ if(n>.974)c=n>.993?[151,130,89]:mix(c,[245,216,163],.38);
  return c;
 }
+
 function pavePx(x,y,d){
  // Adoquín irregular: hileras desplazadas con piedras de anchura variable.
  const row=Math.floor(y/6),off=Math.floor(hash(row,0,8)*8),u=x+off,col=Math.floor(u/8);
@@ -81,7 +88,22 @@ function pavePx(x,y,d){
  return c;
 }
 function rockPx(x,y,d){
- // Stagger the strata. A broken lip catches the sun, then splits into facets.
+ // Diagonal slabs and long cracks rather than a repeating wall of equal bricks.
+ const alpine=x<1776&&y<848;
+ if(!alpine)return coastalStone(x,y,d);
+ const drift=Math.floor(x*.22+Math.sin(x*.037)*3+Math.sin(x*.098)*2);
+ const q=y+drift,r=Math.floor(q/14),v=q-14*r,l=x+(r&1)*11+(v>>2);
+ const c=Math.floor(l/23),u=l-c*23,n=hash(c,r,11),old=vnoise(x,y,37,62);
+ const crack=2+Math.floor(n*7)+(v>>2);
+ let k=old>.59?3:2;
+ if((v===0&&n>.27&&u>crack)||(v===1&&u>crack+3&&n>.58))k=4;
+ else if((v===13&&n>.18)||(u===crack&&v>2)||v>9&&u>19)k=0;
+ else if(u<crack||v>8)k=1;
+ const stone=ROCK[k],e=d*16;
+ if(e<5&&old>.47)return mix(stone,[126,137,87],Math.max(0,1-e/5)*.62);
+ return stone;
+}
+function coastalStone(x,y,d){
  const j=y+Math.floor(2*Math.sin(x*.087)+Math.sin(x*.31)),row=Math.floor(j/13);
  const v=j-row*13,shift=Math.floor(hash(row,7,9)*19)+Math.floor((13-v)/5);
  const col=Math.floor((x+shift)/18),u=x+shift-col*18;
@@ -90,11 +112,10 @@ function rockPx(x,y,d){
  let k=v<2?4:u<cut?3:u<11-n*3?2:1;
  if(v>9+n*2||ridge>10)k=1;
  if(v===12||u===0||ridge>=12||v>6&&u===12+(v>>2)&&n>.62)k=0;
- if(v===3&&u>cut+2&&u<12&&n>.35)k=3;
- if(d<.09)k=0;
- else if(d<.2)k=3;
+ if(d<.09)k=0;else if(d<.2)k=3;
  return ROCK[k];
 }
+
 function sandPx(x,y,d){
  const n=hash(x,y,16);let c=SAND[n<.2?1:n<.85?2:3];
  if(hash(x>>1,y>>1,17)>.985)c=SAND[0];
@@ -120,24 +141,25 @@ function waterPx(x,y,d){
  else if(wave<.09)k--;
  if(sea){
   if(d<.09||d<.2&&band>.58||Math.abs(d-.45)<.04&&wave>.52)return coast[7];
-  if(d<.26)return coast[6];
+  if(d<.25)return coast[6];
+  if(d<.8)return coast[5];
+  if(d<1.35&&wave>.32)return coast[4];
  }else{
-  // Bank profile measured in native pixels, continuous at chunk boundaries.
-  const h=d*16,lip=hash(x>>2,y>>2,41);
-  if(h<1.25)return [89,117,43];
-  if(h<2.4)return [212,167,88];
-  if(h<4+lip*2)return lip>.7?ROCK[2]:[127,83,56];
-  if(h<6.5)return [51,61,65];
-  if(h<8)return p[2];
-  if(h<9&&wave>.42)return p[6];
+  // Shallow water shares the same world contour as the mud and pebbles.
+  const h=d*16,sediment=vnoise(x,y,12,41),shallow=Math.max(0,1-h/(13+sediment*15));
+  const mud=mix([128,133,93],[109,158,132],Math.min(1,h/10));
+  if(h<1.6&&band>.50)return mix(mud,p[4],.34);
+  const clear=mix(p[k],mud,shallow*.74);
+  if(wave>.97&&x%8<4&&h>5)return mix(clear,p[6],.33);
+  return clear;
  }
  return p[k];
 }
 /** Pinta el suelo de una zona de casillas en un ImageData (16 px por casilla). */
-export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=null){
+export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=null,relief=null){
  const px=img.data,W=tw*PX;
  for(let j=0;j<th*PX;j++)for(let i=0;i<W;i++){
-  const wx=tx0*PX+i,wy=ty0*PX+j,u=(wx+.5)/PX,v=(wy+.5)/PX,{k,d}=override?.(u,v)??material(u/scale,v/scale);
+  const wx=tx0*PX+i,wy=ty0*PX+j,u=(wx+.5)/PX,v=(wy+.5)/PX,{k,d,depth,bank}=override?.(u,v)??material(u/scale,v/scale);
   let c;
   switch(k){
    case 'quay':{
@@ -148,6 +170,43 @@ export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=n
    case 'water':c=waterPx(wx,wy,d);break;
    case 'path':c=pathPx(wx,wy,d);break;
    case 'pave':c=pavePx(wx,wy,d);break;
+   case 'marsh':{
+    const m=vnoise(wx,wy,9,38),edge=d*16,wet=waterPx(wx,wy,depth??d);
+    const reeds=mix([96,121,73],[149,156,91],m);
+    c=mix(wet,reeds,Math.min(.91,edge/(8+7*m)));
+    if(edge>4&&(wx&3)===1&&(wy&3)<3&&hash(wx>>2,wy>>2,95)>.62)c=[147,166,99];
+    break;
+   }
+   case 'villa-calle':{
+    const e=d*16,brick=pavePx(wx,wy,1);
+    c=e<1?mix(brick,[135,108,90],.27):e<2.8?mix(brick,[202,173,145],.36):mix(brick,[193,166,141],.21);
+    break;
+   }
+   case 'puerto-paseo':{
+    const e=d*16,brick=pavePx(wx,wy,1);
+    c=e<1?[127,108,95]:e<2.7?[214,186,149]:e<5?mix(brick,[176,117,99],.53):mix(brick,[198,181,156],.36);
+    break;
+   }
+   case 'villa-plaza':{
+    const e=d*16,brick=pavePx(wx,wy,1);
+    // Flat ceramic edging with a double line; no visual step across a crossing.
+    c=e<1?[156,127,107]:e<2.1?[229,199,153]:e<3.2?[146,109,91]:
+      e<6.2?mix(brick,[182,130,112],.48):e<7.1?[224,192,154]:mix(brick,[222,194,163],.28);
+    break;
+   }
+   case 'villa-parterre':case 'villa-arbol':{
+    const e=d*16,brick=hash(wx>>2,wy>>2,28),joint=hash(wx>>1,wy>>1,87);
+    if(e<1.6)c=[113,87,68];
+    else if(e<3.9)c=brick>.62?[231,204,161]:[207,177,137];
+    else if(e<5.4)c=[157,122,89];
+    else if(k==='villa-arbol')c=mix([111,82,62],[161,120,88],.18+brick*.34);
+    else{
+     const green=season==='winter'?[123,146,126]:season==='autumn'?[131,110,64]:[57,91,54];
+     c=mix(green,[156,169,97],.1+brick*.23);
+     if(joint>.91&&(wx%3+wy%3)<2)c=PAL[season]?.flower[brick>.5?0:1]||[235,199,108];
+    }
+    break;
+   }
    case 'rock':c=rockPx(wx,wy,d);break;
    case 'sand':c=sandPx(wx,wy,d);break;
    case 'snow':c=snowPx(wx,wy,d);break;
@@ -155,7 +214,16 @@ export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=n
    default:c=grassPx(wx,wy,season,d);
   }
   // Sombra de contacto: la hierba se oscurece junto a peñas y agua.
-  if(k==='grass'&&d<.18)c=PAL[season]?.grass[d<.07?0:1]||c;
+  if(bank){
+   const e=d*16,margin=3+vnoise(wx,wy,13,91)*9;
+   if(e<margin){
+    const pebble=hash(wx>>1,wy>>1,24);
+    const damp=pebble>.94?[171,157,118]:pebble<.13?[104,102,71]:[135,126,81];
+    c=mix(c,damp,Math.min(.92,Math.max(0,1-e/margin)*1.44));
+   }
+  }else if(k==='grass'&&d<.18)c=mix(c,PAL[season]?.grass[1]||c,Math.max(0,1-d/.18)*.62);
+  c=paintProduction(k,wx,wy,season,d,c);
+  if(relief)c=reliefGround(k,wx,wy,season,d,c,relief(i,j),k==='rock'&&wx<1776&&wy<848?grassPx(wx,wy,season,1):null);
   const o=(j*W+i)*4;px[o]=c[0];px[o+1]=c[1];px[o+2]=c[2];px[o+3]=255;
  }
  return img;

@@ -71,16 +71,7 @@ export function courtyard(g,cx,cy,season){
    }
   }
  }
- // Limestone courses along the terraces, with brass pins between slabs.
- for(const [start,end,y] of [[10,106,73],[10,56,95],[42,102,106],[25,103,145],[119,188,37]]){
-  const v=y*16-oy;
-  if(v<0||v>=256)continue;
-  for(let i=Math.max(start,cx*16);i<Math.min(end,cx*16+16);i++){
-   const u=i*16-ox;
-   draw(g,u,v,16,6,'#946d60');draw(g,u,v+1,15,3,'#edc290');draw(g,u,v+1,14,1,4);
-   draw(g,u+6,v+2,3,3,5);draw(g,u+7,v+3,1,1,3);
-  }
- }
+
 }
 const emblems={
  'store-alacena':['...yy...','....gg..','..rrrr..','.rrrrrr.','.rprrrr.','.rrrrrr.','..rrrr..'],

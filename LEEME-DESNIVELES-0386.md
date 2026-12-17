@@ -1,0 +1,9 @@
+# Valle del Alisio · 0.38.6 — Desniveles
+
+Copia de pruebas para PC basada en 0.38.5; no sustituye la versión pública. Extrae y ejecuta `py -m http.server 8080` desde la carpeta que contiene index.html. Abre http://localhost:8080/ y usa WASD o las flechas.
+
+- Sierra: la forma de la roca define la coronación de hierba, la pared y el pie, con piezas originales integradas en el suelo. Se reduce la superficie de piedra repetida. Las caras conservan la colisión, los lomos altos se leen como terreno.
+- Villa y otras terrazas: se suprime la segunda franja dibujada que antes iba por encima del pavimento. Una sola coronación, sombra inferior y remates propios junto a los peldaños.
+- Escaleras: los peldaños empiezan y terminan más cerca del desnivel, y dos escalinatas antiguas en terreno plano son ahora sendero. No se modifican los desbloqueos.
+- Referencias estudiadas (no incorporadas al proyecto): [The Mountain](https://stardewvalleywiki.com/File:The_Mountain.png), [Hilltop Farm](https://stardewvalleywiki.com/File:Hilltop_Farm.png), [Outdoors Spring](https://www.spriters-resource.com/pc_computer/stardewvalley/asset/88632/), [Flooring](https://www.spriters-resource.com/pc_computer/stardewvalley/asset/169045/), [Pelican Town](https://www.spriters-resource.com/pc_computer/stardewvalley/asset/88631/), [Grass](https://www.spriters-resource.com/pc_computer/stardewvalley/asset/223916/), [Trees](https://www.spriters-resource.com/pc_computer/stardewvalley/asset/153614/). La referencia es cómo se unen bordes, esquinas y rellenos, no su dibujo ni su paleta.
+- Verificación: Chromium con teclado, dos puentes, dos tramos de escalera de la villa y de la sierra, y el antiguo tramo de escaleras ahora convertido en sendero. El panorama se exporta del motor sin HUD. No incluye interiores ni Puerto Albor.

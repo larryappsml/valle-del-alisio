@@ -168,6 +168,7 @@ function polisher(p,status,phase){
  }
  if(status==='ready'){px('#bacead',24,4,3,1);glint(p,25,1,phase);}
 }
+import {drawProductionMachine} from "./produccion-mundo.mjs";
 const drawers=Object.freeze({press,prep_station:prep,kiln,polisher});
 const frames=new Map(),W=49,H=64,PX=8,PY=29;
 function surface(g){
@@ -178,6 +179,7 @@ function surface(g){
 }
 export function drawWorkshop(g,kind,x,y,o={}){
  if(!Object.hasOwn(drawers,kind))return false;
+ if(drawProductionMachine(g,kind,x,y,o))return true;
  const s=typeof o==='object'&&o!==null?o:{status:o};
  const status=s.status==='working'||s.status==='ready'?s.status:'idle';
  const phase=status!=='idle'&&Number.isFinite(s.time)&&s.time>0?Math.floor(s.time/140)%12:0;

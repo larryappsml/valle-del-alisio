@@ -1,5 +1,15 @@
+import {paintRecorrido,drawRecorridoPiece} from './recorrido-decor.mjs';
 import {tiles} from './azulejos.mjs';
+import {villaLandscape,portLandscape,villaDecorationCandidates,protectsVilla} from './villa-plan.mjs';
+import {drawVillaPropArt,SHOPS,HABITATS,THRESHOLDS} from './villa-oficios.mjs';
+import {sierraLandscape,paintSierraMoss,sierraDecorationCandidates} from './sierra-polish.mjs';
+import {farmLandscape,FARM_DECOR,farmDecorCanPlace,farmKeepsLegacyPiece} from './farm-plan.mjs';
+import {paintWaterworks} from './river-waterworks.mjs';
+import {isSierraShelf,makeReliefProfile,paintRelief,paintStair} from './terrazas-relieve.mjs';
+import {densitySpots} from './costa-densidad.mjs';
+import {drawProductionPiece} from './produccion-mundo.mjs';
 import {nearBed,courtyard,accents,wildlife} from './primavera.mjs';
+import {paintLagoLandscape,suppressScatter} from './bosque-polish.mjs';
 import {arbolPixel} from './arbolado.mjs';
 import atlas from './piezas.mjs';
 import {terrainAt} from './relieve.mjs';
@@ -35,6 +45,7 @@ function owner(c,map){
 }
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){
  const sample=terrainAt(x+.5,y+.5),c={wx:x,wy:y,ground:sample.k,base:sample};
+ if(sample.k==='rock'&&isSierraShelf(x+.5,y+.5,terrainAt)){c.ground='grass';c.highShelf=true;}
  owner(c,district(x,y));grid.push(c);
 }
 function surface(x,y,k){
@@ -42,8 +53,15 @@ function surface(x,y,k){
 }
 const rect=(x,y,w,h,fn)=>{for(let v=y;v<y+h;v++)for(let u=x;u<x+w;u++)if(get(u,v))fn(u,v,get(u,v))};
 function place(id,x=Math.floor(atlas[id].r[0]*3/16),y=Math.floor(atlas[id].r[1]*3/16),type='prop'){
+ if(id===140&&x===221&&y===156){x=222;y=151;}
  const a=atlas[id],o={id,x,y,type,kind:'piece'};
- if(!get(x,y))return;
+ const anchor=get(x,y);
+ if(!anchor||type==='tree'&&['water','bridge','stair'].includes(anchor.ground))return;
+ if(type==='prop'&&anchor.ground==='stair'&&[154,155,156,157,158,159,160,297,315,321,322,323,537,551,552,553,554,559].includes(id))return;
+ // Apartar los troncos de las bocas de escalera; las copas tampoco tapan el primer peldaño.
+ if(type==='tree'&&[[51,126,3,2],[52,135,3,3],[43,112,3,2],[42,117,3,2],[256,127,3,2],[88,50,2,2],[20,169,2,2]]
+   .some(([a,b,rx,ry])=>Math.abs(x-a)<=rx&&Math.abs(y-b)<=ry))return;
+ if(rows[y].some(p=>p.id===id&&p.x===x&&p.type===type))return;
  rows[y].push(o);if(!placed.has(id))placed.set(id,o);
  if(type==='house'){
   const l=Math.floor((a.a[0]-5)/16),r=Math.floor((a.w-a.a[0]-5)/16);
@@ -65,10 +83,11 @@ for(const [x,y,w,gaps] of [[11,72,93,[32,61,87]],[10,94,50,[38]],[35,105,66,[43,
 
 for(const [x,y,w,h] of PLANO_ESCALERAS){
  const a=Math.round(x*S),b=Math.round(y*S);
- if(a===201||a===193||a===233||a===242||a===197)continue;
+ // El bloque del faro no salvaba desnivel; se convierte en paseo de tierra.
+ if(a===201||a===193||a===233||a===242||a===197||a===22&&b===168||a===112&&b===151||a===119&&b===174)continue;
  rect(a,b,Math.round(w*S),Math.round(h*S),(u,v)=>surface(u,v,'stair'));
 }
-for(const [x,y,w,h] of [[167,82,24,2],[102,121,49,2],[116,137,37,2],[120,151,46,2],[15,148,3,13],[25,150,36,2],[25,146,3,7],[45,150,2,13],[59,149,3,8],[60,149,11,2],[134,103,22,4],[139,105,2,8],[82,32,2,6]]){
+for(const [x,y,w,h] of [[167,82,24,2],[102,121,49,2],[116,137,37,2],[120,151,46,2],[15,148,3,13],[25,150,36,2],[25,146,3,7],[45,150,2,13],[59,149,3,8],[60,149,11,2],[134,103,22,4],[139,105,2,8],[85,36,2,5]]){
  rect(x,y,w,h,(u,v,c)=>{if(c.ground==='water'||y===103||y===82||y>=148&&x<80)surface(u,v,'bridge')});
 }
 // Continuous decks across the traced river, and the landings of the fish market.
@@ -85,7 +104,7 @@ for(const [id,x,y] of [[255,74,88],[2,42,155],[3,33,157],[4,69,156],[233,53,158]
 for(let x=115;x<193;x+=2)place(124,x,33,'deck');
 for(let x=117;x<193;x+=9)place(125,x,31);
 for(let x=1;x<94;x+=5)place(163,x,4+seed(x,0)%4);
-for(const [x,y] of [[35,80],[61,82],[85,87],[64,98],[77,97],[99,105],[41,91],[118,69],[183,66],[57,143],[39,147],[99,143],[201,94],[242,162]])place(244,x,y);
+for(const [x,y] of [[35,80],[61,82],[85,87],[64,98],[77,97],[99,105],[41,91],[113,69],[188,64],[57,143],[39,147],[99,143],[201,94],[242,162]])place(244,x,y);
 for(const [x,y,w,h,id] of [[204,15,12,25,287],[242,30,10,12,100],[200,91,20,13,102],[245,55,13,17,103],[273,55,13,20,103],[207,17,10,10,101]]){
  for(let j=y;j<y+h;j+=2)for(let i=x;i<x+w;i+=2)if(!get(i,j)?.solid)place(id===103?id:[100,101,102,288,289,290,291][Math.floor(j/5)%7],i,j);
 }
@@ -100,7 +119,7 @@ const protectedPlot=(x,y)=>x>=221&&x<=242&&y>=18&&y<=42;
 const crowns=new Set();
 for(const [id,x,y] of [[35,16,85],[36,25,82],[37,32,80],[38,54,79],[39,42,79],[40,66,81],[42,102,65],[43,86,80],[45,101,82],[49,23,60],[50,61,60],[46,18,104],[229,76,144],[260,34,132],[230,51,146],[261,58,66],[242,83,82],[119,131,29],[120,160,29],[251,77,114],[57,42,146],[55,38,86],[56,28,87],[64,78,94],[254,70,94],[316,245,181],[316,234,181],[319,246,174],[141,180,185],[143,192,185],[327,260,118],[327,267,118]])place(id,x,y,(id<51||id===229||id===260)?'house':'prop');
 for(let x=22;x<110;x+=3)for(let y of [55,74,108])if(!get(x,y).solid&&!get(x,y).apron&&seed(x,y)%4)place([156,551,552,157][seed(x,y)%4],x,y);
-for(const [x,y] of [[20,74],[44,64],[56,72],[70,72],[89,68],[107,77],[96,89],[113,101],[39,103],[67,114],[42,115],[51,115],[89,115],[33,109],[31,149],[75,141],[54,135],[91,148],[55,141],[21,147],[101,147],[117,91],[115,68],[165,78],[145,73],[184,90],[143,114],[188,110]])if(!get(x,y).solid)place(146,x,y,'tree');
+for(const [x,y] of [[20,74],[44,64],[56,72],[70,72],[89,68],[107,77],[96,89],[113,101],[39,103],[67,114],[42,115],[51,115],[89,115],[33,109],[31,149],[75,141],[54,135],[91,148],[55,141],[21,147],[101,147],[116,91],[112,67],[165,78],[145,73],[187,92],[143,114],[188,110]])if(!get(x,y).solid)place(146,x,y,'tree');
 
 for(const [x,y] of [[12,76],[24,68],[33,64],[41,70],[57,66],[64,72],[78,64],[99,68],[105,65],[109,75],[26,89],[14,96],[34,102],[45,101],[57,102],[86,96],[93,86],[83,109],[39,112],[78,113],[103,102],[19,140],[51,137],[89,142],[109,141],[140,78],[163,76],[153,69],[255,27],[246,19]]){
  if(!get(x,y).solid)place(146,x,y,'tree');
@@ -124,7 +143,7 @@ function plant(x,y,id){
  if(y>101&&x>143&&[[210,136,18,12],[221,155,15,8],[252,177,24,12],[187,182,14,9],[253,117,11,10],[277,142,8,7],[173,151,8,8],[185,170,8,6]].some(([u,v,w,h])=>((x-u)/w)**2+((y-v)/h)**2<1))return;
  if(x>=7&&x<=11&&y>=28&&y<=36||x>=21&&x<=24&&y>=28&&y<=36)return;
  if(x>=235&&y<15||x>198&&y>10&&y<47||x>162&&x<194&&y<19||x>130&&x<164&&y>26&&y<36)return;
- if(nearBed(x,y)||!c||protectedPlot(x,y)||c.solid||c.apron||c.ground!=='grass'||crowns.has(index(x,y)))return;
+ if(nearBed(x,y)||!c||c.highShelf||protectedPlot(x,y)||c.solid||c.apron||c.ground!=='grass'||crowns.has(index(x,y)))return;
  rect(x-1,y-1,3,3,(i,j)=>crowns.add(index(i,j)));
  place(id,x,y,'tree');
 }
@@ -144,9 +163,9 @@ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   else if(n%8===1)place([154,155,156,157,158,159,160,551,552,553,554,559][n%13%12],x,y);
  }else if(c.ground==='water'){
   if(n%11===1)place(333,x,y,'wave');
-  if(n%8===0&&y<148&&[get(x+1,y),get(x-1,y),get(x,y+1),get(x,y-1)].some(t=>t&&t.ground!=='water'&&t.ground!=='bridge'))place([325,331,332][n%3],x,y);
+  if(n%8===0&&y<148&&!suppressScatter(x,y)&&[get(x+1,y),get(x-1,y),get(x,y+1),get(x,y-1)].some(t=>t&&t.ground!=='water'&&t.ground!=='bridge'))place([325,331,332][n%3],x,y);
   else if(y>170&&x<110&&n%117===4)place(236,x,y);
-  else if(x>116&&y>53&&y<146&&n%37===1)place(332,x,y);
+  else if(x>116&&y>53&&y<146&&n%37===1&&!suppressScatter(x,y))place(332,x,y);
  }
 }
 export function worldCell(x,y,s){
@@ -172,6 +191,40 @@ const special={'ridge:cable':115,'ranch:mill':78,'ranch:barn':79,'farm:barn':75,
 const anchors={home:73,mine:108,'city-train':118};
 const points={repair:[105,118],umbriaGate:[241,122],umbriaShrine:[261,115],umbriaCache:[277,135],'farm-cave-door':[252,17],shipping:[233,25],mill:[258,35],'farm-terrace':[225,24]};
 const active={bridge:true,umbriaOpen:true};
+// These are new local shopfronts. Existing people, quests and doors retain their positions.
+const newVillaDoors=[];
+const villaPut=(key,x,y,dx=0,dy=0)=>{
+ const row=rows[Math.round(y)];if(!row)return;
+ row.push({id:-1,x,y,kind:'piece',type:'villa-detail',key,dx,dy});
+};
+const safeVilla=(x,y)=>{const a=get(x,y);return a&&['town','villa-alta','arrabal'].includes(a.map)&&!a.solid&&!a.apron&&!a.paint&&['pave','grass','path'].includes(a.ground)&&!protectsVilla(x+.5,y+.5);};
+for(const shop of SHOPS){
+ const left=shop.x-Math.floor((shop.w-1)/2),cells=[];
+ rect(left,shop.y-1,shop.w,2,(x,y)=>cells.push([x,y]));
+ if(!get(shop.x,shop.y+1)||cells.length!==shop.w*2||!cells.every(([x,y])=>safeVilla(x,y)))continue;
+ for(const [x,y] of cells)get(x,y).solid=true;
+ villaPut(shop.id,shop.x,shop.y);
+ newVillaDoors.push(shop);
+}
+const occupied=(x,y)=>rows[Math.round(y)]?.some(r=>Math.abs(r.x-x)<.65&&r.type!=='wave');
+for(const [id,x,y,w=0,h=0] of HABITATS){
+ const u=Math.round(x),v=Math.round(y),start=u-Math.floor((w-1)/2),cells=[];
+ if(!safeVilla(u,v)||occupied(x,y)&&w)continue;
+ if(w){
+  rect(start,v,w,h,(i,j)=>cells.push([i,j]));
+  if(cells.length!==w*h||!cells.every(([i,j])=>safeVilla(i,j)))continue;
+  for(const [i,j] of cells)get(i,j).solid=true;
+ }
+ villaPut(id,x,y);
+}
+for(const [x0,y0,id] of THRESHOLDS){
+ const x=Math.floor(x0),y=Math.floor(y0),c=get(x,y);
+ if(c&&['town','arrabal','villa-alta'].includes(c.map)&&!c.solid&&!c.apron)villaPut(id,x0,y0);
+}
+for(const o of villaDecorationCandidates((x,y)=>worldCell(x,y,active),occupied))place(o.sprite,o.x,o.y);
+const landscapeDetails=[];
+for(const o of [...sierraDecorationCandidates((x,y)=>worldCell(x,y,active),occupied),...FARM_DECOR.filter(v=>farmDecorCanPlace(v.x,v.y,get(v.x,v.y))&&!occupied(v.x,v.y)),...densitySpots(get,occupied)])
+ landscapeDetails.push({kind:'piece',id:o.sprite,x:o.x,y:o.y,type:'prop'});
 const byDoor={},actors=new Map(),fixed=[],people=[];
 const busy=new Set();
 // Ignore isolated ledges when adapting old interaction coordinates.
@@ -208,6 +261,10 @@ export function populate(maps,nature){
  }
  for(const o of nature){
   const t=toWorld(o.map,o.x,o.y);register(o,free(t.x,t.y,o.map),o.kind);
+ }
+ for(const shop of newVillaDoors){
+  const c=get(shop.x,shop.y+1),k=c&&index(c.wx,c.wy);
+  if(c&&connected.has(k)&&!busy.has(k))register({id:shop.id,action:'notice',label:shop.label,text:shop.text},c,null);
  }
  // Bind the furniture to its base without displacing existing quest targets.
  for(const row of rows)for(const p of row){
@@ -257,17 +314,22 @@ export function arrive(s,map,x,y,from,restore){
 }
 const pinsIndex={ridge:0,'pine-pass':1,station:2,'villa-alta':5,town:6,lake:7,'orchard-road':8,ranch:9,river:10,port:11,beach:12,ruins:13,umbria:14,festival:16};
 const cache=new Map();
+function landscaped(x,y,b,c){
+ const v=villaLandscape(x,y,b,c);
+ if(v)return v;
+ return portLandscape(x,y,b,c)??farmLandscape(x,y,b,c)??sierraLandscape(x,y,b,c)??b;
+}
 function ground(x,y){
  const c=get(Math.floor(x),Math.floor(y));
  if(!c?.paint){
   // Use only uniform interiors. Never flatten depth gradients at chunk boundaries.
   if(c&&c.base.d>1.8&&['grass','pave','sand','field'].includes(c.base.k)
     &&get(c.wx+1,c.wy)?.ground===c.ground&&get(c.wx-1,c.wy)?.ground===c.ground
-    &&get(c.wx,c.wy+1)?.ground===c.ground&&get(c.wx,c.wy-1)?.ground===c.ground)return c.base;
-  return terrainAt(x,y);
+    &&get(c.wx,c.wy+1)?.ground===c.ground&&get(c.wx,c.wy-1)?.ground===c.ground)return landscaped(x,y,c.base,c);
+  return landscaped(x,y,terrainAt(x,y),c);
  }
  if(c.paint==='bridge')return terrainAt(x,y);
- const k=c.paint==='stair'?'pave':c.paint;
+ const k=c.paint==='stair'?(x<111&&y<53||x>=193&&y>=109?'path':'pave'):c.paint;
  return {k,d:1};
 }
 function remember(key,image){
@@ -307,27 +369,11 @@ function chunk(cx,cy,season){
  const key=[cx,cy,season].join('/');
  if(cache.has(key)){const hit=cache.get(key);cache.delete(key);cache.set(key,hit);return hit;}
  const a=typeof document==='undefined'?new OffscreenCanvas(256,256):document.createElement('canvas');a.width=a.height=256;
- const g=a.getContext('2d');g.putImageData(paintGround(g.createImageData(256,256),cx*16,cy*16,16,16,season,S,ground),0,0);
+ const g=a.getContext('2d'),profile=makeReliefProfile(cx*16,cy*16,ground);
+ g.putImageData(paintGround(g.createImageData(256,256),cx*16,cy*16,16,16,season,S,ground,profile),0,0);
  courtyard(g,cx,cy,season);
  for(let v=0;v<16;v++)for(let u=0;u<16;u++){
   const c=get(cx*16+u,cy*16+v);
-  if(c?.paint==='rock'){
-   const bar=(i,j,w,h,color)=>{g.fillStyle=color;g.fillRect(u*16+i,v*16+j,w,h)};
-   bar(0,0,16,16,'#614957');
-   for(let j=0;j<3;j++){
-    const start=j===1?-8:0;
-    for(let i=start;i<16;i+=16){
-     const n=seed(c.wx+(i<0?-1:0),c.wy+j);
-     const left=Math.max(0,i),width=i===0?15:i<0?7:8;
-     bar(left,j*5,width,4,['#94787a','#a68480','#92777b'][n%3]);
-     bar(left,j*5,width,1,'#c6a592');
-     if(i>=0)bar(left,j*5+1,1,2,'#d7b29a');
-    }
-   }
-   bar(0,0,16,1,'#ffdea6');bar(0,1,16,1,'#d7b08a');
-   bar(0,14,16,2,'#563843');
-   continue;
-  }
   if(!c||!['bridge','stair'].includes(c.ground))continue;
   const edge=(dx,dy)=>get(c.wx+dx,c.wy+dy)?.ground!==c.ground;
   const stone=c.ground==='stair';
@@ -354,21 +400,17 @@ function chunk(cx,cy,season){
    }
    continue;
   }
-  for(let i=0;i<16;i+=4){
-   g.fillStyle='#786062';g.fillRect(u*16,v*16+i,16,4);
-   g.fillStyle='#c5ac96';g.fillRect(u*16,v*16+i,16,3);
-   g.fillStyle='#ffeac9';g.fillRect(u*16,v*16+i,16,1);
-  }
-  for(const d of [-1,1])if(edge(d,0)){
-   g.fillStyle='#77695d';g.fillRect(u*16+(d<0?0:13),v*16,3,16);
-   g.fillStyle='#fff5cd';g.fillRect(u*16+(d<0?1:14),v*16,1,15);
-  }
+  paintStair(g,u,v,c,get);
  }
+ paintRelief(g,cx*16,cy*16,season,get);
+ paintSierraMoss(g,cx*16,cy*16,season,get);
  remember(key,a);return a;
 }
 const img=typeof Image==='undefined'?null:new Image();
 if(img)img.src='./assets/piezas.png';
 export function piece(g,o,time,hero={}){
+ if(o.type==='recorrido-decor'){drawRecorridoPiece(g,o);return;}
+ if(o.type==='villa-detail'){drawVillaPropArt(g,o.key,o.x,o.y,o.dx,o.dy);return;}
  if(!img.complete||!img.naturalWidth)return;
  const f=Math.floor(time/180),a=atlas[o.type==='falls'?170+f%3:o.id];
  const x=o.x*16+8-a.a[0],y=o.y*16+15-a.a[1]+(o.type==='wave'?[0,1,2,1][f%4]:0);
@@ -383,8 +425,10 @@ export function piece(g,o,time,hero={}){
   }
  }
  const variant=(o.x*7+o.y*19)%9;
- if(o.id===151||o.type==='tree'&&o.id!==147){
-  const kind=o.id===151?'cypress':o.id===148?'pine':o.id===146?'cherry':'leafy';
+ const townCherry=o.id===146&&o.x>=7&&o.x<=111&&o.y>=49&&o.y<=118&&(o.x+2*o.y)%5<2;
+ const packed=drawProductionPiece(g,townCherry?'encina':a.id,o,time,hero);
+ if(packed){}else if(o.id===151||o.type==='tree'&&o.id!==147){
+  const kind=o.id===151?'cypress':o.id===148?'pine':o.id===146&&!townCherry?'cherry':'leafy';
   const tree=arbolPixel(kind,1.65+variant*.08,variant,hero.season);
   g.drawImage(tree.img,o.x*16+8-tree.ox,o.y*16+14-tree.oy);
  }else{
@@ -393,7 +437,7 @@ export function piece(g,o,time,hero={}){
 
  }
 
- if(o.type==='house'&&o.id!==108&&o.id!==310&&o.id!==335&&o.id!==74&&o.id!==78&&o.id!==320){
+ if(!packed&&o.type==='house'&&o.id!==108&&o.id!==310&&o.id!==335&&o.id!==74&&o.id!==78&&o.id!==320){
   // Cut stone jambs, lit transom, ceramic door number and a trailing bougainvillea.
   const u=o.x*16+8,v=o.y*16+15;
   if(a.h>=96&&a.w>=90&&o.id!==79&&o.id!==17){
@@ -430,8 +474,12 @@ export function scene(g,s,box,time,stack,visible,gone){
  for(let y=t>>4;y<=b>>4;y++)for(let x=l>>4;x<=r>>4;x++)g.drawImage(chunk(x,y,s.season),x*512,y*512,512,512);
  warm(l,t,r,b,s.season);
  wildlife(g,box,time,get);
+ paintLagoLandscape(g,s,box,time,stack,get,(x,y)=>spots.has(index(x,y))||rows[y]?.some(p=>p.x===x&&p.type!=='wave'));
+ paintWaterworks(g,box);
+ paintRecorrido(g,box,stack,get,(x,y)=>spots.has(index(x,y))||rows[y]?.some(o=>o.x===x&&(o.type==='house'||o.type==='tree')));
  const inView=(x,y)=>x>=l-10&&x<=r+10&&y>=t-2&&y<=b+11;
- for(let y=Math.max(0,t-2);y<=Math.min(H-1,b+11);y++)for(const p of rows[y])if(inView(p.x,y)){
+ for(const p of landscapeDetails)if(inView(p.x,p.y))stack.push(p);
+ for(let y=Math.max(0,t-2);y<=Math.min(H-1,b+11);y++)for(const p of rows[y])if(inView(p.x,y)&&farmKeepsLegacyPiece(p,get(p.x,p.y))){
   if(p.type==='deck'||p.type==='wave')piece(g,p,time);else stack.push(p);
  }
  for(let y=t;y<=b+2;y++)for(let x=l;x<=r;x++){

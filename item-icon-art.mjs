@@ -122,7 +122,8 @@ function fragment([palette,pixels]){
  }
  return runs.slice(1).map((parts,i)=>parts.length?'<path fill="#'+palette.slice(i*6,i*6+6)+'" d="'+parts.join('')+'"/>':'').join('');
 }
-const resolved=Object.fromEntries(Object.entries(art).map(([id,row])=>[id,fragment(row)]));
+import {productionIcons} from "./produccion-iconos.mjs";
+const resolved=Object.fromEntries(Object.entries({...art,...productionIcons}).map(([id,row])=>[id,fragment(row)]));
 const group=(pairs)=>Object.freeze(Object.fromEntries(pairs.map(([id,artId])=>[id,resolved[artId]])));
 export const itemGlyphs=group([
  ["beet","itemGlyphs:beet"],

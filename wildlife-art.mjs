@@ -1,3 +1,4 @@
+import {drawFauna} from './fauna.mjs';
 /* Original painted wildlife for Valle del Alisio. Fauna is authored at 16×16
  * and placed at the original 32-logical-unit tile origin with two logical units
  * per art pixel. Cave props retain their own decorative world-size layer.
@@ -305,6 +306,7 @@ function stairway(p,up){
 }
 /** Draw an original wildlife/object sprite in tile coordinates; unrelated kinds fall through. */
 export function drawWildlife(g,k,x,y,o={}){
+ if(drawFauna(g,k,x,y,o))return true;
  if(!drawKinds.has(k)||k==='portal'&&o.map!=='mine')return false;
  const t=Number.isFinite(o.time)?o.time:0,seed=Number.isFinite(o.seed)?o.seed*.021:0;
  x=Math.round(x);y=Math.round(y);

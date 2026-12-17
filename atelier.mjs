@@ -31,7 +31,9 @@ import {drawWildlife} from './wildlife-art.mjs'
 import {frameKey} from './motion.mjs'
 import {frames} from './frames.mjs'
 import {frames as triple} from './frames3.mjs'
+import {drawVillaPerson,prepareVillaActors} from './villa-actors.mjs'
 const atlas=new Image(),large=new Image()
+prepareVillaActors()
 atlas.src=new URL('./atlas.png',import.meta.url).href
 await atlas.decode()
 let density=2,loaded=false
@@ -94,7 +96,7 @@ export function person(g,x,y,o){
  const key=frameKey(o)
  const [,oval]=brushes(g,0)
  oval('#182e4255',x+16,y+28,12,4)
- if(drawHero(g,x,y,key)||drawNeighbor(g,x,y,o))return key
+ if(drawVillaPerson(g,x,y,o)||drawHero(g,x,y,key)||drawNeighbor(g,x,y,o))return key
  const scale=density===3&&loaded?3:2
  stampPerson(g,scale===3?large:atlas,(scale===3?triple:frames)[key],key,scale,x+16,y+29)
  return key
