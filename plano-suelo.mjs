@@ -1,3 +1,4 @@
+import {tiles} from './taller-suelos.mjs';
 /* Suelo del valle calcado del plano maestro (assets/alisio-valle.png).
    Cada capa de plano-terreno.mjs es una distancia con signo a su borde; el suelo
    se pinta por píxel nativo (16 por casilla), así que orillas, caminos y peñas
@@ -51,6 +52,36 @@ const SNOW=ramp(['#9fb3c8','#c4d3e2','#dfe9f2','#f2f7fb','#ffffff']);
 const SOIL=ramp(['#5a3d24','#6f4c2c','#875e35','#a17242','#b88850']);
 const WATER=ramp(['#004f7f','#0067a4','#0174b3','#0489c1','#3dbbde','#9fe0f0']);
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+// Art samples use world pixels so the same material crosses chunk boundaries.
+// Fold the edge of each swatch at matching pixels to avoid seams.
+function sample(i,x,y){
+ const u=x&127,v=y&127;
+ const j=3*((v>63?127-v:v)*64+(u>63?127-u:u)),t=tiles[i];
+ return [t[j],t[j+1],t[j+2]];
+}
+function finish(k,x,y,d,c,season){
+ const interior=Math.min(1,Math.max(0,(d*16-1)/5));
+ switch(k){
+  case 'grass':{
+   if(season==='winter'||season==='autumn')return c;
+   const shade=x>180*16&&y>109*16?Math.max(0,vnoise(x,y,65,57)-.32):0;
+   const pattern=sample(0,x,y);
+   const patch=vnoise(x,y,27,19);
+   const tuft=pattern[1]<123||pattern[0]>203;
+   const weight=tuft&&patch<.57?.08:.18+.45*patch;
+   const green=mix(c,pattern,weight);
+   return shade?mix(green,sample(1,x+13,y+29),shade*.66):green;
+  }
+  case 'path':return mix(c,sample(2,x,y),.51*interior);
+  case 'villa-calle':case 'villa-plaza':case 'pave':
+   return mix(c,sample(y>1950&&x<1800?4:3,x,y),.57*interior);
+  case 'quay':case 'puerto-paseo':return mix(c,sample(4,x,y),.56*interior);
+  case 'sand':return mix(c,sample(5,x,y),.63*interior);
+  case 'field':return mix(c,sample(6,x,y),.64*interior);
+  case 'rock':return mix(c,sample(7,x,y),.25*interior);
+  default:return c;
+ }
+}
 function grassPx(x,y,s,d){
  // Hierba limpia, estilo de granja en 16 px: grandes manchas suaves y matas sueltas, sin ruido.
  const g=PAL[s]||PAL.spring,m=vnoise(x,y,22,2)+(hash(x,y,9)-.5)*.08;
@@ -232,12 +263,13 @@ export function paintGround(img,tx0,ty0,tw,th,season='spring',scale=1,override=n
   }else if(k==='grass'&&d<.18)c=mix(c,PAL[season]?.grass[1]||c,Math.max(0,1-d/.18)*.62);
   if(k!=='water'||d>.65)c=paintProduction(k,wx,wy,season,d,c);
   // Lime mortar and worn paving share a midtone. Leave steps and kerbs distinct.
-  if(k==='pave')c=mix(c,wx<1540&&wy>1950?[181,168,149]:[204,180,158],.43);
+  if(k==='pave')c=mix(c,wx<1800&&wy>1950?[181,168,149]:[204,180,158],.43);
   if(k==='path'&&d<.27){
    const edge=d*16,chip=hash(wx>>1,wy>>1,53);
    if(edge<.9+chip)c=mix(c,[116,91,53],.55);
    else if(edge<2.8&&chip>.78)c=[232,199,139];
   }
+  c=finish(k,wx,wy,d,c,season);
   if(relief)c=reliefGround(k,wx,wy,season,d,c,relief(i,j),k==='rock'&&wx<1776&&wy<848?grassPx(wx,wy,season,1):null);
   const o=(j*W+i)*4;px[o]=c[0];px[o+1]=c[1];px[o+2]=c[2];px[o+3]=255;
  }

@@ -2,6 +2,7 @@
 // Both images must come from the same frame and use world origin (0,0).
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const {PNG}=require('pngjs');
+const version=process.env.ALISIO_VERSION||'0.39';
 const planes=process.argv.slice(2).map(p=>PNG.sync.read(fs.readFileSync(p)));
 assert.equal(planes.length,2);
 const size=16,cols=128,page=cols*88;
@@ -18,7 +19,7 @@ for(const [side,origin] of [['Oeste',0],['Este',144]]){
  const name='mapa-editor/Alisio-'+side+'-';
  const project=JSON.parse(fs.readFileSync(name+'0.38.6.tilemap.json'));
  const meta=project.metadata;
- meta.name='Valle del Alisio 0.39 · '+side;
+ meta.name='Valle del Alisio '+version+' · '+side;
  meta.modified=new Date().toISOString();
  assert.deepEqual([meta.width,meta.height,meta.tileSize],[144,192,16]);
  const sets=project.tilesets.slice(0,2);
@@ -26,7 +27,7 @@ for(const [side,origin] of [['Oeste',0],['Este',144]]){
  for(const [index,plane] of planes.entries()){
   assert.deepEqual([plane.width,plane.height],[4608,3072]);
   const layer=project.layers[index],tiles=[],lookup=new Map(),start=next;
-  layer.name=layer.name.replace('0.38.6','0.39');
+  layer.name=layer.name.replace('0.38.6',version);
   layer.data=Array.from({length:192},(_,y)=>Array.from({length:144},(_,x)=>{
    const data=block(plane,x+origin,y);
    if(index===1&&data.equals(blank))return null;
@@ -50,7 +51,7 @@ for(const [side,origin] of [['Oeste',0],['Este',144]]){
  }
  project.tilesets=sets;
  for(const layer of project.layers)layer.id=next++;
- const file=name+'0.39.tilemap.json';
+ const file=name+version+'.tilemap.json';
  fs.writeFileSync(file,JSON.stringify(project));
  // Decode the exported JSON and reassemble EVERY cell, including both sides of x=144.
  const saved=JSON.parse(fs.readFileSync(file));

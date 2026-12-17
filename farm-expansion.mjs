@@ -1,3 +1,4 @@
+import {drawTaller} from './taller.mjs';
 /** Bancal recuperable y despensa de umbría. Sin dependencias del motor ni del DOM. */
 const OBJ=Object.freeze;
 export const TERRACE=OBJ({id:'terrace',name:'Bancal del Norte',x1:3,y1:2,x2:11,y2:6,plots:45,gate:OBJ({x:8,y:7})});
@@ -200,7 +201,15 @@ function caveDoor(B,ready){
 export function drawFarmExpansionObject(g,kind,x,y,o={}){
  const B=pixelPen(g,x+16,y+24),{r,l,e,p}=B;
  const state=o.state,open=o.unlocked??(state&&featureOpen(state,kind==='terrace-gate'?'terrace':kind==='farm-cave-cultivate'?'mycology':'cave'));
- if(kind==='farm-cave-door'){caveDoor(B,open);return true;}
+ if(kind==='farm-cave-door'){
+  if(!open&&g.save){
+   g.save();g.scale(2,2);
+   const painted=drawTaller(g,'cave',x/2+8,y/2+12);
+   g.restore();
+   if(painted)return true;
+  }
+  caveDoor(B,open);return true;
+ }
  if(kind==='terrace-gate'){
   e('#46574454',0,2,13,3);
   for(const u of [-12,11]){r('#614e4e',u,-11,3,13);r('#9d7958',u,-10,2,11);r('#b99464',u-1,-12,5,2);}

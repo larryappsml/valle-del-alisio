@@ -1,3 +1,4 @@
+import {tallerTree,drawTaller} from './taller.mjs';
 import {album,tiles as ceramics,ceramic} from './azulejos.mjs';
 import {drawProductionFurrow,drawProductionOrchard,drawProductionOre,drawProductionCoop,drawProductionPort} from './produccion-mundo.mjs';
 import {ORIGINS,WORLD_BOUNDS,toWorld,worldCell,scene,contacts,piece,populate,services,refreshPeople,arrive,entryAt,pins,nearest} from './valle.mjs';
@@ -1519,7 +1520,7 @@ function render(now,dt,figure=null){
   }
  }
  if(nextAction&&route.length){const p=worldPos(nextAction.map||state.location,nextAction.x,nextAction.y);outline(p.x,p.y,'#ffe690');}
- if(!mine())for(const o of stack)if(o.kind!=='piece')castPixelShadow(ctx,o.kind,o.x*T,o.y*T,state.season,state.rain?.5:1);
+ if(!mine())for(const o of stack)if(o.kind!=='piece'&&!(isOutside&&(o.kind==='tree'||o.kind==='pine')))castPixelShadow(ctx,o.kind,o.x*T,o.y*T,state.season,state.rain?.5:1);
  const figurePos=figure?worldPos(state.location,figure[0],figure[1]):{x:vX,y:vY};
  stack.push({...figurePos,kind:'player'});
  if(isOutside)contacts(ctx,stack,state.rain,state.minute,night,state.season);
@@ -1564,7 +1565,20 @@ function render(now,dt,figure=null){
        drawSite(ctx,x,y,{...art,type:'lamp'});continue;
      }
      if(night>.012){const light=localEmission(o.kind,o.x,o.y);if(light)lights.push(light);}
-     if(o.kind==='planted-orchard'){if(!drawProductionOrchard(ctx,x,y,art))drawOrchard(ctx,x,y,art);}
+     if(isOutside&&(o.kind==='tree'||o.kind==='pine')){
+      const tree=tallerTree(o.kind==='pine'?148:145,state.season,(o.x*5+o.y*3)%9,true);
+      if(tree){
+       ctx.save();ctx.scale(2,2);
+       ctx.drawImage(tree.img,x/2+8-tree.ox,y/2+14-tree.oy);ctx.restore();
+      }else drawObject(ctx,o.kind,x,y,art);
+     }
+     else if(isOutside&&o.kind==='mill'&&state.mill){
+      ctx.save();ctx.scale(2,2);
+      const drawn=drawTaller(ctx,'mill',x/2+8,y/2+15);
+      ctx.restore();
+      if(!drawn)drawObject(ctx,o.kind,x,y,art);
+     }
+     else if(o.kind==='planted-orchard'){if(!drawProductionOrchard(ctx,x,y,art))drawOrchard(ctx,x,y,art);}
      else if(o.kind==='ore'&&drawProductionOre(ctx,x,y,art)||o.kind==='barn'&&o.label==='Gallinero'&&drawProductionCoop(ctx,x,y)||state.location==='mine'&&o.kind==='portal'&&drawProductionPort(ctx,x,y,state.mine.floor,state.mine.opened&&o.y===4)){}
      else if(!drawStreetLamp(ctx,o.kind,x,y,art)&&!drawVillaProp(ctx,o.kind,x,y,art)&&!drawPlazaProp(ctx,o.kind,x,y,art)&&!drawGeoProp(ctx,o.kind,x,y,art))drawObject(ctx,o.kind,x,y,art);
      if(!reduced&&o.opts?.formerly&&mark?.gone&&mark.until>now)drawTreeFall(ctx,x,y,(now-mark.born)/(mark.until-mark.born),o.opts.formerly==='pine');

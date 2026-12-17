@@ -116,10 +116,10 @@ export function accents(g,o,a,time,hero){
   }
  }
  if(id===127||id===128||id===54||id===73){
-  const u=id===73?-62:id===54?24:0;
+  const u=id===73?-62:id===54?30:0;
   for(let i=0;i<5;i++){
    const p=(i*7+f)%35;
-   const v=id===73?-122:id===54?-76:-12;
+   const v=id===73?-134:id===54?-69:-12;
    ink(u+Math.cos(p*.23)*4-p*.24,v-p,3+Math.floor(p/5),3,'rgba(250,246,231,'+(.65-p*.017)+')');
   }
  }

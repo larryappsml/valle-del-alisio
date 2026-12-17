@@ -1,3 +1,5 @@
+import {tiles as materials} from './taller-suelos.mjs';
+import {tallerTree,drawTaller} from './taller.mjs';
 import {drawTide,tideFrame,waterLight} from './oleaje.mjs';
 import {paintRecorrido,drawRecorridoPiece} from './recorrido-decor.mjs';
 import {tiles} from './azulejos.mjs';
@@ -54,6 +56,8 @@ function surface(x,y,k){
 }
 const rect=(x,y,w,h,fn)=>{for(let v=y;v<y+h;v++)for(let u=x;u<x+w;u++)if(get(u,v))fn(u,v,get(u,v))};
 function place(id,x=Math.floor(atlas[id].r[0]*3/16),y=Math.floor(atlas[id].r[1]*3/16),type='prop'){
+ // Keep the decorative henhouse clear of the working mill at 258,35.
+ if(id===77&&x===257&&y===33)x=262;
  if(id===140&&x===221&&y===156){x=222;y=151;}
  const a=atlas[id],o={id,x,y,type,kind:'piece'};
  const anchor=get(x,y);
@@ -112,7 +116,7 @@ for(const [x,y,w,h,id] of [[204,15,12,25,287],[242,30,10,12,100],[200,91,20,13,1
 for(const [x,y,n] of [[204,45,20],[244,45,7],[239,92,12],[241,105,22],[202,106,11],[9,119,14],[222,184,12]]){
  for(let i=0;i<n;i++)if(i!==Math.floor(n/2))place(96,x+2*i,y);
 }
-for(const [x,y] of [[75,88],[15,165],[252,88],[258,89],[275,94],[274,101],[245,97],[253,99],[267,98],[278,98]])if(x>200)place(x>266?83:84,x,y);
+for(const [x,y] of [[75,88],[15,165],[252,88],[258,89],[275,94],[274,101],[245,97],[253,99],[267,98],[278,98]])if(x>200&&![80,81,82,83,84].some(id=>{const p=placed.get(id);return p&&Math.hypot(p.x-x,p.y-y)<2}))place(x>266?83:84,x,y);
 rect(73,87,4,2,(x,y,c)=>c.solid=true);
 for(const [x,y] of [[61,109],[46,112],[78,112],[55,107],[85,105],[240,24]])place(248,x,y);
 for(let x=44;x<81;x+=2)if(x<59||x>64)for(const y of [107,116])place(538,x,y);
@@ -320,6 +324,7 @@ export function arrive(s,map,x,y,from,restore){
 const pinsIndex={ridge:0,'pine-pass':1,station:2,'villa-alta':5,town:6,lake:7,'orchard-road':8,ranch:9,river:10,port:11,beach:12,ruins:13,umbria:14,festival:16};
 const cache=new Map();
 function landscaped(x,y,b,c){
+ if(c?.apron&&x>194&&y<110&&b.k==='grass')return {k:'pave',d:1};
  const v=villaLandscape(x,y,b,c);
  if(v)return v;
  return portLandscape(x,y,b,c)??farmLandscape(x,y,b,c)??sierraLandscape(x,y,b,c)??b;
@@ -400,6 +405,11 @@ function chunk(cx,cy,season){
     const plank=(a,b,w,h,color)=>horizontal?box(i+a,b,w,h,color):box(b,i+a,h,w,color);
     plank(0,0,4,16,'#633637');plank(0,0,3,15,['#b86a3f','#c07b49','#ca8550'][n%3]);
     plank(0,0,1,15,'#edac68');plank(2,3+n%5,1,4,'#a3573a');
+    for(let n=0;n<16;n++){
+     const off=3*((((c.wx*16+i)>>1)&63)*64+((c.wy*16+n)&63));
+     const light=materials[8][off];
+     if(light>166||light<98)plank(1,n,2,1,light>166?'#ffe9aa45':'#331f313a');
+    }
     for(const j of [2,13])plank(1,j,1,1,'#563539');
    }
    for(const d of [-1,1]){
@@ -436,13 +446,13 @@ const feetWidth=new Map([[154,10],[155,10],[156,10],[559,7],[0,37],[16,57],[73,6
  [55,24],[56,24],[57,24],[58,30],[59,6],[64,20],[66,8],[69,22],[96,15],
  [244,6],[254,22],[309,55],[316,19],[318,5],[230,24],[248,13]]);
 function nativeTree(o,season){
- const variant=(o.x*7+o.y*19)%9;
+ const variant=Math.abs(Math.floor(o.x*7+o.y*19))%9;
  const townCherry=o.id===146&&o.x>=7&&o.x<=111&&o.y>=49&&o.y<=118&&(o.x+2*o.y)%5<2;
  const kind=o.id===151?'cypress':o.id===148?'pine':o.id===146&&!townCherry?'cherry':'leafy';
  const confined=get(o.x,o.y)?.paint==='rock'||o.x>164&&o.x<195&&Math.abs(o.y-83)<5;
- return arbolPixel(kind,(confined?1.12:1.55)+variant*.075,variant,season);
+ return tallerTree(o.id,season,variant,confined)??arbolPixel(kind,(confined?1.12:1.55)+variant*.075,variant,season);
 }
-const isNativeTree=o=>o.id===151||o.type==='tree'&&o.id!==147;
+const isNativeTree=o=>o.type==='tree'||[145,146,147,148,151,152,153,198,557,558].includes(o.id);
 export function contacts(g,stack,rain=false,minute=720,night=0,season='spring'){
  const strength=(rain?.46:1)*(1-night*.76);
  const reach=1+Math.min(.4,Math.abs(780-minute)/1200);
@@ -453,6 +463,11 @@ export function contacts(g,stack,rain=false,minute=720,night=0,season='spring'){
    g.fillStyle='#261e37';g.globalAlpha=.22*strength;
    for(let j=0;j<6;j++)g.fillRect(x-4-j*2,y-2+j,9-(j===5?3:0),1);
    g.globalAlpha=.38;g.fillRect(x-4,y-1,8,2);g.globalAlpha=1;
+   continue;
+  }
+  if(o.kind==='tree'||o.kind==='pine'){
+   const tree=tallerTree(o.kind==='pine'?148:145,season,(o.x*5+o.y*3)%9,true);
+   if(tree){g.globalAlpha=.22*strength;g.drawImage(tree.shade,x-tree.sx,y-1);g.globalAlpha=1;}
    continue;
   }
   if(o.kind!=='piece'||!atlas[o.id])continue;
@@ -537,20 +552,32 @@ function cornice(g,id,x,y){
  }
 }
 export function piece(g,o,time,hero={}){
- if(o.type==='recorrido-decor'){drawRecorridoPiece(g,o);return;}
+ if(o.type==='recorrido-decor'){
+  if(o.id==='almendro_en_flor'){
+   const tree=tallerTree(146,hero.season,0,true);
+  // Match the native flowering tree when crossing district edges.
+   if(tree){
+    g.save();g.scale(2,2);
+    g.drawImage(tree.img,o.x*16-tree.ox,o.y*16-tree.oy);g.restore();return;
+   }
+  }
+  drawRecorridoPiece(g,o);return;
+ }
  if(o.type==='villa-detail'){drawVillaPropArt(g,o.key,o.x,o.y,o.dx,o.dy);return;}
  if(!img.complete||!img.naturalWidth)return;
  const f=Math.floor(time/180),a=atlas[o.type==='falls'?170+f%3:o.id];
  const x=o.x*16+8-a.a[0],y=o.y*16+15-a.a[1]+(o.type==='wave'?[0,1,2,1][f%4]:0);
  g.save();g.scale(2,2);
  if((o.type==='tree'||o.type==='house')&&hero.x*16+8>=x&&hero.x*16+8<x+a.w&&hero.y<o.y&&hero.y*16+12>=y)g.globalAlpha=.5;
- const packed=o.type!=='tree'&&o.id!==151&&drawProductionPiece(g,a.id,o,time,hero);
+ const heave=o.id>=1&&o.id<=7?[0,1,1,0,-1,-1][(f+o.id)%6]:0;
+ const packed=!isNativeTree(o)&&(drawTaller(g,o.id,o.x*16+8,o.y*16+15+heave,hero)||drawProductionPiece(g,a.id,o,time,hero));
  if(packed){}else if(isNativeTree(o)){
   const tree=nativeTree(o,hero.season);
   // Test head and chest against real foliage, not the old atlas rectangle.
   const hx=Math.round((hero.x-o.x)*16)+tree.ox,hy=Math.round((hero.y-o.y)*16)+tree.oy;
   const covered=hero.y<o.y&&[8,16,24].some(d=>tree.buf.alpha(hx,hy-d)>180);
   g.globalAlpha=covered?.56:1;
+  g.fillStyle='#32203668';g.fillRect(o.x*16+2,o.y*16+14,12,2);
   g.drawImage(tree.img,o.x*16+8-tree.ox,o.y*16+14-tree.oy);
  }else{
   const bob=o.id>=1&&o.id<=7?[0,1,1,0,-1,-1][(f+o.id)%6]:0;

@@ -1,3 +1,4 @@
+import {drawTaller} from './taller.mjs';
 import {villaSprites} from './villa-oficios-sprites.mjs';
 let image=null;
 if(typeof Image!=='undefined'){
@@ -41,6 +42,6 @@ export function drawVillaPropArt(g,id,x,y,dx=0,dy=0){
  const q=villaSprites[id];if(!q||!image?.naturalWidth)return false;
  const [u,v,w,h,ax,ay]=q;
  g.save();g.scale(2,2);
- g.drawImage(image,u,v,w,h,Math.round(x*16+8-ax+dx),Math.round(y*16+15-ay+dy),w,h);
+ if(!drawTaller(g,id,x*16+8+dx,y*16+15+dy))g.drawImage(image,u,v,w,h,Math.round(x*16+8-ax+dx),Math.round(y*16+15-ay+dy),w,h);
  g.restore();return true;
 }

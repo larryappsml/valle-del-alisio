@@ -1,3 +1,4 @@
+import {drawTaller} from './taller.mjs';
 // Piezas originales del editor: se pintan con su profundidad, sin tapar caminos ni alterar colisiones.
 const art=typeof Image==='undefined'?null:new Image();
 if(art)art.src=new URL('./assets/recorrido-decor.png',import.meta.url).href;
@@ -13,7 +14,13 @@ function valid(o,get){
  const clean=c=>c&&!c.solid&&!c.apron&&!c.resource&&!['water','bridge','stair','rock','field'].includes(c.ground);
  return clean(g)&&clean(core)&&(o.layer==='flat'||g.ground!=='path'&&core.ground!=='path');
 }
+const painted={'ruinas-columnas':'columnas',juncos:331,nenufares:332,puesto_alfareria_miel:57,puesto_azul_pescado:56,puesto_fruta_bermellon:55,'sombrilla-azul':22,'sombrilla-coral':21,'tienda-campamento-malva':143,'tienda-campamento-salvia':141,'toalla-de-cala':23,'tumbona-plegable':24,'util-cajas-de-estiba':25,'util-cestas-lonja':32,'vagoneta-minera':113,'hoguera-campamento':144};
 export function drawRecorridoPiece(g,o){
+ if(painted[o.id]){
+  g.save();g.scale(2,2);
+  const drawn=drawTaller(g,painted[o.id],o.x*16,o.y*16);
+  g.restore();if(drawn)return;
+ }
  if(!art?.complete||!art.naturalWidth)return;
  const [x,y,w,h]=rects[o.id];g.drawImage(art,x,y,w,h,o.x0*32,o.y0*32,w*2,h*2);
 }

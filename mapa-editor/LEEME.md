@@ -1,3 +1,9 @@
+# Valle del Alisio 0.40 en TileMap Studio
+
+[Oeste](Alisio-Oeste-0.40.tilemap.json) · [Este](Alisio-Este-0.40.tilemap.json)
+
+Abre los archivos descargados con Open project. Cada mitad mide 144 × 192 casillas. El Este comienza en la columna 144 del mundo. Son capas visuales estáticas. El motor controla la animación, los accesos y las colisiones.
+
 # Valle del Alisio 0.39 en TileMap Studio
 
 Descarga los JSON con **Raw** y abre cada uno con **Open project** en [TileMap Studio](https://tilemapstudio.app/editor).
