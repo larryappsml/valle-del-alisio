@@ -1,0 +1,3 @@
+#nightfall{position:absolute;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;background:#293b51;pointer-events:none;outline:0}
+#night-paint{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;image-rendering:pixelated}
+#nightfall .night-copy{z-index:1;align-self:end}
