@@ -1,4 +1,6 @@
 /** Interiores de la Villa de la Sal. Las casillas conservan las reglas de map.mjs. */
+import {residentRoomGeometry} from './resident-room-sizes.mjs';
+import {applyResidentInteriorArtLayout} from './resident-interior-art.mjs';
 import {paintDetailedInterior,paintDetailedInteriorProp} from './interiors-detail.mjs';
 import {PLAZA_DOOR} from './villa-plaza.mjs';
 import {ARRABAL_DOORS,ARRABAL_ID} from './arrabal.mjs';
@@ -97,13 +99,15 @@ const homes=[
 const EXIT_NAMES={town:'la Villa de la Sal',beach:'la playa',[ARRABAL_ID]:'el Arrabal de las Salinas'};
 function box(m,k,a,b,c,d){for(let y=b;y<=d;y++)for(let x=a;x<=c;x++)m.tiles[y][x]=k;}
 function make(record){
- const {id,size:[a,z],npc,props,theme,paint}=record,d=VILLAGE_DOORS.find(x=>x.to===id);
- const m={id,name:d.label,w:W,h:H,tiles:Array.from({length:H},()=>Array(W).fill('void')),objects:[],exits:[],spawn:{x:20,y:19},indoors:true,theme,paint,room:{left:a,right:z,back:9,front:20}};
- box(m,'wall',a-1,9,z+1,19);box(m,'woodFloor',a,12,z,19);box(m,'woodFloor',20,20,20,20);
+ const {id,size:[x0,x1],npc,props,theme,paint}=record,d=VILLAGE_DOORS.find(x=>x.to===id);
+ const room=residentRoomGeometry(id)||{left:x0,right:x1,back:9,front:20};
+ const {left:a,right:z,back,front}=room;
+ const m={id,name:d.label,w:W,h:H,tiles:Array.from({length:H},()=>Array(W).fill('void')),objects:[],exits:[],spawn:{x:20,y:19},indoors:true,theme,paint,room};
+ box(m,'wall',a-1,back,z+1,front-1);box(m,'woodFloor',a,back+3,z,front-1);box(m,'woodFloor',20,front,20,front);
  for(const [i,p] of [...props,npc].entries())m.objects.push({id:id+'-'+i,opts:{theme,variant:id,seed:i*71},...p});
  const exit={id:id+'-return',x:20,y:20,to:d.map,tx:d.backX,ty:d.backY,label:'Salir a '+(EXIT_NAMES[d.map]||'la calle'),action:'travel'};
  m.objects.push({...exit,kind:'room-exit',opts:{theme,variant:id}});m.exits.push(exit);
- return m;
+ return applyResidentInteriorArtLayout(m);
 }
 export const VILLAGE_INTERIORS=Object.freeze(Object.fromEntries(homes.map(o=>[o.id,make(o)])));
 export const isVillageInterior=id=>Object.hasOwn(VILLAGE_INTERIORS,id);

@@ -1,5 +1,7 @@
 /** The homes are real indoor maps, never aliases of shops or quest rooms. */
 import {residents} from './valley-life.mjs';
+import {applyResidentInteriorArtLayout} from './resident-interior-art.mjs';
+import {residentRoomGeometry,residentFurnitureTiles} from './resident-room-sizes.mjs';
 export const LEGACY_HOMES=Object.freeze({
  alba:'home-alba',lucia:'home-limonero',clara:'home-loma',bruna:'home-mirador',dario:'home-patio'
 });
@@ -67,27 +69,28 @@ function make(site,back){
  const n=people.get(site.id);
  const [theme,kind,label,text,second,label2,text2]=decor[site.id];
  const id=residentHomeId(site),d=n.index,m=d%4;
- const room={left:13+d%3,right:25+(d*3)%4,back:9,front:20,decor:{...settings[theme],index:d}};
- const {left:a,right:z}=room, l=a+1,r=z-1;
+ const room={...residentRoomGeometry(id),decor:{...settings[theme],index:d}};
+ const {left:a,right:z,back:top,front}=room;
+ const {first,last,left:l,right:r}=residentFurnitureTiles(room);
  const tiles=Array.from({length:30},()=>Array(40).fill('void'));
- for(let y=9;y<=19;y++)for(let x=a-1;x<=z+1;x++)tiles[y][x]=y<=11||x<a||x>z?'wall':'woodFloor';
- tiles[20][20]='woodFloor';
+ for(let y=top;y<front;y++)for(let x=a-1;x<=z+1;x++)tiles[y][x]=y<first||x<a||x>z?'wall':'woodFloor';
+ tiles[front][20]='woodFloor';
  // Signature corners swap left/right and rows across the village. Keep open the
  // central lane between the door, the resident, and the back of the house.
  const bed=m%2?l:r,primary=m%2?r:l;
  const opts={variant:settings[theme].palette,house:id,theme,seed:d*113};
  const item=(what,x,y,k,name,story)=>b(what,x,y,id+'-'+k,name,story,opts);
  const objects=[
-  item('bed',bed,13,'bed',kind==='bed'?label:null,kind==='bed'?text:null),
-  item(kind==='bed'?'cabinet':kind,primary,15,'signature',kind==='bed'?'Armario de Iris':label,kind==='bed'?'Del cajón asoma un retal de la colcha. Iris lo guarda para cuando haga falta un remiendo.':text),
-  item(second,primary+(m%2?-1:1),13,'detail',label2,text2),
-  item(d%3===0?'chair':'teaset',bed,17,'seat'),
-  item(d%2===0?'cabinet':'plant',primary,18,'corner')
+  item('bed',bed,first+1,'bed',kind==='bed'?label:null,kind==='bed'?text:null),
+  item(kind==='bed'?'cabinet':kind,primary,first+3,'signature',kind==='bed'?'Armario de Iris':label,kind==='bed'?'Del cajón asoma un retal de la colcha. Iris lo guarda para cuando haga falta un remiendo.':text),
+  item(second,primary+(m%2?-1:1),first+1,'detail',label2,text2),
+  item(d%3===0?'chair':'teaset',bed,last-1,'seat'),
+  item(d%2===0?'cabinet':'plant',primary,last,'corner')
  ];
  const backDoor={id:id+'-return',x:20,y:20,to:site.map,tx:back.x,ty:back.y,kind:'room-exit',action:'travel',label:'Salir a la calle',opts};
- const actor={id:id+'-resident',npc:n.id,kind:'npc',x:m%2?21:19,y:15+(m%3===0?1:0),solid:false,label:n.name,action:'talk',away:true};
+ const actor={id:id+'-resident',npc:n.id,kind:'npc',x:m%2?21:19,y:Math.max(first+1,15+(m%3===0?1:0)),solid:false,label:n.name,action:'talk',away:true};
  objects.push(actor,backDoor);
- return {id,name:'Casa de '+n.name,residentId:n.id,room,house:true,indoors:true,w:40,h:30,tiles,objects,exits:[backDoor],spawn:{x:20,y:19}};
+ return applyResidentInteriorArtLayout({id,name:'Casa de '+n.name,residentId:n.id,room,house:true,indoors:true,w:40,h:30,tiles,objects,exits:[backDoor],spawn:{x:20,y:19}});
 }
 export function buildResidentInteriors(sites,toLocal){
  return Object.freeze(Object.fromEntries(sites.filter(site=>people.has(site.id)&&!site.existing&&!LEGACY_HOMES[site.id])

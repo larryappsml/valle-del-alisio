@@ -346,6 +346,7 @@ export function refreshPeople(maps,visible){
  }
 }
 export const residentDeparturePoints=()=>people.map(p=>({id:p.npc,x:p.wx,y:p.wy}));
+export const residentMotionSources=()=>people.map(p=>({...p,x:p.wx,y:p.wy}));
 export function entryAt(x,y,facade=false){
  const c=get(x,y);
  if(!c)return;
@@ -692,7 +693,7 @@ export function piece(g,o,time,hero={}){
  }
  g.restore();
 }
-export function scene(g,s,box,time,stack,visible,gone){
+export function scene(g,s,box,time,stack,visible,gone,npcPose=()=>null){
  const {left:l,right:r,top:t,bottom:b}=box;
  const light=waterLight(s),frame=tideFrame(time);
  for(let y=t>>4;y<=b>>4;y++)for(let x=l>>4;x<=r>>4;x++)drawTide(g,chunk(x,y,s.season),x,y,frame,light,s.rain);
@@ -711,8 +712,9 @@ export function scene(g,s,box,time,stack,visible,gone){
   if(c.resource&&!gone(c.x,c.y))stack.push({...c.resource,x,y,sx:c.x,sy:c.y,map:'farm'});
  }
  for(const list of [fixed,people])for(const v of list){
-  if(!v.art||!inView(v.wx,v.wy)||!visible(v.original,v.map)||v.action==='forage'&&s.foraged[v.id]&&s.day-s.foraged[v.id]<2)continue;
-  stack.push({...v,kind:v.art,x:v.wx,y:v.wy,sx:v.x,sy:v.y});
+  if(!v.art||!visible(v.original,v.map)||v.action==='forage'&&s.foraged[v.id]&&s.day-s.foraged[v.id]<2)continue;
+  const motion=v.npc&&npcPose(v.npc),x=motion?.x??v.wx,y=motion?.y??v.wy;
+  if(inView(x,y))stack.push({...v,kind:v.art,x,y,sx:v.x,sy:v.y,motion});
  }
  if(t<37&&b>10){
   g.fillStyle='#382b40';

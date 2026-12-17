@@ -1,11 +1,13 @@
 import {terrainArt} from './tierra-arte.mjs';
 import {residentHomeSites,residentHomeById,residentHomeInterior} from './resident-home-sites.mjs';
 import {buildResidentInteriors,scheduleResidentHomes,homeTime} from './resident-homes.mjs';
+import {buildResidentUpperFloors,drawResidentFloorObject,residentFloorGuide} from './resident-upper-floors.mjs';
+import {residentInteriorRevision} from './resident-interior-art.mjs';
 import {paintDetailedInterior} from './interiors-detail.mjs';
 import {tallerTree,drawTaller,drawTallerTree} from './taller.mjs';
 import {album,tiles as ceramics,ceramic} from './azulejos.mjs';
 import {drawProductionFurrow,drawProductionOrchard,drawProductionOre,drawProductionCoop,drawProductionPort} from './produccion-mundo.mjs';
-import {ORIGINS,WORLD_BOUNDS,toWorld,worldCell,scene,contacts,piece,populate,services,refreshPeople,arrive,entryAt,pins,nearest,residentDeparturePoints} from './valle.mjs';
+import {ORIGINS,WORLD_BOUNDS,toWorld,worldCell,scene,contacts,piece,populate,services,refreshPeople,arrive,entryAt,pins,nearest,residentDeparturePoints,residentMotionSources} from './valle.mjs';
 import {guide} from './atlas-guide.mjs';
 import {setShifts,installSites,secondShift} from './valley-residents.mjs';
 import {profiles,residents,lineFor,migrateCast} from './valley-life.mjs';
@@ -36,6 +38,7 @@ import {arm,commit,accent,fishingLine,duration} from './motion.mjs'
 import {trailTile} from './illustration.mjs'
 import {geoTile,isGeoGround,drawGeoProp} from './atlas-geo-art.mjs'
 import {shortestWalk} from './navigation.mjs';
+import {createNeighborMotion} from './neighbor-motion.mjs';
 import {drawOutdoorGround} from './outdoor-ground.mjs';
 import {HIGH_VILLA_ID,VILLA_SITES,villaCanStep} from './villa-relief.mjs';
 import {paintVillaWaterfall,drawVillaProp} from './villa-art.mjs';
@@ -66,6 +69,7 @@ function drawTile(...args){
  g.drawImage(caveFloor,(x>>1)&63,(y>>1)&63,16,16,x,y,32,32);
 }
 function drawObject(...args){const [g,k,x,y,o]=args;
+ if(drawResidentFloorObject(...args))return;
  const detail=o?.id==='survey-hut'?'shed-mine':k==='ridge-cart'?'minecart':o?.label==='Refugio de los Veleros'?300:null;
  if(detail||(['weeds','wood','rock','log','boulder','chest','board','mailbox','stall','well','trough','minecart'].includes(k)&&!(o?.hp!=null&&o.hp<o.maxHp)&&!o?.open)){
   g.save();g.scale(2,2);
@@ -125,8 +129,10 @@ installSites(OUTDOOR_MAPS);
 const HOME_INTERIORS=buildResidentInteriors(residentHomeSites,site=>{
  const origin=ORIGINS[site.map];return {x:site.x-origin.x,y:site.y-origin.y};
 });
-const eveningWalks=new Map();
-const specialRooms={[FARM_CAVE.id]:FARM_CAVE,[NORA_ROOM]:noraRoom,[RELIC_HOUSE_ID]:relicRoom,...HOME_INTERIORS};
+const eveningWalks=new Map(),neighborMotion=createNeighborMotion();
+let neighborScope=null,neighborSchedule=-1;
+const UPPER_INTERIORS=buildResidentUpperFloors({...VILLAGE_INTERIORS,...HOME_INTERIORS});
+const specialRooms={[FARM_CAVE.id]:FARM_CAVE,[NORA_ROOM]:noraRoom,[RELIC_HOUSE_ID]:relicRoom,...HOME_INTERIORS,...UPPER_INTERIORS};
 const indoors=id=>isVillageInterior(id)||Object.hasOwn(specialRooms,id)||CITY_MAPS[id]?.indoors===true;
 const mapFor=id=>CITY_MAPS[id]||specialRooms[id]||VILLAGE_INTERIORS[id]||OUTDOOR_MAPS[id]||MAPS[id]||null;
 const exterior=id=>id==='trail'||isOverworld(id);
@@ -247,6 +253,33 @@ function visibleObject(o,map){
  if(o.npc&&secondShift(state,o.npc))return !!o.resident;
  return !o.away&&!(o.action==='relic-pickup'&&relicIsCollected(state,o.relic))&&(!o.npc||!isOverworld(map)||!villagerIndoors(o.npc,state.minute));
 }
+function neighborTarget(actor){
+ if(!actor)return null;
+ const {source,pose}=actor,org=ORIGINS[source.map];
+ return {...source,map:source.map,x:Math.round(pose.x)-(org?.x??0),y:Math.round(pose.y)-(org?.y??0)};
+}
+function trackedNeighbor(o,map){return !!(o?.npc&&neighborScope===(exterior(map)?'valley':map)&&neighborMotion.has(o.npc));}
+function neighborCanPass(source,x,y){
+ if(source.indoor){
+  const m=mapFor(source.map);
+  return !!m&&canWalk(m,x,y,state)&&!exitAt(m,x,y)
+   &&!m.objects.some(o=>o.action&&o.x===x&&o.y===y&&!o.npc);
+ }
+ const c=worldCell(x,y,state),use=entryAt(x,y);
+ return !!c?.walkable&&c.map===source.map&&c.ground!=='stair'
+    &&!c.apron&&(!use||use.npc===source.npc)&&walkable(c.x,c.y,c.map);
+}
+function tickNeighbors(now,dt){
+ const outside=exterior(state.location),zone=outside?'valley':state.location;
+ if(neighborScope!==zone||neighborSchedule!==lastSchedule){
+  neighborScope=zone;neighborSchedule=lastSchedule;
+  const list=outside?residentMotionSources():
+   (mapFor(zone)?.objects||[]).filter(o=>visibleObject(o,zone)).map(o=>({...o,map:zone,indoor:true}));
+  neighborMotion.sync(zone,list.filter(o=>residentHomeById[o.npc]),now,neighborCanPass);
+ }
+ neighborMotion.tick(now,dt,{canPass:neighborCanPass,player:{x:vX,y:vY},
+   freezeId:conversation?.npc.id,enabled:!reduced&&!ui.panel.open});
+}
 function targetAt(x,y,map=state.location){
  if(map==='mine')return getMine(x,y);
  if(map==='trail')return null;
@@ -261,12 +294,17 @@ function targetAt(x,y,map=state.location){
   if(item&&!resourceCleared(x,y))return {x,y,action:'resource',resource:item.kind==='rock'?'rock':'tree',label:item.kind==='rock'?'Roca · Pico':'Árbol · Hacha'};
  }
  if(map==='farm'&&state.coop&&x===coopSite.x&&y===coopSite.y)return coopSite;
+ if(neighborScope===(exterior(map)?'valley':map)){
+  const p=worldPos(map,x,y),local=neighborTarget(neighborMotion.at(p.x,p.y));
+  if(local?.map===map)return local;
+ }
  if(exterior(map)){
   const p=worldPos(map,x,y),v=entryAt(p.x,p.y);
+  if(trackedNeighbor(v,map))return null;
   if(!v||!visibleObject(v.original,v.map)||v.action==='forage'&&state.foraged[v.id]&&state.day-state.foraged[v.id]<2)return null;
   return v.action?v:identify(v,v.map);
  }
- return place.objects.find(o=>o.action&&o.x===x&&o.y===y&&visibleObject(o,map)&&!(exterior(map)&&o.action==='travel'))
+ return place.objects.find(o=>o.action&&o.x===x&&o.y===y&&visibleObject(o,map)&&!trackedNeighbor(o,map)&&!(exterior(map)&&o.action==='travel'))
    ||nature.find(o=>o.map===map&&o.x===x&&o.y===y&&(!state.foraged[o.id]||state.day-state.foraged[o.id]>=2))
    ||(farmTile(x,y,map)?null:identify(place.objects.find(o=>o.x===x&&o.y===y&&!o.action),map));
 }
@@ -312,6 +350,10 @@ function waterAction(x,y){
  return fishingTarget(state.location,here(),{x,y},land,(a,b)=>walkable(a,b,state.location));
 }
 function autoTarget(){
+ if(exterior(state.location)){
+  const hereNow=foot(),door=entryAt(hereNow.x,hereNow.y);
+  if(door&&(door.action==='resident-home'||residentHomeSites.some(h=>h.existing===door.to&&h.x===hereNow.x&&h.y===hereNow.y)))return door;
+ }
  const f=front();
  let o=targetAt(f.x,f.y);
  if(o)return o;
@@ -325,7 +367,7 @@ function autoTarget(){
   }
   return null;
  }
- const close=mine()?[]:currentMap().objects.filter(a=>visibleObject(a,state.location)&&a.action&&distance(a,here())<=1&&a.action!=='travel');
+ const close=mine()?[]:currentMap().objects.filter(a=>visibleObject(a,state.location)&&!trackedNeighbor(a,state.location)&&a.action&&distance(a,here())<=1&&a.action!=='travel');
  return close[0]||null;
 }
 function stepInWorld(x,y,dx,dy){
@@ -428,7 +470,7 @@ function doAction(o=autoTarget()){
  if(o.map&&o.map!==state.location&&o.map!=='trail')return;
  if(o.action==='door'&&o.to==='albor-gallery'&&!state.albor.gallery){openPanel('gallery-entry',o);return}
  if((o.action==='door'||o.action==='resident-home')&&exterior(state.location)){openPanel('threshold',o);return}
- if(o.action==='door'||o.action==='travel'){travel(o);return}
+ if(o.action==='door'||o.action==='travel'||o.action==='resident-stair'){travel(o);return}
  if(o.action==='city-train'){openPanel('city-train');return}
  if(o.action==='city-return'){openPanel('city-return');return}
  if(o.action==='city-arcade'){arcadeRun=null;openPanel('albor-arcade');return}
@@ -463,7 +505,11 @@ function doAction(o=autoTarget()){
    startStroke(action,o.x,o.y,()=>E.mineAction(state,action,o.x,o.y));return
  }
  if(o.action==='talk'){
-   if(o.resident&&!currentMap().objects.some(a=>a.npc===o.npc&&distance(a,here())<=1)){toast('Ha cambiado de lugar. Consulta el mapa.');return}
+   const pose=trackedNeighbor(o,state.location)&&neighborMotion.pose(o.npc);
+   if(pose){
+    const p=foot();
+    if(Math.abs(Math.round(pose.x)-p.x)+Math.abs(Math.round(pose.y)-p.y)>1){toast('Acércate un poco más.');return;}
+   }else if(o.resident&&!currentMap().objects.some(a=>a.npc===o.npc&&distance(a,here())<=1)){toast('Ha cambiado de lugar. Consulta el mapa.');return}
    const r=E.talk(state,o.npc);if(!r.ok){react(r);return}
    notePersonalQuestEvent(state,'talk',o.npc);
    const p=state.chatTurns[o.npc],turn=p?.day===state.day?p.turn:0;
@@ -503,8 +549,11 @@ function beginEveningWalks(now){
  const p=foot();
  // Show the real departure to players nearby. Out-of-view schedules update
  // normally; don't run dozens of A* searches on the browser at once.
- const nearby=residentDeparturePoints().filter(o=>Math.abs(o.x-p.x)<19&&Math.abs(o.y-p.y)<15)
-  .sort((a,b)=>distance(a,p)-distance(b,p)).slice(0,7);
+ const nearby=residentDeparturePoints().map(o=>{
+   const live=neighborMotion.pose(o.id);
+   return live?{...o,x:Math.round(live.x),y:Math.round(live.y),visual:{x:live.x,y:live.y}}:o;
+  }).filter(o=>Math.abs(o.x-p.x)<19&&Math.abs(o.y-p.y)<15)
+   .sort((a,b)=>distance(a,p)-distance(b,p)).slice(0,7);
  for(const from of nearby){
   const home=residentHomeById[from.id];
   if(!home||(from.x===home.x&&from.y===home.y))continue;
@@ -516,17 +565,17 @@ function beginEveningWalks(now){
   });
   if(!route||route.length<2)continue;
   const duration=(route.length-1)*180;
-  eveningWalks.set(from.id,{route,born:now,duration});
+  eveningWalks.set(from.id,{route,born:now,duration,visual:from.visual});
  }
 }
 function drawEveningDepartures(now,stack,left,right,top,bottom){
- for(const [id,{route,born,duration}] of eveningWalks){
+ for(const [id,{route,born,duration,visual}] of eveningWalks){
   const along=Math.max(0,Math.min(route.length-1,(now-born)/duration*(route.length-1)));
   const i=Math.min(route.length-2,Math.floor(along)),t=along-i;
-  const a=route[i],b=route[i+1],x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
+  const a=i===0&&visual?visual:route[i],b=route[i+1],x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
   if(x<left-1||x>right+1||y<top-2||y>bottom+2)continue;
-  const homeDir=b.x>a.x?'right':b.x<a.x?'left':b.y>a.y?'down':'up';
-  stack.push({kind:'npc',npc:id,x,y,homeDir});
+  const dir=Math.abs(b.x-a.x)>Math.abs(b.y-a.y)?(b.x>a.x?'right':'left'):(b.y>a.y?'down':'up');
+  stack.push({kind:'npc',npc:id,x,y,motion:{dir,moving:true,phase:(along/1.05)%1}});
  }
 }
 function pathTo(x,y,action){
@@ -545,6 +594,7 @@ function pathTo(x,y,action){
   }
  });
  if(!next)return false;
+ if(action?.npc&&trackedNeighbor(action,area))neighborMotion.hold(action.npc,performance.now()+Math.max(2400,(next.length/5+2)*1000));
  route=next;
  if(route.length&&(Math.abs(vX-start.x)>.05||Math.abs(vY-start.y)>.05))route.unshift(start);
  nextAction=action;
@@ -567,7 +617,12 @@ function worldTap(cx,cy){
  const wx=Math.floor(px/T),wy=Math.floor(py/T);
  const cell=exterior(state.location)?worldCell(wx,wy,state):{x:wx,y:wy,map:state.location};
  if(!cell)return;
- const {x,y,map}=cell;let o=targetAt(x,y,map);
+ const {x,y,map}=cell;
+ const body=neighborScope===(exterior(map)?'valley':map)&&neighborMotion.all().filter(({pose})=>{
+   const dx=px-(pose.x*T+16),dy=py-(pose.y*T+29);
+   return Math.abs(dx)<T*.42&&dy>=-ACTOR_NATIVE.height*ART_UNITS_PER_PIXEL&&dy<=1;
+  }).sort((a,b)=>b.pose.y-a.pose.y)[0];
+ let o=body?neighborTarget(body):targetAt(x,y,map);
  if(!o&&map===state.location){
    const f=waterAction(x,y);
    if(f){route=[];nextAction=null;lookAt(f.water.x,f.water.y);doAction(f);return;}
@@ -575,12 +630,12 @@ function worldTap(cx,cy){
  }
  if(!o&&exterior(map)){
   const door=entryAt(wx,wy,true),person=entryAt(wx,wy+1);
-  o=person?.npc?person:door;
+  o=person?.npc&&!trackedNeighbor(person,map)?person:door;
  }
  if(!o&&!exterior(map)&&map!=='mine'){
    const objects=mapFor(map)?.objects||[];
    const villagers=objects.filter(v=>{
-     if(!v.npc||!visibleObject(v,map))return false;
+     if(!v.npc||!visibleObject(v,map)||trackedNeighbor(v,map))return false;
      const q=worldPos(map,v.x,v.y),dx=px-(q.x*T+16),dy=py-(q.y*T+29);
      return Math.abs(dx)<T/2&&dy>=-ACTOR_NATIVE.height*ART_UNITS_PER_PIXEL&&dy<=1;
    });
@@ -1180,7 +1235,8 @@ function paintBelt(){
 paintBelt();
 function setText(node,val){if(node.textContent!==val)node.textContent=val}
 function updateHUD(){
- setText(ui.area,mine()?'Mina Bermeja · '+state.mine.floor:currentMap().name);
+ const hereMap=currentMap();
+ setText(ui.area,mine()?'Mina Bermeja · '+state.mine.floor:hereMap.residentFloor===1?hereMap.name+' · Planta 1':hereMap.name);
  setText(ui.calendar,seasonName()+' '+state.seasonDay+' · Año '+state.year+(state.rain?' · Lluvia':''));
  setText(ui.clock,String(Math.floor(state.minute/60)).padStart(2,'0')+':'+String(state.minute%60).padStart(2,'0'));
  setText(ui.money,nf.format(state.money)+' soles');
@@ -1188,7 +1244,7 @@ function updateHUD(){
  ui.health.hidden=!mine();setText(ui.health,'Vida '+state.hp);
  const q=E.questStatus(state,'first_plant'),harv=E.questStatus(state,'first_harvest');
  const needsBasics=!hasTool(state,'hoe')||!hasTool(state,'water');
- const guide=state.location===HIGH_VILLA_ID?'Barrio Alto · Lavadero, Jardín de los Aromas y Mirador de la Campana':state.location==='town'?'Sube al Barrio Alto por las escalinatas detrás de la plaza.':state.location==='puerto-albor'?'Salón del Faro y galería al norte · Mercado al este · Tren de vuelta al sur':state.location==='umbria'?'Al norte, el antiguo santuario protege el manantial.':state.location==='beach'?'Cala del Nácar · '+coastTide(state.minute).label+'. Busca las pozas al sur del muelle.':state.location==='orchard-road'?'Oeste · Lago y villa. Este · Aldea. Sur · Ruinas.':state.location==='pine-pass'?'La sierra queda al oeste. Para llegar a Umbría, sigue hacia el sureste del valle.':state.location==='house'?'Cama y cofre a la izquierda · Banco y cocina a la derecha':indoors(state.location)?'E para hablar, examinar o usar el mostrador · Salida al sur':mine()?(state.mine.opened?'Escalera al norte abierta.':'Rompe 4 vetas o limpia las criaturas y una veta.'):needsBasics?'Consigue la azada en la herrería y la regadera en La Alacena.':!state.stats.planted?'Equipa la azada, elige una semilla y usa la regadera en el primer surco.':q.ready?'Tienes una recompensa en el Cuaderno.':state.stats.harvested===0?'Riega y duerme para que crezca.':harv.ready?'Reclama tu cosecha en el Cuaderno.':'La costa está abierta. El puerto queda al oeste de la cala.';
+ const guide=state.location===HIGH_VILLA_ID?'Barrio Alto · Lavadero, Jardín de los Aromas y Mirador de la Campana':state.location==='town'?'Sube al Barrio Alto por las escalinatas detrás de la plaza.':state.location==='puerto-albor'?'Salón del Faro y galería al norte · Mercado al este · Tren de vuelta al sur':state.location==='umbria'?'Al norte, el antiguo santuario protege el manantial.':state.location==='beach'?'Cala del Nácar · '+coastTide(state.minute).label+'. Busca las pozas al sur del muelle.':state.location==='orchard-road'?'Oeste · Lago y villa. Este · Aldea. Sur · Ruinas.':state.location==='pine-pass'?'La sierra queda al oeste. Para llegar a Umbría, sigue hacia el sureste del valle.':state.location==='house'?'Cama y cofre a la izquierda · Banco y cocina a la derecha':indoors(state.location)?(residentFloorGuide(currentMap())||'E para hablar, examinar o usar el mostrador · Salida al sur'):mine()?(state.mine.opened?'Escalera al norte abierta.':'Rompe 4 vetas o limpia las criaturas y una veta.'):needsBasics?'Consigue la azada en la herrería y la regadera en La Alacena.':!state.stats.planted?'Equipa la azada, elige una semilla y usa la regadera en el primer surco.':q.ready?'Tienes una recompensa en el Cuaderno.':state.stats.harvested===0?'Riega y duerme para que crezca.':harv.ready?'Reclama tu cosecha en el Cuaderno.':'La costa está abierta. El puerto queda al oeste de la cala.';
  setText(ui['quest-text'],guide);
  const a=autoTarget();
  const near=$('near-icon');
@@ -1446,7 +1502,7 @@ function terrainSampler(map){
 }
 
 function groundKey(map){
- return [map,state.season,map==='river'?state.bridge:false,map==='mine'?state.mine.floor:map==='house'?[state.minute>=1130||state.minute<390,state.rain,state.houseAnnex].join('-'):map==='farm'?[Number(featureOpen(state,'terrace')),pavingRevision].join('-'):map===RELIC_HOUSE_ID?relicProgress(state).stage:0].join('/');
+ return [map,state.season,residentInteriorRevision(map),map==='river'?state.bridge:false,map==='mine'?state.mine.floor:map==='house'?[state.minute>=1130||state.minute<390,state.rain,state.houseAnnex].join('-'):map==='farm'?[Number(featureOpen(state,'terrace')),pavingRevision].join('-'):map===RELIC_HOUSE_ID?relicProgress(state).stage:0].join('/');
 }
 function outsideInput(map){
  const {x:ox,y:oy}=ORIGINS[map];
@@ -1491,7 +1547,7 @@ function canvasGround(map){
   if(map===NORA_ROOM)drawNoraRoom(g);
   if(map===RELIC_HOUSE_ID)drawRelicHouseInterior(g,{stage:relicProgress(state).stage});
   if(isVillageInterior(map))drawVillageInterior(g,map);
-  else if(HOME_INTERIORS[map])paintDetailedInterior(g,map,HOME_INTERIORS[map].room);
+  else if(HOME_INTERIORS[map]||UPPER_INTERIORS[map])paintDetailedInterior(g,map,mapFor(map).room);
  }
  storeGround(k,ground);
  return ground;
@@ -1536,7 +1592,7 @@ function render(now,dt,figure=null){
  const outdoors=isOutside||state.location==='puerto-albor',night=outdoors?eveningLight(state.minute).lamps:0;
  const lights=[],stack=[],relics=Object.keys(state.relicHouse.shown),relicStage=Number(relics.length>=2)+Number(relics.length>=4)+Number(relics.length>=6);
  if(isOutside){
-   scene(ctx,state,{left,right,top,bottom},reduced?0:now,stack,visibleObject,resourceCleared);
+   scene(ctx,state,{left,right,top,bottom},reduced?0:now,stack,visibleObject,resourceCleared,id=>neighborScope==='valley'?neighborMotion.pose(id):null);
    if(!reduced)drawEveningDepartures(now,stack,left,right,top,bottom);
  }
  const chunks=isOutside?['farm']:[state.location];
@@ -1578,7 +1634,10 @@ function render(now,dt,figure=null){
      }
      if(!isOutside)for(const o of nature)if(o.map===map&&(!state.foraged[o.id]||state.day-state.foraged[o.id]>=2))push(o);
      if(!isOutside)for(const o of mapFor(map).objects){
-       if(!visibleObject(o,map)||o.x<left-ox-3||o.x>right-ox+3||o.y<top-oy-4||o.y>bottom-oy+4)continue;
+       const motion=trackedNeighbor(o,map)&&neighborMotion.pose(o.npc);
+       const x=motion?.x??o.x,y=motion?.y??o.y;
+       if(!visibleObject(o,map)||x<left-ox-3||x>right-ox+3||y<top-oy-4||y>bottom-oy+4)continue;
+       if(motion){push({...o,x,y,motion});continue;}
        if(exterior(map)&&o.action==='travel')continue;
        if(map==='farm'&&o.solid&&resourceCleared(o.x,o.y)){
          if(o.kind!=='rock')push({...o,kind:'stump',opts:{...o.opts,formerly:o.kind}});
@@ -1668,9 +1727,10 @@ function render(now,dt,figure=null){
      ctx.restore();
    }
    else if(o.kind==='npc'){
-     const dx=feet.x-o.x,dy=feet.y-o.y;
-     const dir=o.homeDir||(distance(o,feet)<3?(Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')):'down');
-     drawPerson(ctx,x,y,{dir,moving:!!o.homeDir,time:reduced?0:now+o.x*137,style:o.npc,mood:conversation?.npc.id===o.npc?spriteMood(conversation.mood):undefined});
+     const dx=feet.x-o.x,dy=feet.y-o.y,moving=!!o.motion?.moving;
+     const toward=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
+     const dir=moving?o.motion.dir:distance(o,feet)<2.8?toward:o.motion?.dir||'down';
+     drawPerson(ctx,x,y,{dir,moving,phase:o.motion?.phase,time:reduced?0:now+(o.sx??Math.round(o.x))*137,style:o.npc,mood:conversation?.npc.id===o.npc?spriteMood(conversation.mood):undefined});
    }
    else {
      const occludes=['tree','pine','mill','farmhouse','shop','barn'].includes(o.kind)&&Math.abs(vX-o.x)<1.25&&o.y>vY&&o.y-vY<2.8
@@ -1777,7 +1837,7 @@ function tick(now){
    setShifts(state,OUTDOOR_MAPS);refreshPeople(OUTDOOR_MAPS,visibleObject);
   }
   for(const [id,walk] of eveningWalks)if(now>=walk.born+walk.duration)eveningWalks.delete(id);
-  movement(now,dt);enemies(now);
+  movement(now,dt);tickNeighbors(now,dt);enemies(now);
  }
  if(rest)updateRest(now);
  if(started&&!prologue&&!rest&&!conversation&&!ui.panel.open&&!stroke&&now-lastClock>3000){E.tick(state,4);lastClock=now;if(state.minute>=1440)beginRest(true);}

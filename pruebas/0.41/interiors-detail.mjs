@@ -1,3 +1,5 @@
+import {drawResidentInteriorArt,paintResidentInteriorNote,residentInteriorRevision} from './resident-interior-art.mjs';
+
 /** Talleres y casas de la Villa de la Sal. Pincel nativo de 16 px por casilla. */
 const P={
  'home-limonero':{wall:['#896552','#c59665','#e6b781','#f0cd94'],wood:['#65474b','#89594c','#ad7757','#d6a572'],floor:['#7c544b','#91644f','#ac7b56','#ba8d60'],ink:['#714e51','#ae6552','#de9770','#f4bf85'],stone:['#82645a','#ae8a6e','#d1ab83'],accent:['#625c50','#82926a','#b3b577']},
@@ -308,6 +310,7 @@ function backdrop(g,k,w,d,decor){
  for(let x=3;x<w;x+=11)if(x<d-2||x>d+18)b(p.wood[1],x,177,6);
 }
 export function paintDetailedInterior(g,id,room){
+ if(drawResidentInteriorArt(g,id,room))return true;
  const decor=room?.decor;
  if(!P[decor?.palette||id])return false;
  const a=room.left*32,z=(room.right+1)*32,w=(z-a)/2,d=(20-room.left)*16;
@@ -318,8 +321,9 @@ export function paintDetailedInterior(g,id,room){
   else if(typeof document!=='undefined'){c=document.createElement('canvas');c.width=W;c.height=H;}
   if(c){backdrop(c.getContext('2d'),id,w,d,decor);rooms.set(id,c);}
  }
- if(c)g.drawImage(c,a-30,288);
- else if(g.save){g.save();g.translate(a-30,288);backdrop(g,id,w,d,decor);g.restore();}
+ const base=room.back*32,height=(room.front-room.back)*32+30;
+ if(c)g.drawImage(c,a-30,base,(w+30)*2,height);
+ else if(g.save){g.save();g.translate(a-30,base);g.scale(1,height/382);backdrop(g,id,w,d,decor);g.restore();}
  return true;
 }
 function pottery(Q,p,x,y,type,c){
@@ -410,6 +414,7 @@ function specimen(Q,p,type){
 }
 export function paintDetailedInteriorProp(g,k,x,y,o={}){
  if(!k.startsWith('room-'))return false;
+ if(!o.artAnnex&&residentInteriorRevision(o.map))return o.artNote?paintResidentInteriorNote(g,x,y):true;
  const p=P[o.variant]||P['home-limonero'],type=k.slice(5);
  const Q=pen(g,Math.round((x+16)/2)*2,Math.round((y+24)/2)*2),{r,e,l,poly}=Q;
  const yes=()=>true;
