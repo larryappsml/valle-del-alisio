@@ -5,6 +5,8 @@ import {paintRecorrido,drawRecorridoPiece} from './recorrido-decor.mjs';
 import {tiles} from './azulejos.mjs';
 import {villaLandscape,portLandscape,villaDecorationCandidates,protectsVilla} from './villa-plan.mjs';
 import {drawVillaPropArt,SHOPS,HABITATS,THRESHOLDS} from './villa-oficios.mjs';
+import {residentHomeSites,residentHomeInterior} from './resident-home-sites.mjs';
+import {drawResidentFacade} from './resident-house-art.mjs';
 import {sierraLandscape,paintSierraMoss,sierraDecorationCandidates} from './sierra-polish.mjs';
 import {farmLandscape,FARM_DECOR,farmDecorCanPlace,farmKeepsLegacyPiece} from './farm-plan.mjs';
 import {paintWaterworks} from './river-waterworks.mjs';
@@ -230,6 +232,33 @@ for(const [x0,y0,id] of THRESHOLDS){
  if(c&&['town','arrabal','villa-alta'].includes(c.map)&&!c.solid&&!c.apron)villaPut(id,x0,y0);
 }
 for(const o of villaDecorationCandidates((x,y)=>worldCell(x,y,active),occupied))place(o.sprite,o.x,o.y);
+
+// A residence stands on a validated private plot. Preserve the clear approach
+// and do not un-block anything or overwrite a civic/legacy building.
+const residencePlots=[];
+const residentLandings=new Set(residentHomeSites.map(h=>index(h.x,h.y)));
+const keepLanding=(x,y)=>residentLandings.has(index(x,y));
+for(const home of residentHomeSites.filter(site=>!site.existing)){
+ const {x,y,id,map}=home,key=residentHomeInterior(home),footprint=[];
+ rect(x-1,y-3,3,3,(u,v,c)=>footprint.push(c));
+ if(footprint.length!==9||get(x,y)?.map!==map||!worldCell(x,y)?.walkable||
+    footprint.some(c=>c.map!==map||c.solid||c.apron||keepLanding(c.wx,c.wy)||!['grass','pave','sand'].includes(c.ground)))
+  throw Error('Emplazamiento de vivienda no disponible: '+id);
+ const building={id:key,kind:'piece',type:'resident-facade',x,y:y-1,home};
+ for(const c of footprint){
+  c.solid=true;c.facade=key;
+  rows[c.wy]=rows[c.wy].filter(p=>p.x!==c.wx||p.type!=='prop');
+ }
+ rows[y-1].push(building);placed.set(key,building);
+ residencePlots.push({home,building});
+}
+// Short grass-to-path spurs from trail to threshold, fading into the existing
+// street or ground. Civic paving, bridges and steps keep their original art.
+for(const {home} of residencePlots)for(const [x,y] of home.approach){
+ const c=get(x,y);
+ if(c?.map===home.map&&!c.solid&&c.ground==='grass')surface(x,y,'path');
+}
+
 const landscapeDetails=[];
 for(const o of [...sierraDecorationCandidates((x,y)=>worldCell(x,y,active),occupied),...FARM_DECOR.filter(v=>farmDecorCanPlace(v.x,v.y,get(v.x,v.y))&&!occupied(v.x,v.y)),...densitySpots(get,occupied)])
  landscapeDetails.push({kind:'piece',id:o.sprite,x:o.x,y:o.y,type:'prop'});
@@ -253,6 +282,13 @@ function register(o,c,art,actor=false){
  return v;
 }
 export function populate(maps,nature){
+ for(const {home,building} of residencePlots){
+  const c=get(home.x,home.y);
+  if(!connected.has(index(c.wx,c.wy)))throw Error('Umbral de vivienda aislado: '+home.id);
+  const to=residentHomeInterior(home);
+  const v=register({id:'resident-home-'+home.id,action:'resident-home',residentId:home.id,homeId:to,to,tx:20,ty:19,label:'Entrar · '+home.label},c,null);
+  byDoor[to]=v;building.interaction=v;
+ }
  for(const [map,m] of Object.entries(maps)){
   for(const o of m.objects){
    if(o.npc||o.action==='travel'||o.action==='plaza-inspect'||o.action==='notice'||(!o.action&&o.kind!=='fountain'))continue;
@@ -309,6 +345,7 @@ export function refreshPeople(maps,visible){
   register(o,c,'npc',true);
  }
 }
+export const residentDeparturePoints=()=>people.map(p=>({id:p.npc,x:p.wx,y:p.wy}));
 export function entryAt(x,y,facade=false){
  const c=get(x,y);
  if(!c)return;
@@ -471,6 +508,15 @@ export function contacts(g,stack,rain=false,minute=720,night=0,season='spring'){
    if(tree){g.globalAlpha=.22*strength;g.drawImage(tree.shade,x-tree.sx,y-1);g.globalAlpha=1;}
    continue;
   }
+  if(o.type==='resident-facade'){
+   g.fillStyle='#291e40';g.globalAlpha=strength*.17;
+   for(let j=-4;j<=5;j++){
+    const half=23-Math.max(0,Math.abs(j)-1),shift=Math.max(0,j)*2;
+    g.fillRect(x-half-shift,y+j,2*half,1);
+   }
+   g.globalAlpha=1;
+   continue;
+  }
   if(o.kind!=='piece'||!atlas[o.id])continue;
   if(isNativeTree(o)){
    const tree=nativeTree(o,season);
@@ -565,6 +611,13 @@ export function piece(g,o,time,hero={}){
   drawRecorridoPiece(g,o,time,hero.rain);return;
  }
  if(o.type==='villa-detail'){drawVillaPropArt(g,o.key,o.x,o.y,o.dx,o.dy);return;}
+ if(o.type==='resident-facade'){
+  const {home}=o,above=hero.y<home.y&&hero.y>=home.y-4&&Math.abs(hero.x-home.x)<2.05;
+  g.save();
+  if(above)g.globalAlpha*=.55;
+  drawResidentFacade(g,home.art,home.x*32+16,home.y*32);
+  g.restore();return;
+ }
  if(!img.complete||!img.naturalWidth)return;
  const f=Math.floor(time/180),a=atlas[o.type==='falls'?170+f%3:o.id];
  const x=o.x*16+8-a.a[0],y=o.y*16+15-a.a[1]+(o.type==='wave'?[0,1,2,1][f%4]:0);

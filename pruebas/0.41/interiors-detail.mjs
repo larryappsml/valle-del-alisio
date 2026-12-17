@@ -263,19 +263,39 @@ function detail(Q,p,k,w){
  }
 }
 const floorKind={'home-limonero':'laid','home-alba':'strip','home-loma':'strip','home-mirador':'laid','home-patio':'strip','store-alacena':'check','store-herreria':'laid','archive-elio':'check','room-faro':'sea','hall-adrian':'check','inn-candil':'laid','clinic-gabriel':'strip','store-ines':'check','workshop-hugo':'strip'};
+function homeDetail(Q,p,w,s){
+ const {r}=Q,mid=Math.round(w/2),n=s.index;
+ const left=n%2===0;
+ const wx=left?23:w-65,px=left?w-66:21;
+ window(Q,p,wx,11+n%3,38+(n%3)*3,24,s.window);
+ if(n%7===2)window(Q,p,mid-14,12,28,21,s.window);
+ wallShelf(Q,p,px,31+n%4,6+n%3,s.shelf);
+ poster(Q,p,mid-11+n%5,8+n%4,22,17+n%7,s.poster);
+ panels(Q,p,w,39,9,s.wall);
+ lamp(Q,p,left?mid+28:mid-27,19+n%3,'sconce');
+ const ry=106+n%5*4,rw=60+n%5*7;
+ textile(Q,p,left?25:w-rw-23,ry,rw,40+n%4*3,s.rug);
+ if(n%3===0)textile(Q,p,left?w-66:12,73,53,43,'stripe');
+ for(let i=0;i<5;i++){
+  const u=(left?w-28:17)-i*2;
+  r(p.accent[i%3],u,35+(i+n)%4,2);
+ }
+}
 const rooms=new Map();
-function backdrop(g,k,w,d){
- const Q=pen(g),{r,poly}=Q,p=P[k], [dark,mid,light,hi]=p.wall;
+function backdrop(g,k,w,d,decor){
+ const Q=pen(g),{r,poly}=Q,p=P[decor?.palette||k], [dark,mid,light,hi]=p.wall;
  r('#26313b',0,0,w+30,191);
  r('#4d4651',1,1,w+28,186);
  r(dark,3,3,w+24,181);
  // Translate the painting to the traversable inner edge.
  const inner=pen(g,30,0),b=inner.r;
  b(mid,0,5,w,43);b(light,0,7,w,9);b(light,0,21,w,16);b(mid,0,34,w,14);
- if(k==='store-herreria'||k==='room-faro')panels(inner,p,w,7,35,'brick');
+ if(decor)panels(inner,p,w,7,35,decor.wall);
+ else if(k==='store-herreria'||k==='room-faro')panels(inner,p,w,7,35,'brick');
  else if(k==='home-loma'||k==='archive-elio')panels(inner,p,w,7,34,'paper');
  ceiling(inner,p,w,k==='archive-elio'?'arches':'flat');
- laid(inner,p,w,floorKind[k]);floorLight(inner,w,k);detail(inner,p,k,w);
+ laid(inner,p,w,decor?.floor||floorKind[k]);floorLight(inner,w,decor?.palette||k);
+ if(decor)homeDetail(inner,p,w,decor);else detail(inner,p,k,w);
  b(dark,0,46,w,2);b(hi,0,45,w);
  for(const x of [3,w+15]){
    r(p.wood[0],x,6,12,169);r(dark,x+1,7,9,167);r(mid,x+2,8,2,165);r(light,x+4,8,1,165);
@@ -288,17 +308,18 @@ function backdrop(g,k,w,d){
  for(let x=3;x<w;x+=11)if(x<d-2||x>d+18)b(p.wood[1],x,177,6);
 }
 export function paintDetailedInterior(g,id,room){
- if(!P[id])return false;
+ const decor=room?.decor;
+ if(!P[decor?.palette||id])return false;
  const a=room.left*32,z=(room.right+1)*32,w=(z-a)/2,d=(20-room.left)*16;
  let c=rooms.get(id);
  if(!c){
   const W=(w+30)*2,H=382;
   if(typeof OffscreenCanvas!=='undefined')c=new OffscreenCanvas(W,H);
   else if(typeof document!=='undefined'){c=document.createElement('canvas');c.width=W;c.height=H;}
-  if(c){backdrop(c.getContext('2d'),id,w,d);rooms.set(id,c);}
+  if(c){backdrop(c.getContext('2d'),id,w,d,decor);rooms.set(id,c);}
  }
  if(c)g.drawImage(c,a-30,288);
- else if(g.save){g.save();g.translate(a-30,288);backdrop(g,id,w,d);g.restore();}
+ else if(g.save){g.save();g.translate(a-30,288);backdrop(g,id,w,d,decor);g.restore();}
  return true;
 }
 function pottery(Q,p,x,y,type,c){

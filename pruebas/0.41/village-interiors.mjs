@@ -2,6 +2,7 @@
 import {paintDetailedInterior,paintDetailedInteriorProp} from './interiors-detail.mjs';
 import {PLAZA_DOOR} from './villa-plaza.mjs';
 import {ARRABAL_DOORS,ARRABAL_ID} from './arrabal.mjs';
+import {LEGACY_HOMES,homeTime} from './resident-homes.mjs';
 const W=40,H=30;
 const at=(to,label,additional=false)=>['town',...PLAZA_DOOR[to],to,label,additional];
 const doors=[
@@ -108,6 +109,7 @@ export const VILLAGE_INTERIORS=Object.freeze(Object.fromEntries(homes.map(o=>[o.
 export const isVillageInterior=id=>Object.hasOwn(VILLAGE_INTERIORS,id);
 function resident(npc,minute){
  const t=Number.isFinite(minute)?minute:360;
+ if(homeTime(t)&&LEGACY_HOMES[npc])return LEGACY_HOMES[npc];
  switch(npc){
   case 'vera': return t>=375&&t<550?'store-alacena':null;
   case 'alba': return t>=1070||t<430?'home-alba':null;
