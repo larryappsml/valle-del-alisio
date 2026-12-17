@@ -1,5 +1,5 @@
 import {pieces,replacements} from './produccion-rects.mjs';
-import {breezeFrame,drawRootedSprite} from './sprite-motion.mjs';
+import {drawRootedSprite} from './sprite-motion.mjs';
 let img=null;
 if(typeof Image!=='undefined'){
  img=new Image();img.src=new URL('./assets/produccion-mundo.png',import.meta.url).href;
@@ -43,7 +43,7 @@ const fruit={sapling_apricot:'albaricoque',sapling_fig:'higuera',sapling_persimm
 export function drawProductionOrchard(g,x,y,o){
  const k=fruit[o.sapling];if(!k||o.axeHp)return false;
  const st=o.stage<1?'brote':o.stage<2?'juvenil':o.ripe?'adulto-fruto':'adulto';
- return draw(g,'frutal-'+k+'-'+st,x+16,y+26,null,breezeFrame(o.time,o.seed,o.rain));
+ return draw(g,'frutal-'+k+'-'+st,x+16,y+26);
 }
 export function drawProductionCoop(g,x,y){return draw(g,'gallinero-activo',x+16,y+21);}
 const pressure={press:'prensa',prep_station:'mesa',kiln:'horno',polisher:'pulidora'};

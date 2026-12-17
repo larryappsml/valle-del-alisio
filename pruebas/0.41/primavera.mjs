@@ -95,24 +95,12 @@ export function accents(g,o,a,time,hero){
  if(hero.crest&&id===73){
   for(let i=0;i<8;i++)for(let r=1;r<=8;r++)ink(Math.round(r*Math.sin(i*Math.PI/4)),-43+Math.round(r*Math.cos(i*Math.PI/4)),2,2,r%2?3:4);
  }
- if(id===146&&hero.season==='spring'&&time){
-  for(let i=0;i<6;i++){
-   const p=(f+i*19+o.x)%43;
-   ink((i*37)%57-27+Math.sin(p*.25+i)*7,p-36,2,1,i%2?'#ff99b8':'#fff0ea');
-  }
- }
  if(id===16||id===17||id===304){
   const u=Math.floor(a.w*.41);
   for(let i=-u;i<=u;i++){
    const h=Math.round(-a.h*.48+6*Math.cos(i/u*1.57));
    ink(i,h,1,1,0);
    if(i%11===0)for(let k=0;k<6;k++)ink(i-3+k*.5,h+1+k,6-k,1,['#ea4934','#fff0b0','#239ba4'][Math.abs(i/11)%3]);
-  }
- }
- if(id===58){
-  for(let j=0;j<20;j++){
-   const p=(f+j*7)%23;
-   ink((j%2?1:-1)*(2+p*.55),-45+p*p/24,1,2,p%2?'#d9ffff':'#69ceed');
   }
  }
  if(id===127||id===128||id===54||id===73){

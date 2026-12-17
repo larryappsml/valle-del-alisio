@@ -247,8 +247,8 @@ export function drawPlazaObject(g,k,x,y,o={},season=0){
  const image=bm.get(key);
  if(image&&typeof g.drawImage==='function')g.drawImage(image,px-58,py-52);
  else{g.save();g.translate(px,py);draw(pen(g,seed),m,season);g.restore();}
- if(m==='fountain'){
-   g.save();g.translate(px,py);droplets(pen(g,1),Math.floor((o.time||0)/95)%17);g.restore();
+ if(m==='fountain'&&o.time>0&&season!==3){
+   g.save();g.translate(px,py);droplets(pen(g,1),Math.floor(o.time/130)%17);g.restore();
  }
  return true;
 }

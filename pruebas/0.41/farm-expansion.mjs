@@ -1,11 +1,10 @@
-import {drawTaller} from './taller.mjs';
 /** Bancal recuperable y despensa de umbría. Sin dependencias del motor ni del DOM. */
 const OBJ=Object.freeze;
 export const TERRACE=OBJ({id:'terrace',name:'Bancal del Norte',x1:3,y1:2,x2:11,y2:6,plots:45,gate:OBJ({x:8,y:7})});
 export const CAVE=OBJ({id:'farm-cave',name:'Cueva de la finca',x:34,y:3,backX:34,backY:4,entryX:20,entryY:20,exitX:20,exitY:21});
 export const FARM_FEATURES=OBJ({
  terrace:OBJ({id:'terrace',name:TERRACE.name,cost:OBJ({money:235,wood:14,stone:18}),description:'Repara los muretes y recupera 45 casillas de cultivo. Después se trabajan como el resto de la finca.',object:OBJ({id:'farm-terrace',kind:'terrace-gate',x:8,y:7,solid:false,action:'farm-terrace',label:TERRACE.name})}),
- cave:OBJ({id:'cave',name:CAVE.name,cost:OBJ({money:90,wood:8,stone:10}),description:'Afianza la entrada y habilita el primer lecho de setas. Podrás volver a recolectar cada tres días.',object:OBJ({id:'farm-cave-door',kind:'farm-cave-door',x:CAVE.x,y:CAVE.y,solid:true,hitbox:OBJ({x:33,y:2,w:3,h:2}),to:CAVE.id,tx:CAVE.entryX,ty:CAVE.entryY,action:'farm-cave-door',label:CAVE.name})}),
+ cave:OBJ({id:'cave',name:CAVE.name,cost:OBJ({money:90,wood:8,stone:10}),description:'Habilita el primer lecho de setas de la cueva. Podrás volver a recolectar cada tres días.',object:OBJ({id:'farm-cave-door',kind:'farm-cave-door',x:CAVE.x,y:CAVE.y,solid:true,hitbox:OBJ({x:33,y:2,w:3,h:2}),to:CAVE.id,tx:CAVE.entryX,ty:CAVE.entryY,action:'farm-cave-door',label:CAVE.name})}),
  mycology:OBJ({id:'mycology',name:'Lechos de humus',requires:'cave',cost:OBJ({money:120,wood:6,fiber:5}),description:'Prepara un segundo lecho de setas y un semillero silvestre. Ambos se regeneran solos.',object:OBJ({id:'farm-cave-cultivate',kind:'farm-cave-cultivate',x:22,y:19,solid:true,action:'farm-cave-upgrade',label:'Preparar los lechos de humus'})}),
 });
 export const CAVE_BEDS=OBJ({
@@ -67,7 +66,7 @@ export function unlockFarmFeature(s,id){
  }
  (s.farmExpansion??=base())[id]=true;
  const plots=syncTerraceTiles(s);
- const msg={terrace:'Bancal abierto. Ya puedes preparar las 45 casillas de cultivo.',cave:'La entrada queda firme. Ya puedes bajar a la cueva.',mycology:'Has preparado los dos nuevos lechos de humus.'};
+ const msg={terrace:'Bancal abierto. Ya puedes preparar las 45 casillas de cultivo.',cave:'El primer lecho ya está listo para recolectar.',mycology:'Has preparado los dos nuevos lechos de humus.'};
  return good(msg[id],{id,plots});
 }
 export function caveYield(s,id){
@@ -201,15 +200,7 @@ function caveDoor(B,ready){
 export function drawFarmExpansionObject(g,kind,x,y,o={}){
  const B=pixelPen(g,x+16,y+24),{r,l,e,p}=B;
  const state=o.state,open=o.unlocked??(state&&featureOpen(state,kind==='terrace-gate'?'terrace':kind==='farm-cave-cultivate'?'mycology':'cave'));
- if(kind==='farm-cave-door'){
-  if(!open&&g.save){
-   g.save();g.scale(2,2);
-   const painted=drawTaller(g,'cave',x/2+8,y/2+12);
-   g.restore();
-   if(painted)return true;
-  }
-  caveDoor(B,open);return true;
- }
+ if(kind==='farm-cave-door'){caveDoor(B,true);return true;}
  if(kind==='terrace-gate'){
   e('#46574454',0,2,13,3);
   for(const u of [-12,11]){r('#614e4e',u,-11,3,13);r('#9d7958',u,-10,2,11);r('#b99464',u-1,-12,5,2);}

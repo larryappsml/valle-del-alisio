@@ -173,10 +173,11 @@ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   else if(x>116&&y>53&&y<146&&n%37===1&&!suppressScatter(x,y))place(332,x,y);
  }
 }
-export function worldCell(x,y,s){
+export function worldCell(x,y){
  const c=get(x,y);if(!c)return null;
- const locked=!s.bridge&&['beach','port'].includes(c.map)||!s.umbriaOpen&&c.map==='umbria';
- return {...c,walkable:!locked&&!c.solid&&!['water','rock'].includes(c.ground)};
+ // Story projects never enclose an outdoor district. Only mapped physical
+ // obstacles (buildings, tree trunks, rock and water) stop the player.
+ return {...c,walkable:!c.solid&&!['water','rock'].includes(c.ground)};
 }
 export function nearest(x,y,s,valid=()=>true){
  for(let r=0;r<95;r++)for(let i=-r;i<=r;i++)for(const j of [r-Math.abs(i),Math.abs(i)-r]){
@@ -196,7 +197,7 @@ const special={'ridge:cable':115,'ranch:mill':78,'ranch:barn':79,'farm:barn':75,
 const anchors={home:73,mine:108,'city-train':118};
 // Survey exhibits belong beside the cut, never on a tread or a landing.
 const survey={'bermeja-strata':[26,34],'bermeja-survey':[20,35],'ridge-fossil-23-10':[25,29]};
-const points={repair:[105,118],umbriaGate:[241,122],umbriaShrine:[261,115],umbriaCache:[277,135],'farm-cave-door':[252,17],shipping:[233,25],mill:[258,35],'farm-terrace':[225,24]};
+const points={repair:[105,118],umbriaGate:[242,120],umbriaShrine:[261,115],umbriaCache:[277,135],'farm-cave-door':[252,17],shipping:[233,25],mill:[258,35],'farm-terrace':[225,24]};
 const active={bridge:true,umbriaOpen:true};
 // These are new local shopfronts. Existing people, quests and doors retain their positions.
 const newVillaDoors=[];
@@ -296,7 +297,7 @@ export function populate(maps,nature){
 }
 export function services(){
  return fixed.filter(v=>v.action==='door'||['home','repair','shipping','umbriaGate'].includes(v.action))
-  .map(v=>({label:v.action==='repair'?'Paso a la costa':v.action==='umbriaGate'?'Paso de Umbría':v.label.replace(/^Entrar · /,''),v}))
+  .map(v=>({label:v.action==='repair'?'Paso a la costa':v.action==='umbriaGate'?'Sendero de Umbría':v.label.replace(/^Entrar · /,''),v}))
   .sort((a,b)=>a.label.localeCompare(b.label,'es'));
 }
 export function refreshPeople(maps,visible){
@@ -558,7 +559,7 @@ export function piece(g,o,time,hero={}){
   // Match the native flowering tree when crossing district edges.
    if(tree){
     g.save();g.scale(2,2);
-    drawTallerTree(g,tree,o.x*16,o.y*16,time,o.x+o.y,hero.rain);g.restore();return;
+    drawTallerTree(g,tree,o.x*16,o.y*16);g.restore();return;
    }
   }
   drawRecorridoPiece(g,o,time,hero.rain);return;
@@ -578,7 +579,7 @@ export function piece(g,o,time,hero={}){
   const covered=hero.y<o.y&&[8,16,24].some(d=>tree.buf.alpha(hx,hy-d)>180);
   g.globalAlpha=covered?.56:1;
   g.fillStyle='#32203668';g.fillRect(o.x*16+2,o.y*16+14,12,2);
-  drawTallerTree(g,tree,o.x*16+8,o.y*16+14,time,o.x*5+o.y*13,hero.rain);
+  drawTallerTree(g,tree,o.x*16+8,o.y*16+14);
  }else{
   const bob=o.id>=1&&o.id<=7?[0,1,1,0,-1,-1][(f+o.id)%6]:0;
   g.drawImage(img,a.x,a.y,a.w,a.h,x,y+bob,a.w,a.h);
@@ -632,7 +633,7 @@ export function piece(g,o,time,hero={}){
     g.fillStyle=j%2?'#fff5df':'#ef6a98';g.fillRect(dx+1,dy-1,2,2);
    }
  }
- if(o.id===58||o.id===127||o.id===128){
+ if(o.id===127||o.id===128){
   g.fillStyle='#efffff';
   for(let i=0;i<5;i++)g.fillRect(x+a.a[0]-15+(i*11+f)%30,y+a.h-19+i%3,3,1);
  }
@@ -655,7 +656,6 @@ export function scene(g,s,box,time,stack,visible,gone){
  for(let y=t;y<=b+2;y++)for(let x=l;x<=r;x++){
   const c=get(x,y);if(!c)continue;
   if(c.resource&&!gone(c.x,c.y))stack.push({...c.resource,x,y,sx:c.x,sy:c.y,map:'farm'});
-  if((!s.bridge&&((y===119&&x<112)||(x===111&&y>=119))||!s.umbriaOpen&&(x===246&&y>=108&&y<163||x>=246&&(y===108||y===162)))&&c.ground!=='water')stack.push({kind:'piece',id:538,x,y});
  }
  for(const list of [fixed,people])for(const v of list){
   if(!v.art||!inView(v.wx,v.wy)||!visible(v.original,v.map)||v.action==='forage'&&s.foraged[v.id]&&s.day-s.foraged[v.id]<2)continue;

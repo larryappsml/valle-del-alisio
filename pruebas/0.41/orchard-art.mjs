@@ -173,10 +173,9 @@ function draw(g,t,seed,rise){
 export function drawOrchard(g,x,y,o={}){
  if(!Object.hasOwn(shades,o.sapling))return false;
  const s=Number.isFinite(o.seed)?Math.abs(o.seed|0)%8:0,stage=Math.max(0,Math.min(3,o.stage|0));
- const sway=o.time&&stage>=2?Math.round(Math.sin(o.time*.0022+s*11)*.65):0;
- const k=[o.sapling,stage,s,o.season,o.ripe?1:0,sway,o.axeHp?1:0].join('/');let c=cache.get(k);
+ const k=[o.sapling,stage,s,o.season,o.ripe?1:0,o.axeHp?1:0].join('/');let c=cache.get(k);
  if(!c){
-   c=nativePlate(W,H,ctx=>{ctx.translate(AX,AY);draw(ctx,{...o,stage},s,sway);});
+   c=nativePlate(W,H,ctx=>{ctx.translate(AX,AY);draw(ctx,{...o,stage},s,0);});
    cache.set(k,c);
  }
  g.drawImage(c,snapArt(x+16-AX),snapArt(y+26-AY),W*U,H*U);

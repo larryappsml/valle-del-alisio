@@ -128,18 +128,16 @@ const worldPos=(id,x,y)=>isOverworld(id)?toWorld(id,x,y):{x,y};
 const state=saved?E.loadGame(saved):E.newGame();
 loadLife(state,saved);loadAlbor(state,saved);loadPersonalQuests(state,saved);
 state.umbriaOpen=saved?.umbriaOpen===true;
-state.umbriaShrineOpen=state.umbriaOpen&&saved?.umbriaShrineOpen===true;
+state.umbriaShrineOpen=saved?.umbriaShrineOpen===true;
 state.umbriaCacheOpen=state.umbriaShrineOpen&&saved?.umbriaCacheOpen===true;
 state.chatTurns=Object.fromEntries(E.NPCS.filter(n=>{
  const mark=saved?.chatTurns?.[n.id];return mark?.day===state.day&&Number.isInteger(mark.turn)&&mark.turn>=0&&mark.turn<=200;
 }).map(n=>[n.id,{...saved.chatTurns[n.id]}]));
 loadNora(state,saved);loadRelics(state,saved);if(state.houseAnnex)installAnnex(MAPS.house);
 // Named districts keep local coordinates, even when they move in the atlas.
-if(saved&&mapFor(saved.location)&&saved.location!==FARM_CAVE.id)state.location=saved.location;
+if(saved&&mapFor(saved.location))state.location=saved.location;
 if(saved&&(city(saved.location)&&!state.albor.pass||saved.location==='albor-gallery'&&!state.albor.gallery))
  Object.assign(state,{location:STATION_ARRIVAL.map,x:STATION_ARRIVAL.x,y:STATION_ARRIVAL.y});
-if(saved?.location==='umbria'&&!state.umbriaOpen)Object.assign(state,{location:'pine-pass',x:20,y:2});
-if(saved?.location===FARM_CAVE.id&&featureOpen(state,'cave'))state.location=FARM_CAVE.id;
 // 0.33 moved every district to the master-plan atlas: trail saves from 0.32 are re-anchored to local coordinates.
 if(saved?.location==='trail'){const p=placeTrailSave(saved,state);Object.assign(state,p?.location&&p.location!=='trail'?p:{location:'farm',x:17,y:9});}
 if(!saved)Object.assign(state,{x:SPAWN.x,y:SPAWN.y,location:SPAWN.map});
@@ -436,11 +434,10 @@ function doAction(o=autoTarget()){
  }
  if(o.action==='carpenter'){openPanel('carpenter',o);return}
  if(o.action==='workroom-rest'){react(eatAnnex(state));return}
- if(o.action==='farm-terrace'||o.action==='farm-cave-upgrade'){openPanel('farm-feature',o.action==='farm-terrace'?'terrace':'mycology');return}
- if(o.action==='farm-cave-door'){
-   if(featureOpen(state,'cave'))travel(o);else openPanel('farm-feature','cave');
-   return;
+ if(o.action==='farm-terrace'||o.action==='farm-cave-upgrade'){
+   openPanel('farm-feature',o.action==='farm-terrace'?'terrace':featureOpen(state,'cave')?'mycology':'cave');return;
  }
+ if(o.action==='farm-cave-door'){travel(o);return}
  if(o.action==='farm-cave-harvest'){react(harvestCave(state,o.bed),3000);return}
  if(o.action==='mine'){openPanel('entrance',o);return}
  if(o.action==='outside'){react(E.leaveMine(state));travel({to:'ridge',tx:27,ty:11});return}
@@ -705,13 +702,15 @@ function renderPanel(){
  }else if(panel==='umbriaGate'){
    set('COLLADO DEL PINAR','El paso de la Umbría');
    const lv=state.tools.clear||1;
-   const b=card(state.umbriaOpen?'El sendero está despejado':'Un tronco tapa el paso',
-     state.umbriaOpen?'Entra por el este de la verbena, al sur de las ruinas.':'Para retirarlo necesitas un hacha de nivel 2. Mateo puede mejorarla en la herrería. La tuya está en nivel '+lv+'.');
-   if(!state.umbriaOpen)btn(b,'Cortar el tronco',()=>{
-    if(lv<2||state.umbriaOpen)return;
-    state.umbriaOpen=true;react({ok:true,message:'El tronco se aparta. El Bosque de la Umbría queda abierto.'},3200);
-    ui.panel.close();
-   },{off:lv<2});
+   const b=card('El bosque está abierto','Puedes entrar por el este de las ruinas y la verbena o por el sur de la Aldea de las Viñas.');
+   if(!state.umbriaOpen){
+    b.append(el('p','Si quieres, puedes apartar el tronco del borde con un hacha de nivel 2.'));
+    btn(b,'Apartar el tronco',()=>{
+     if(lv<2||state.umbriaOpen)return;
+     state.umbriaOpen=true;react({ok:true,message:'Dejas despejada la orilla del sendero.'},3200);
+     ui.panel.close();save();
+    },{off:lv<2});
+   }
  }else if(panel==='umbriaShrine'){
    set('BOSQUE DE LA UMBRÍA','Santuario del Manantial');
    const b=card(state.umbriaShrineOpen?'Agua al otro lado':'Una luz junto al manantial',state.umbriaShrineOpen?'La repisa del norte queda abierta.':'La pequeña presa se ha desplazado. Hace falta colocar seis piedras y dejar un farol de cobre que alumbre el paso.');
@@ -761,8 +760,8 @@ function renderPanel(){
    const b=card(done?'Obra terminada':'Recupera este rincón',f.description+' Requiere '+priceText(f.cost)+'.');
    btn(b,done?'Ya está preparado':'Aportar materiales',()=>{
     const r=unlockFarmFeature(state,f.id);react(r,3500);
-    if(r.ok&&f.id==='cave'){ui.panel.close();travel(f.object);}
-    else renderPanel();
+    if(r.ok)save();
+    renderPanel();
    },{off:done||!E.canAfford(state,f.cost)});
  }else if(panel==='machine'){
    const {machine,x,y}=context,j=W.jobAt(state,x,y),m=W.MACHINES[machine];
@@ -790,7 +789,7 @@ function renderPanel(){
    if(notice)b.append(el('p',notice));
    if(id==='lime-well')btn(b,'Beber agua',()=>{react(refresh(state,true));renderPanel()},{off:state.wellDay===state.day||state.energy>=state.maxEnergy});
    if(id==='salt-pavilion'||id==='sailors-rest')btn(b,'Sentarse a descansar',()=>{react(refresh(state));renderPanel()},{off:state.restDay===state.day||state.energy>=state.maxEnergy});
-   if(id==='reed-lookout')b.append(el('p',state.bridge?'El puente vuelve a unir las dos orillas. Sigue el camino hacia el este para llegar al mar.':'Fíjate en los pilotes al sur: ahí puedes reconstruir el paso hacia la playa.'));
+   if(id==='reed-lookout')b.append(el('p','El camino de la ribera lleva al puerto y a la cala. La restauración del puente es opcional.'));
    if(id==='survey-hut')b.append(el('p','En la mina, abre la escalera rompiendo cuatro vetas. El horno y la pulidora del banco de trabajo convierten el mineral en piezas de mayor valor.'));
    btn(b,'Consultar el mapa',()=>{panel='map';renderPanel()},{secondary:true});
  }else if(panel==='mill'){
@@ -913,10 +912,10 @@ function renderPanel(){
    btn(b,'Comprar otra gallina · 120 soles',()=>{react(E.buyHen(state));renderPanel()},{off:c.birds>=4||state.money<120,secondary:true});
  }else if(panel==='repair'){
    set('PROYECTOS DEL VALLE','Puente de la Ribera');
-   const a=card(state.bridge?'La costa está abierta':'Reparar el puente',state.bridge?'Baja hacia el puerto y gira al este para llegar a la cala.':'Entrega 18 de madera y 10 de piedra. Abrirás una ruta hacia la costa y un nuevo lugar para pescar.');
+   const a=card(state.bridge?'Puente reparado':'Mejora opcional',state.bridge?'El puente de la ribera queda restaurado.':'La costa ya está abierta. Si quieres restaurar el puente, aporta 18 de madera y 10 de piedra.');
    btn(a,state.bridge?'Puente reparado':'Aportar madera y piedra',()=>{
      for(const [k,n] of Object.entries(BRIDGE.cost))state.inventory[k]-=n;
-     state.bridge=true;react({ok:true,message:'Puente reparado. ¡Puedes llegar al mar!'},3500);renderPanel();
+     state.bridge=true;react({ok:true,message:'Puente de la Ribera restaurado.'},3500);save();renderPanel();
    },{off:state.bridge||Object.entries(BRIDGE.cost).some(([id,n])=>E.itemCount(state,id)<n)});
  }else if(panel==='entrance'){
    set('SIERRA BERMEJA','Mina Bermeja');
@@ -1017,9 +1016,9 @@ function renderPanel(){
    }
    ui['panel-body'].append(directory);
    for(const d of VILLAGE_DOORS.filter(d=>d.additional))tips.append(el('p',d.label+' · '+(MAPS[d.map]||OUTDOOR_MAPS[d.map]).name));
-   const z=card('Desbloqueo de la costa',state.bridge?'El puente de la ribera está abierto.':'Busca el puente de la ribera y lleva madera y piedra.'); 
+   const z=card('Camino a la costa','La cala y el puerto son accesibles desde el primer día.');
    z.append(el('p','En la Cala del Nácar se recogen conchas con marea baja: 06:00–09:40 y 16:30–20:20.'));
-   card('Bosque y ferrocarril',(state.umbriaOpen?'Camino abierto al este de la verbena.':'Abre el paso al bosque al este de la verbena con un hacha de nivel 2.')+' El apeadero hacia Puerto Albor queda al sureste de la villa.');
+   card('Bosque y ferrocarril','Umbría está abierta al este de las ruinas y de la verbena. El apeadero hacia Puerto Albor queda al sureste de la villa.');
    }
  }
  updateHUD();
@@ -1116,7 +1115,7 @@ function updateHUD(){
  ui.health.hidden=!mine();setText(ui.health,'Vida '+state.hp);
  const q=E.questStatus(state,'first_plant'),harv=E.questStatus(state,'first_harvest');
  const needsBasics=!hasTool(state,'hoe')||!hasTool(state,'water');
- const guide=state.location===HIGH_VILLA_ID?'Barrio Alto · Lavadero, Jardín de los Aromas y Mirador de la Campana':state.location==='town'?'Sube al Barrio Alto por las escalinatas detrás de la plaza.':state.location==='puerto-albor'?'Salón del Faro y galería al norte · Mercado al este · Tren de vuelta al sur':state.location==='umbria'?'Al norte, el antiguo santuario protege el manantial.':state.location==='beach'?'Cala del Nácar · '+coastTide(state.minute).label+'. Busca las pozas al sur del muelle.':state.location==='orchard-road'?'Oeste · Lago y villa. Este · Aldea. Sur · Ruinas.':state.location==='pine-pass'?'La sierra queda al oeste. Busca el tronco al norte si ya tienes un hacha de nivel 2.':state.location==='house'?'Cama y cofre a la izquierda · Banco y cocina a la derecha':indoors(state.location)?'E para hablar, examinar o usar el mostrador · Salida al sur':mine()?(state.mine.opened?'Escalera al norte abierta.':'Rompe 4 vetas o limpia las criaturas y una veta.'):needsBasics?'Consigue la azada en la herrería y la regadera en La Alacena.':!state.stats.planted?'Equipa la azada, elige una semilla y usa la regadera en el primer surco.':q.ready?'Tienes una recompensa en el Cuaderno.':state.stats.harvested===0?'Riega y duerme para que crezca.':harv.ready?'Reclama tu cosecha en el Cuaderno.':!state.bridge?'Restaura el puente de la ribera.':'La costa está abierta. El puerto queda al oeste de la cala.';
+ const guide=state.location===HIGH_VILLA_ID?'Barrio Alto · Lavadero, Jardín de los Aromas y Mirador de la Campana':state.location==='town'?'Sube al Barrio Alto por las escalinatas detrás de la plaza.':state.location==='puerto-albor'?'Salón del Faro y galería al norte · Mercado al este · Tren de vuelta al sur':state.location==='umbria'?'Al norte, el antiguo santuario protege el manantial.':state.location==='beach'?'Cala del Nácar · '+coastTide(state.minute).label+'. Busca las pozas al sur del muelle.':state.location==='orchard-road'?'Oeste · Lago y villa. Este · Aldea. Sur · Ruinas.':state.location==='pine-pass'?'La sierra queda al oeste. Para llegar a Umbría, sigue hacia el sureste del valle.':state.location==='house'?'Cama y cofre a la izquierda · Banco y cocina a la derecha':indoors(state.location)?'E para hablar, examinar o usar el mostrador · Salida al sur':mine()?(state.mine.opened?'Escalera al norte abierta.':'Rompe 4 vetas o limpia las criaturas y una veta.'):needsBasics?'Consigue la azada en la herrería y la regadera en La Alacena.':!state.stats.planted?'Equipa la azada, elige una semilla y usa la regadera en el primer surco.':q.ready?'Tienes una recompensa en el Cuaderno.':state.stats.harvested===0?'Riega y duerme para que crezca.':harv.ready?'Reclama tu cosecha en el Cuaderno.':'La costa está abierta. El puerto queda al oeste de la cala.';
  setText(ui['quest-text'],guide);
  const a=autoTarget();
  const near=$('near-icon');
@@ -1505,7 +1504,15 @@ function render(now,dt,figure=null){
      if(map==='farm'&&state.coop){
        push({x:coopSite.x,y:coopSite.y,kind:'barn',label:'Gallinero'});
        // Fauna renders around the coop; these offsets never affect saved actors or collision.
-       for(let i=0;i<state.ducks;i++)push({x:coopSite.x-1.25+i*.88,y:coopSite.y+1.9+(i%2)*.28,kind:'duck',opts:{direction:i%2?'left':'right'}});
+       for(let i=0;i<state.ducks;i++){
+         const awake=state.minute>=390&&state.minute<1180&&!reduced;
+         const step=awake?(now/3600+i*.43)%1:0;
+         const part=step<.26?step/.26:step<.55?1:step<.81?1-(step-.55)/.26:0;
+         const x=coopSite.x-1.25+i*.88+part*.19;
+         const moving=awake&&(step<.26||step>=.55&&step<.81);
+         const direction=awake?(step<.55?'right':'left'):(i%2?'left':'right');
+         push({x,y:coopSite.y+1.9+(i%2)*.28,kind:'duck',opts:{direction,motion:moving?'walk':'idle'}});
+       }
        for(let i=0;i<state.coop.birds;i++){
          const phase=now*.0018+i,t=reduced?0:phase;
          const x=coopSite.x+(i%2)*.98+.30+Math.sin(t)*.12;
@@ -1593,7 +1600,7 @@ function render(now,dt,figure=null){
       const tree=tallerTree(o.kind==='pine'?148:145,state.season,(o.x*5+o.y*3)%9,true);
       if(tree){
        ctx.save();ctx.scale(2,2);
-       drawTallerTree(ctx,tree,x/2+8,y/2+14,art.time,art.seed,art.rain);ctx.restore();
+       drawTallerTree(ctx,tree,x/2+8,y/2+14);ctx.restore();
       }else drawObject(ctx,o.kind,x,y,art);
      }
      else if(isOutside&&o.kind==='mill'){

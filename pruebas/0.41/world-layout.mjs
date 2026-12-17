@@ -283,7 +283,6 @@ export function placeTrailSave(saved,state){
  const origins=v===32?LEGACY_ORIGINS:v===33?ORIGINS_33:ORIGINS;
  let nearest=null,d=Infinity;
  for(const id of OVERWORLD_IDS){
-  if(id==='umbria'&&!state?.umbriaOpen||['port','beach'].includes(id)&&!state?.bridge)continue;
   const m=atlasMap(id),o=origins[id];if(!o)continue;
   for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){
    const dist=Math.abs(wx-o.x-x)+Math.abs(wy-o.y-y);

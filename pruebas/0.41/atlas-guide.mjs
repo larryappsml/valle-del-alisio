@@ -42,10 +42,6 @@ export function guide(host,grid,s,go,where=null){
  const select=i=>{
   pick.selectedIndex=i;
   for(const [j,pin] of pins.entries())pin.setAttribute('aria-pressed',String(i===j));
-  const map=stops[i][0];
-  const locked=!s.bridge&&['beach','port'].includes(map)?'Repara el puente':!s.umbriaOpen&&map==='umbria'?'Despeja el tronco':'';
-  walk.textContent=locked||'Ir a pie';
-  walk.disabled=!!locked;
  };
  const pins=stops.map(([id,x,y,,,name],i)=>{
   const pin=document.createElement('button');

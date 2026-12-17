@@ -80,7 +80,6 @@ function natureLayer(g,box,time,get,s){
  const t=time?time/1000:0,dim=s.minute>=1180||s.minute<380;
  if(dim)return;
  for(const p of positions){
-  if(p.terrain==='G'&&!s.umbriaOpen)continue;
   if(p.x<box.left-4||p.x>box.right+4||p.y<box.top-2||p.y>box.bottom+3)continue;
   const phase=t?((t+p.delay)%p.period)/p.period:0;
   let x=p.x+(p.ax||0)*Math.sin(phase*Math.PI*2),y=p.y+(p.ay||0)*Math.sin(phase*Math.PI*4);
@@ -106,11 +105,11 @@ export function paintLagoLandscape(g,s,box,time,stack,get,inUse=()=>false){
  // Prop geometry is never registered in the navigation grid or save. Ground
  // glints draw under the sprite sorter; benches and plants sort naturally.
  const rows=landscapeAt(box,get);
- for(const p of rows)if(p.terrain==='N'||p.x<200||s.umbriaOpen)
+ for(const p of rows)
   if(!inUse(p.x,p.y))stack.push(p);
  const nearby=checkpoints.filter(p=>p.x+p.a>=box.left&&p.x-p.a<=box.right&&p.y+p.b>=box.top&&p.y-p.b<=box.bottom);
  g.save();g.scale(2,2);
- if(s.umbriaOpen)for(const p of nearby){
+ for(const p of nearby){
   for(let y=Math.max(box.top,Math.floor(p.y-p.b));y<=Math.min(box.bottom,p.y+p.b);y++){
    for(let x=Math.max(box.left,Math.floor(p.x-p.a));x<=Math.min(box.right,p.x+p.a);x++){
     const c=get(x,y);if(!c||c.solid||!['path','grass'].includes(c.ground))continue;

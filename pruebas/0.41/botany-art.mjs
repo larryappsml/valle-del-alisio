@@ -292,6 +292,7 @@ function lavender(g,s,n,sway){
   }else R(g,p[6],u2-1,v2+2);
  }
 }
+import {flowerSway} from './sprite-motion.mjs';
 const specimens=Object.freeze({
  tree:'cherry',pine:'cypress',bush:'blossom-shrub',flower:'lavender',
 });
@@ -307,7 +308,7 @@ export function drawBotany(g,k,x,y,o={}){
  if(!species&&!kinds.has(k))return false;
  const s=typeof o.season==='number'?Math.max(0,Math.min(3,o.season|0)):SEASONS[o.season]??0;
  const seed=Math.abs(o.seed|0),n=k==='flower'?seed%4:seed%3;
- const sway=(k==='flower'||species==='lavender')&&o.time?Math.floor((o.time+seed*3)/190)%3-1:0;
+ const sway=k==='flower'||species==='lavender'?flowerSway(o.time,seed):0;
  const key=[species||k,n,s,sway].join('/'),[w,h,ax,ay]=species?specialized[species][0]:plates[k];let c=cache.get(key);
  if(!c){
    c=nativePlate(w,h,p=>{
