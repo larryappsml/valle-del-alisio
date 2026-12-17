@@ -3,34 +3,41 @@ import {modularAtlases,modularTiles,modularProps} from './resident-modular-art-d
 import {canWalk} from './map.mjs';
 import {TILE_PIXELS as PX} from './pixel-grid.mjs';
 const CELIA=Object.freeze({
- key:'celia', page:2, width:272, height:208,
+ key:'celia', page:2, assetPages:[2,3,4], width:240, height:176,
+ footprint:{left:13,right:27,back:10,front:20,size:'medium'},
  shell:'celia', shellFixtures:['celia-window','celia-redlamp','celia-curtain'],
  floor:'celia-floor', walls:['celia-wall-dark','celia-wall-studio','celia-wall-bed'],
  zoneNames:['Cuarto oscuro','Estudio fotográfico','Dormitorio'],
  beam:'celia-beam',beamParts:{cap:[0,16,8,6],shaft:[3,22,2,10]},
- // Coordinates are native tiles from the approved drawing's upper-left.
- dividers:[5,11], wallRows:3, corridor:8,
- stair:[3,8], resident:[7,7],
- // Art anchors below are exact native pixel offsets, not destination dimensions.
+ // 4 + 5 + 4 useful tiles, a native beam at x72/x168, and a common
+ // gallery from native y96. Door, stairs and upstairs footprint stay put.
+ dividers:[4,10], wallRows:3, corridor:6,
+ stair:[2,6], resident:[6,5],
  furniture:[
-  {art:'window',fallback:'window',kind:'window',x:136,y:42,layer:'ground'},
-  {art:'redlamp',fallback:'floor-lamp',kind:'floor-lamp',x:55,y:41,layer:'ground'},
-  {art:'curtain',fallback:'curtain',kind:'curtain',x:69,y:52,layer:'ground'},
-  {art:'prints',fallback:'photo-prints',kind:'photo-prints',x:30,y:49,layer:'ground',note:1},
-  {art:'develop',fallback:'darkroom-table',kind:'darkroom-table',x:32,y:81,cells:[[1,5],[2,5]]},
-  {art:'camera',fallback:'camera',kind:'camera',x:132,y:105,cells:[[8,6]],note:0},
-  {art:'desk',fallback:'drafting',kind:'drafting',x:158,y:76,cells:[[9,4],[10,4]]},
-  {art:'bed',fallback:'bed-cream',kind:'bed-cream',x:248,y:105,cells:[[15,5],[15,6]]},
-  {art:'bookcase',fallback:'bookcase',kind:'bookcase',x:222,y:76,cells:[[13,4]]},
-  {art:'dresser',fallback:'dresser',kind:'dresser',x:196,y:72,cells:[[12,4]]},
-  {art:'rug',fallback:'rug-ochre',kind:'rug-ochre',x:134,y:130,layer:'ground'},
+  {art:'window',fallback:'window',kind:'window',x:120,y:37,layer:'ground'},
+  {art:'redlamp',fallback:'floor-lamp',kind:'floor-lamp',x:43,y:36,layer:'ground'},
+  {art:'curtain',fallback:'curtain',kind:'curtain',x:60,y:47,layer:'ground'},
+  {art:'prints',fallback:'photo-prints',kind:'photo-prints',x:24,y:45,layer:'ground',note:1},
+  {art:'develop',fallback:'darkroom-table',kind:'darkroom-table',x:21,y:68,cells:[[0,4],[1,4]]},
+  {art:'lens-cabinet',fallback:'bookcase',kind:'bookcase',x:53,y:61,cells:[[3,3]],optional:true},
+  {art:'plate-drawers',fallback:'sideboard',kind:'sideboard',x:21,y:92,cells:[[0,5],[1,5]],optional:true},
+  {art:'camera',fallback:'camera',kind:'camera',x:120,y:94,cells:[[7,5]],note:0},
+  {art:'desk',fallback:'drafting',kind:'drafting',x:141,y:68,cells:[[8,4],[9,4]]},
+  {art:'equip-shelf',fallback:'bookcase',kind:'bookcase',x:93,y:61,cells:[[5,3],[6,3]],optional:true},
+  {art:'stool',fallback:'chair',kind:'chair',x:147,y:93,cells:[[9,5]],optional:true},
+  {art:'rug',fallback:'rug-ochre',kind:'rug-ochre',x:125,y:111,layer:'ground'},
+  {art:'bed',fallback:'bed-cream',kind:'bed-cream',x:224,y:94,cells:[[14,4],[14,5]]},
+  {art:'bookcase',fallback:'bookcase',kind:'bookcase',x:204,y:57,cells:[[12,3]]},
+  {art:'dresser',fallback:'dresser',kind:'dresser',x:184,y:64,cells:[[11,3],[11,4]]},
+  {art:'bedside',fallback:'dresser',kind:'dresser',x:200,y:83,cells:[[12,5]],optional:true},
+  {art:'trunk',fallback:'luggage',kind:'luggage',x:220,y:116,cells:[[13,7]],optional:true},
  ],
 });
 export const residentRoomDesigns=Object.freeze({'home-resident-celia':CELIA});
 const neighbors=[[0,1],[1,0],[0,-1],[-1,0]];
 function ready(p){
  return modularAtlases[p.page]&&[p.floor,...p.walls].every(t=>modularTiles[t]?.[0]===p.page)&&
-  [p.beam,...p.furniture.map(o=>p.key+'-'+o.art)].every(o=>modularProps[o]?.[0]===p.page);
+  [p.beam,...p.furniture.filter(o=>!o.optional).map(o=>p.key+'-'+o.art)].every(o=>modularProps[o]?.[0]===p.page);
 }
 const key=(x,y)=>x+','+y;
 function flood(map,excluded){
@@ -59,7 +66,8 @@ function staticProp(m,p,s,note){
  return o;
 }
 export function populateResidentRoomDesign(map,p){
- const {left,right,front,back}=map.room,w=right-left+1,h=front-back+1;
+ const previousRoom=map.room,footprint={...previousRoom,...p.footprint};
+ const {left,right,front,back}=footprint,w=right-left+1,h=front-back+1;
  if(w*PX!==p.width||h*PX!==p.height||left+Math.floor(w/2)!==20)return null;
  const split=p.dividers,tiles=Array.from({length:map.h},()=>Array(map.w).fill('void'));
  for(let j=0;j<h-1;j++)for(let i=0;i<w;i++){
@@ -73,11 +81,15 @@ export function populateResidentRoomDesign(map,p){
  if(npc){npc.x=left+p.resident[0];npc.y=back+p.resident[1];}
  const offsets=[0,...split,w];
  const zones=p.walls.map((wall,i)=>({name:p.zoneNames?.[i],x:left+offsets[i],y:back,w:offsets[i+1]-offsets[i],h:h-1,floor:p.floor,wall}));
- const r={...map.room,modular:{floor:p.floor,wall:p.walls[1],trim:'oak',zones,authored:true,beam:p.beam,beamParts:p.beamParts,corridorStart:back+p.corridor,shell:p.shell,shellFixtures:p.shellFixtures,dividerColumns:p.dividers.map(x=>left+x),assetPages:[p.page]}};
- const m={...map,tiles,objects:keep,room:r};
+ const r={...footprint,modular:{floor:p.floor,wall:p.walls[1],trim:'oak',zones,authored:true,beam:p.beam,beamParts:p.beamParts,corridorStart:back+p.corridor,shell:p.shell,shellFixtures:p.shellFixtures,dividerColumns:p.dividers.map(x=>left+x),assetPages:p.assetPages??[p.page]}};
+ const m={...map,tiles,objects:keep,room:r,residentUpperReference:map.residentUpperReference??previousRoom};
  for(const prop of p.furniture)m.objects.push(staticProp(m,p,prop,notes[prop.note]));
  const stair={x:left+p.stair[0],y:back+p.stair[1]};
  const seen=flood(m),withoutStair=flood(m,key(stair.x,stair.y));
+ // No obsolete save can land on an isolated pocket behind a prop. The
+ // visible floor remains composed by the architecture layer as before.
+ const openTotal=tiles.reduce((n,row,y)=>n+row.reduce((sum,k,x)=>sum+Number(k==='woodFloor'&&canWalk(m,x,y)),0),0);
+ if(seen.size!==openTotal)return null;
  if(!seen.has(key(20,front))||!canWalk(m,stair.x,stair.y)||
     !withoutStair.has(key(20,front))||!hasAccess(withoutStair,stair)||
     !m.objects.every(o=>!o.action||hasAccess(withoutStair,o))||

@@ -12,11 +12,12 @@ function number(id){return Array.from(id).reduce((a,c)=>((a*33)^c.charCodeAt(0))
 // Remove one real column on each side per tier when possible; upper landings
 // remain narrower than downstairs but never drop below 7 walkable tiles.
 function upperRoom(base,floor){
- const sum=number(base.id),shrink=Math.max(0,Math.min(floor-1,Math.floor((base.room.right-base.room.left-6)/2)));
- const back=Math.min(12,base.room.back+1+Number(floor>2||sum%3===0)),front=20;
+ const source=base.residentUpperReference??base.room;
+ const sum=number(base.id),shrink=Math.max(0,Math.min(floor-1,Math.floor((source.right-source.left-6)/2)));
+ const back=Math.min(12,source.back+1+Number(floor>2||sum%3===0)),front=20;
  const [material,wall,window,poster,rug,shelf]=upperDecor[(sum+floor)%upperDecor.length];
- return {left:base.room.left+shrink,right:base.room.right-shrink,back,front,decor:{
-   palette:base.room.decor?.palette||base.id, floor:material, wall,window,poster,rug,shelf,index:sum%199+floor,
+ return {left:source.left+shrink,right:source.right-shrink,back,front,decor:{
+   palette:source.decor?.palette||base.id, floor:material, wall,window,poster,rug,shelf,index:sum%199+floor,
  }};
 }
 function makeUpper(base,floor,total){
