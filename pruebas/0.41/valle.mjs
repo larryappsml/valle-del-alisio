@@ -8,9 +8,10 @@ import {tiles} from './azulejos.mjs';
 import {villaLandscape,portLandscape,villaDecorationCandidates,protectsVilla} from './villa-plan.mjs';
 import {drawVillaPropArt,SHOPS,HABITATS,THRESHOLDS} from './villa-oficios.mjs';
 import {residentHomeSites,residentHomeInterior} from './resident-home-sites.mjs';
-import {drawResidentFacade} from './resident-house-art.mjs';
+import {drawResidentFacade} from './resident-house-art.mjs?v=0423';
+import {exteriorContact,paintExteriorContact} from './exterior-contact.mjs?v=0423';
 import {sierraLandscape,paintSierraMoss,sierraDecorationCandidates} from './sierra-polish.mjs';
-import {farmLandscape,FARM_DECOR,farmDecorCanPlace,farmKeepsLegacyPiece} from './farm-plan.mjs';
+import {farmLandscape,FARM_DECOR,farmDecorCanPlace,farmKeepsLegacyPiece} from './farm-plan.mjs?v=0423';
 import {paintWaterworks} from './river-waterworks.mjs';
 import {treads,isSierraShelf,makeReliefProfile,paintRelief,paintStair} from './terrazas-relieve.mjs';
 import {densitySpots} from './costa-densidad.mjs';
@@ -20,7 +21,7 @@ import {paintLagoLandscape,suppressScatter} from './bosque-polish.mjs';
 import {arbolPixel} from './arbolado.mjs';
 import atlas from './piezas.mjs';
 import {terrainAt} from './relieve.mjs';
-import {paintGround} from './plano-suelo.mjs?v=0422';
+import {paintWorldTiles} from './world-autotiles.mjs?v=0423';
 import {PLANO_ARBOLES,PLANO_ESCALERAS} from './plano-datos.mjs';
 const W=288,H=192,S=1.2;
 export const WORLD_BOUNDS={width:W,height:H,minX:0,minY:0,maxX:W,maxY:H};
@@ -439,9 +440,9 @@ function chunk(cx,cy,season){
  const key=[cx,cy,season].join('/');
  if(cache.has(key)){const hit=cache.get(key);cache.delete(key);cache.set(key,hit);return hit;}
  const a=typeof document==='undefined'?new OffscreenCanvas(256,256):document.createElement('canvas');a.width=a.height=256;
- const g=a.getContext('2d'),profile=makeReliefProfile(cx*16,cy*16,ground);
+ const g=a.getContext('2d'),profile=makeReliefProfile(cx*16,cy*16,(x,y)=>ground(Math.floor(x)+.5,Math.floor(y)+.5));
  const mask=new Uint8Array(65536);
- const base=paintGround(g.createImageData(256,256),cx*16,cy*16,16,16,season,S,ground,profile,mask);
+ const base=paintWorldTiles(g.createImageData(256,256),cx*16,cy*16,16,16,season,ground,profile,mask);
  g.putImageData(base,0,0);
  courtyard(g,cx,cy,season);
  for(let v=0;v<16;v++)for(let u=0;u<16;u++){
@@ -521,30 +522,11 @@ export function contacts(g,stack,rain=false,minute=720,night=0,season='spring'){
    g.globalAlpha=.38;g.fillRect(x-4,y-1,8,2);g.globalAlpha=1;
    continue;
   }
-  if(o.kind==='tree'||o.kind==='pine'){
-   const tree=tallerTree(o.kind==='pine'?148:145,season,(o.x*5+o.y*3)%9,true);
-   if(tree){g.globalAlpha=.22*strength;g.drawImage(tree.shade,x-tree.sx,y-1);g.globalAlpha=1;}
-   continue;
-  }
-  if(o.type==='resident-facade'){
-   g.fillStyle='#291e40';g.globalAlpha=strength*.17;
-   for(let j=-4;j<=5;j++){
-    const half=23-Math.max(0,Math.abs(j)-1),shift=Math.max(0,j)*2;
-    g.fillRect(x-half-shift,y+j,2*half,1);
-   }
-   g.globalAlpha=1;
-   continue;
-  }
+  const contact=exteriorContact(o);
+  if(contact){paintExteriorContact(g,contact,strength);continue;}
+  // Keep the existing incidental contacts for fountains, planters and props.
   if(o.kind!=='piece'||!atlas[o.id])continue;
-  if(isNativeTree(o)){
-   const tree=nativeTree(o,season);
-   g.globalAlpha=.23*strength;
-   g.drawImage(tree.shade,x-tree.sx,y-1);
-   g.globalAlpha=1;
-   continue;
-  }
-  const a=atlas[o.id],wide=o.type==='house';
-  const w=feetWidth.get(o.id)??(wide?Math.floor(a.w*.39):o.id===147?9:0);
+  const a=atlas[o.id],wide=false,w=feetWidth.get(o.id);
   if(!w)continue;
   const r=wide?5:w>12?3:2;
   const lamp=[59,125,244,318].includes(o.id);
@@ -650,7 +632,6 @@ export function piece(g,o,time,hero={}){
   const hx=Math.round((hero.x-o.x)*16)+tree.ox,hy=Math.round((hero.y-o.y)*16)+tree.oy;
   const covered=hero.y<o.y&&[8,16,24].some(d=>tree.buf.alpha(hx,hy-d)>180);
   g.globalAlpha=covered?.56:1;
-  g.fillStyle='#32203668';g.fillRect(o.x*16+2,o.y*16+14,12,2);
   drawTallerTree(g,tree,o.x*16+8,o.y*16+14);
  }else{
   const bob=o.id>=1&&o.id<=7?[0,1,1,0,-1,-1][(f+o.id)%6]:0;

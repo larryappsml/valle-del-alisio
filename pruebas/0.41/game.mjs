@@ -1708,7 +1708,7 @@ function render(now,dt,figure=null){
   }
  }
  if(nextAction&&route.length){const p=worldPos(nextAction.map||state.location,nextAction.x,nextAction.y);outline(p.x,p.y,'#ffe690');}
- if(!mine())for(const o of stack)if(o.kind!=='piece'&&o.kind!=='authored-room-occlusion'&&!(isOutside&&(o.kind==='tree'||o.kind==='pine')))castPixelShadow(ctx,o.kind,o.x*T,o.y*T,state.season,state.rain?.5:1);
+ if(!mine())for(const o of stack)if(o.kind!=='piece'&&o.kind!=='authored-room-occlusion'&&!(isOutside&&(o.kind==='tree'||o.kind==='pine'||o.kind==='bench')))castPixelShadow(ctx,o.kind,o.x*T,o.y*T,state.season,state.rain?.5:1);
  const figurePos=figure?worldPos(state.location,figure[0],figure[1]):{x:vX,y:vY};
  stack.push({...figurePos,kind:'player'});
  if(isOutside)contacts(ctx,stack,state.rain,state.minute,night,state.season);
@@ -1771,7 +1771,7 @@ function render(now,dt,figure=null){
      }
      else if(o.kind==='planted-orchard'){if(!drawProductionOrchard(ctx,x,y,art))drawOrchard(ctx,x,y,art);}
      else if(o.kind==='ore'&&drawProductionOre(ctx,x,y,art)||o.kind==='barn'&&o.label==='Gallinero'&&drawProductionCoop(ctx,x,y)||state.location==='mine'&&o.kind==='portal'&&drawProductionPort(ctx,x,y,state.mine.floor,state.mine.opened&&o.y===4)){}
-     else if(!drawStreetLamp(ctx,o.kind,x,y,art)&&!drawVillaProp(ctx,o.kind,x,y,art)&&!drawPlazaProp(ctx,o.kind,x,y,art)&&!drawGeoProp(ctx,o.kind,x,y,art))drawObject(ctx,o.kind,x,y,art);
+     else if(!drawStreetLamp(ctx,o.kind,x,y,art,isOutside)&&!drawVillaProp(ctx,o.kind,x,y,art)&&!drawPlazaProp(ctx,o.kind,x,y,art)&&!drawGeoProp(ctx,o.kind,x,y,art))drawObject(ctx,o.kind,x,y,art);
      if(!reduced&&o.opts?.formerly&&mark?.gone&&mark.until>now)drawTreeFall(ctx,x,y,(now-mark.born)/(mark.until-mark.born),o.opts.formerly==='pine');
      if(!reduced&&['farmhouse','shop','inn','shopfront'].includes(o.type||o.kind)&&mapFor(o.map)?.objects.some(v=>v.npc&&visibleObject(v,o.map)&&Math.abs(v.x-o.sx)<6&&Math.abs(v.y-o.sy)<5)){
        for(let j=0;j<4;j++){

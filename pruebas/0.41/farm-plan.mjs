@@ -33,7 +33,7 @@ export const FARM_COURTS=[
  ['canto-rodado-del-granero',[[264.2,33.4],[267.0,32.1],[273.4,32.1],[275.9,33.9],[275.8,35.9],[273.5,36.8],[268,36.9],[265.5,36.4]]],
  ['plataforma-del-pozo',[[272,19.9],[273.5,18.1],[275.7,18.1],[278.5,19.3],[278.9,21.2],[278.3,22.3],[275.9,23],[272,22.2]]],
  ['piedra-del-molino',[[261.7,66.6],[263.7,65.6],[268.4,66],[269.2,68.3],[268.7,70.2],[266.3,71.5],[263.1,70.7],[261.7,69]]],
- ['patio-de-las-masias',[[211.6,73.7],[214.4,72.1],[217.4,72.4],[220,73.9],[220.8,76.6],[219.2,77.6],[215.5,78.1],[212.7,77.4],[210.9,76.1]]],
+ ['patio-de-las-masias',[[212,74],[213,73],[219,73],[220,74],[220,77],[219,78],[213,78],[212,77]]],
  ['acopio-del-obrador',[[242.1,85.7],[244.5,83.5],[249,84],[252.3,85.6],[251.7,88.8],[248.2,90.1],[243.7,88.9]]],
  ['patio-del-cortijo',[[249.4,88.8],[249.2,86.8],[251.1,85.4],[255.3,85],[261.1,85.6],[264.3,87.4],[262.7,90.4],[259.8,91.3],[256.6,90.6],[253.7,91.8],[251.6,91.2]]]
 ];
@@ -75,7 +75,8 @@ function sd(s,x,y){
  return Math.hypot(x-s.a-s.dx*t,y-s.b-s.dy*t);
 }
 const polys=(arr,k)=>arr.map(([id,pts])=>({id,k,pts,ss:pts.map((p,i)=>seg(p,pts[(i+1)%pts.length])),b:[Math.min(...pts.map(p=>p[0]))-.3,Math.min(...pts.map(p=>p[1]))-.3,Math.max(...pts.map(p=>p[0]))+.3,Math.max(...pts.map(p=>p[1]))+.3]}));
-const plans=[...polys(FARM_COURTS,'pave'),...polys(areas,'path')];
+const masiasCourt=polys(FARM_COURTS.filter(([id])=>id==='patio-de-las-masias'),'pave')[0];
+const plans=[...polys(FARM_COURTS.filter(([id])=>id!=='patio-de-las-masias'),'pave'),...polys(areas,'path')];
 const trails=FARM_TRAILS.flatMap(([id,diameter,pts])=>pts.slice(1).map((p,i)=>{
  const s=seg(pts[i],p),r=diameter*.5,br=r+.33;
  return {id,s,r,b:[Math.min(s.a,s.u)-br,Math.min(s.b,s.v)-br,Math.max(s.a,s.u)+br,Math.max(s.b,s.v)+br]};
@@ -98,7 +99,31 @@ export function protectsFarmGround(x,y,base,c){
  return !contains(FARM_BOUNDS,x,y)||!base||c?.solid||c?.resource||c?.paint||c?.apron||
  !['grass','path'].includes(base.k)||FARM_FIELDS.some(b=>contains(b,x,y))||keep.some(b=>contains(b,x,y))||nearDoor(x,y,.76,1.8);
 }
+/** A small terrace of paving laid to whole native tiles. Door approaches
+ * keep their existing map and dirt; the paved ground continues behind Tomás's
+ * facade paint, preventing the old grass-shaped silhouette around his house. */
+function masiasLandscape(x,y,base,c){
+ if(x<209||x>=223||y<71||y>=79||!base||c?.resource||c?.paint||
+    c?.solid&&c.facade!=='home-resident-tomas'||!['grass','path','pave'].includes(base.k))return null;
+ const masonry=polygon(masiasCourt.ss,x,y);
+ if(masonry>0)return {k:'pave',d:masonry};
+ if(c?.solid)return null;
+ // Two dirt landings meet the north and west edges; the east spur meets
+ // the real winery apron. Hard stone meets tamped earth on a straight joint.
+ const landings=[
+  [213.8,71.2,216,73.5], // north, existing lane behind the planting
+  [209.9,74.9,212.4,76.8], // west, footpath coming from the cottages
+  [219.8,75.0,222.05,76.95], // east, winery apron
+  [216.2,77.65,218.8,79.0] // threshold in front of Tomás
+ ];
+ for(const [l,t,r,b] of landings){
+  const d=Math.min(x-l,r-x,y-t,b-y);
+  if(d>0)return {k:'path',d:Math.max(d,base.k==='path'?base.d:0)};
+ }
+ return null;
+}
 export function farmLandscape(x,y,base,c){
+ const masias=masiasLandscape(x,y,base,c);if(masias)return masias;
  if(protectsFarmGround(x,y,base,c))return null;
  let path=-9,pave=-9;
  for(const s of bins.get((y>>3)*64+(x>>3))||[]){
