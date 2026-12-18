@@ -31,27 +31,18 @@ import {drawBotany} from './botany-art.mjs'
 import {drawWildlife} from './wildlife-art.mjs'
 import {frameKey} from './motion.mjs'
 import {frames} from './frames.mjs'
-import {frames as triple} from './frames3.mjs'
 import {drawVillaPerson,prepareVillaActors} from './villa-actors.mjs'
-const atlas=new Image(),large=new Image()
+const atlas=new Image()
 prepareVillaActors()
 atlas.src=new URL('./atlas.png',import.meta.url).href
 await atlas.decode()
-let density=2,loaded=false
-export function resolution(zoom){
- density=zoom===3?3:2
- if(density===3&&!large.src){
-  large.onload=()=>{loaded=true}
-  large.src=new URL('./atlas3.png',import.meta.url).href
- }
- return density===3&&loaded?3:2
-}
+// El zoom del juego se aplica al fotograma final; este atlas conserva su escala original.
+const scale=2
 function stamp(g,key,x,y){
- const scale=density===3&&loaded?3:2
- const frame=(scale===3?triple:frames)[key]
+ const frame=frames[key]
  if(!frame)return false
  const [u,v,w,h,cx,cy]=frame
- g.drawImage(scale===3?large:atlas,u,v,w,h,Math.round(x-cx),Math.round(y-cy),w/scale,h/scale)
+ g.drawImage(atlas,u,v,w,h,Math.round(x-cx),Math.round(y-cy),w/scale,h/scale)
  return true
 }
 export function sprite(g,k,x,y,o){
@@ -98,8 +89,7 @@ export function person(g,x,y,o){
  const [,oval]=brushes(g,0)
  oval('#182e4255',x+16,y+28,12,4)
  if(drawGeneratedNeighbor(g,x,y,o)||drawVillaPerson(g,x,y,o)||drawHero(g,x,y,key)||drawNeighbor(g,x,y,o))return key
- const scale=density===3&&loaded?3:2
- stampPerson(g,scale===3?large:atlas,(scale===3?triple:frames)[key],key,scale,x+16,y+29)
+ stampPerson(g,atlas,frames[key],key,scale,x+16,y+29)
  return key
 }
 export function terrain(g,k,x,y,o){
