@@ -1,6 +1,7 @@
 /** Villa south face drawn from the existing 16 px terrain + stone sheet.
  * The navigation grid, not the artwork, defines the open runs. */
 import {terrainArt} from './tierra-arte.mjs';
+import {STATION_LIMESTONE} from './landing-joints.mjs?v=04211';
 // x, y, tile count, native wall swatch, apparent height and local stone hue.
 // The world grid remains authoritative. Never infer elevation from paving.
 export const builtTerraces=Object.freeze([
@@ -48,6 +49,12 @@ export function drawRetainingFace(g,{start,end,ground},y,stone,season='spring',s
   j+=len;
  }
  g.fillStyle=profile==='farm'?'#67502530':profile==='station'?'#655b4731':'#342c3b19';g.fillRect(x,top+11,width,height-11);
+ if(profile==='station'&&(stairs.left||stairs.right))
+  for(let px=0;px<12;px++){
+   g.fillStyle='rgba('+STATION_LIMESTONE.cheek+','+((12-px)*.017).toFixed(3)+')';
+   if(stairs.left)g.fillRect(x+px,top+9,1,height-12);
+   if(stairs.right)g.fillRect(x+width-1-px,top+9,1,height-12);
+  }
  g.fillStyle='#2d233027';g.fillRect(x,foot-10,width,10);
  g.fillStyle='#2f232943';g.fillRect(x,foot-4,width,4);
  // Irregular grass shoulder over the entire flank; unscaled green texels
@@ -91,7 +98,7 @@ function cheek(g,x,top,foot,west){
 const stairColors={
  villa:['#41373a','#5e5050','#7e6a62','#a28c78','#b9a184','#d8bc97','#e9cea6'],
  coast:['#443935','#685348','#846f5b','#a38970','#c0a789','#d7bb93','#eacda5'],
- station:['#3f3b38','#5c534a','#7f735f','#9d8b72','#b6a387','#cbb797','#dfcaab'],
+ station:STATION_LIMESTONE.steps,
  farm:['#443b2e','#615337','#88754e','#ab9467','#b8a37a','#d2bc8f','#e0ca9d']
 };
 

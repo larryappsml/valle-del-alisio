@@ -1,4 +1,5 @@
-import {builtTerraces,retainingRuns,drawRetainingFace,drawStoneFlight} from './villa-retaining.mjs?v=0424';
+import {paintMiniMesas} from './mini-mesas.mjs';
+import {builtTerraces,retainingRuns,drawRetainingFace,drawStoneFlight} from './villa-retaining.mjs?v=04211';
 import {strata} from './riscos-arte.mjs';
 import {portals} from './portales-rects.mjs';
 let art;
@@ -77,9 +78,11 @@ for(const [id,pts] of Object.entries({
  luz:[[28,69],[36,69],[57,69],[65,69],[83,69],[91,69],[34,91],[42,91],[39,102],[72,102],[80,102],[42,115],[54,115],[76,115],[88,115]]
 }))for(const [x,y] of pts)gardens.push([id,x,y]);
 export const levels=builtTerraces;
-export function terraces(g,{left,right,top,bottom},stack,get,occupied=()=>false,season='spring'){
+export function terraces(g,box,stack,get,occupied=()=>false,season='spring'){
+ const {left,right,top,bottom}=box;
  if(!art)return;
  g.save();g.scale(2,2);g.imageSmoothingEnabled=false;
+ paintMiniMesas(g,box,get,occupied,season);
  for(const [x,y,w,n,height,profile] of levels){
   if(y<top-1||y>bottom+4||x>right||x+w<left)continue;
   const runs=retainingRuns(x,y,w,get);

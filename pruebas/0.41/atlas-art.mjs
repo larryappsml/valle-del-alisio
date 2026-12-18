@@ -1,3 +1,4 @@
+import {paintSoutheastAltar} from './exterior-southeast.mjs?v=0427';
 import {drawAtlasTrain,drawAtlasClock} from './atlas-transport.mjs';
 import {drawRegionHouse} from './village-houses.mjs';
 // One unit of this brush is one native pixel.
@@ -116,7 +117,7 @@ export function drawSite(g,x,y,o,draw){
  case 'flag':r(wood,-8,-14,16);for(let i=0;i<5;i++)r(o.seed%3?red:gold,i-4,-13+i,10-i*2);break;
  case 'music':box(wood,-5,-10,9,10);r(ink,-2,-6,3,3);r(wood,1,-17,2,10);r(cream,1,-17,1,14);break;
  case 'sun':case 'wave':case 'moon':
-  box('#b2a18c',-5,-13,11,13);r(k==='sun'?gold:k==='wave'?blue:cream,-2,-10,5,5);break;
+  paintSoutheastAltar(r,k,flag);break;
  case 'mail':case 'clock':case 'painting':case 'window':
   post(-1,13);box(k==='mail'?red:blue,-6,-16,13,9);r(cream,-4,-14,9,k==='mail'?2:5);r(ink,0,-15,1,5);break;
  case 'chair':case 'book':case 'race':case 'export':case 'bin':case 'vendor':

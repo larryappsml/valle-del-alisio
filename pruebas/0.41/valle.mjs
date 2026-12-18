@@ -1,29 +1,32 @@
 import {quarter,connectPatio,connectPorch} from './barrios.mjs?v=0424';
-import {terraces,arch} from './miradores.mjs?v=0424';
+import {terraces,arch} from './miradores.mjs?v=0425';
 import {tiles as materials} from './taller-suelos.mjs';
 import {tallerTree,drawTaller,drawTallerTree} from './taller.mjs';
-import {drawTide,tideFrame,waterLight} from './oleaje.mjs?v=0424';
+import {drawTide,tideFrame,waterLight} from './oleaje.mjs?v=0425';
 import {paintRecorrido,drawRecorridoPiece} from './recorrido-decor.mjs';
 import {tiles} from './azulejos.mjs';
 import {villaLandscape,portLandscape,villaDecorationCandidates,protectsVilla} from './villa-plan.mjs';
 import {drawVillaPropArt,SHOPS,HABITATS,THRESHOLDS} from './villa-oficios.mjs';
 import {residentHomeSites,residentHomeInterior} from './resident-home-sites.mjs';
-import {drawResidentFacade} from './resident-house-art.mjs?v=0424';
-import {exteriorContact,paintExteriorContact} from './exterior-contact.mjs?v=0423';
+import {paintServiceEntrance} from './service-entrances.mjs';
+import {drawResidentFacade} from './resident-house-art.mjs?v=04211';
+import {exteriorContact,paintExteriorContact} from './exterior-contact.mjs?v=04211';
 import {makeEdgeProps,edgePropContact,paintEdgeProp} from './exterior-edge-props.mjs?v=0424';
+import {southeastTreeClearance,southeastOmitProp,southeastLandingGround} from './exterior-southeast.mjs?v=0427';
 import {sierraLandscape,paintSierraMoss,sierraDecorationCandidates} from './sierra-polish.mjs';
-import {farmLandscape,FARM_DECOR,farmDecorCanPlace,farmKeepsLegacyPiece} from './farm-plan.mjs?v=0423';
-import {paintWaterworks} from './river-waterworks.mjs?v=0424';
-import {treads,isSierraShelf,makeReliefProfile,paintRelief,paintStair} from './terrazas-relieve.mjs?v=0424';
+import {farmLandscape,FARM_DECOR,farmDecorCanPlace,farmKeepsLegacyPiece,farmTerracePath} from './farm-plan.mjs?v=0427';
+import {paintWaterworks} from './river-waterworks.mjs?v=0429';
+import {treads,isSierraShelf,makeReliefProfile,paintRelief,paintStair} from './terrazas-relieve.mjs?v=0427';
 import {densitySpots} from './costa-densidad.mjs';
+import {litoralPiecePosition,mirtoApproach} from './litoral-polish.mjs';
 import {drawProductionPiece} from './produccion-mundo.mjs';
 import {nearBed,courtyard,accents,wildlife} from './primavera.mjs';
 import {paintLagoLandscape,suppressScatter} from './bosque-polish.mjs';
 import {arbolPixel} from './arbolado.mjs';
 import atlas from './piezas.mjs';
-import {terrainAt} from './relieve.mjs';
-import {paintWorldTiles,worldTileMaterial} from './world-autotiles.mjs?v=0424';
-import {paintFreshwaterBanks,paintFallFoam} from './freshwater-bank.mjs?v=0424';
+import {terrainAt,disusedRiberaTrail} from './relieve.mjs';
+import {paintWorldTiles,worldTileMaterial} from './world-autotiles.mjs?v=04211';
+import {paintFreshwaterBanks,paintFallFoam} from './freshwater-bank.mjs?v=0425';
 import {PLANO_ARBOLES,PLANO_ESCALERAS} from './plano-datos.mjs';
 const W=288,H=192,S=1.2;
 export const WORLD_BOUNDS={width:W,height:H,minX:0,minY:0,maxX:W,maxY:H};
@@ -66,8 +69,13 @@ function place(id,x=Math.floor(atlas[id].r[0]*3/16),y=Math.floor(atlas[id].r[1]*
  // Keep the decorative henhouse clear of the working mill at 258,35.
  if(id===77&&x===257&&y===33)x=262;
  if(id===140&&x===221&&y===156){x=222;y=151;}
+ if(id===244||id===26){
+  const corrected=litoralPiecePosition(id,x,y);
+  if(corrected)[x,y]=corrected;
+ }
  const a=atlas[id],o={id,x,y,type,kind:'piece'};
  const anchor=get(x,y);
+ if(type==='prop'&&southeastOmitProp(id,x,y))return;
  if(type==='tree'&&x>=9&&x<=109&&y>=55&&y<=106)return;
  if(!anchor||type==='tree'&&['water','bridge','stair'].includes(anchor.ground))return;
  if(type==='prop'&&anchor.ground==='stair'&&[154,155,156,157,158,159,160,297,315,321,322,323,537,551,552,553,554,559].includes(id))return;
@@ -105,7 +113,9 @@ for(const [x,y,w,h] of [[167,82,24,2],[102,121,49,2],[116,137,37,2],[120,151,46,
  rect(x,y,w,h,(u,v,c)=>{if(c.ground==='water'||y===103||y===82||y>=148&&x<80)surface(u,v,'bridge')});
 }
 // Continuous decks across the traced river, and the landings of the fish market.
-for(const [x,y,w,h,k] of [[48,149,2,1,'bridge'],[121,121,26,2,'bridge'],[121,137,29,2,'bridge'],[130,151,27,2,'bridge'],[13,146,6,6,'bridge'],[22,30,2,6,'stair'],[8,30,2,6,'stair']]){
+ // Ribera Sur ends at the stone abutment x143. From x144 the already-walkable
+ // earth is the east approach, not another thirteen bridge tiles.
+for(const [x,y,w,h,k] of [[48,149,2,1,'bridge'],[121,121,26,2,'bridge'],[121,137,29,2,'bridge'],[130,151,14,2,'bridge'],[13,146,6,6,'bridge'],[22,30,2,6,'stair'],[8,30,2,6,'stair']]){
  rect(x,y,w,h,(u,v)=>surface(u,v,k));
 }
 for(const [x,y] of [[57,20],[57,24],[57,28],[136,187],[136,191]])place(170,x,y,'falls');
@@ -117,7 +127,8 @@ for(const id of [1,5,6,7,...range(21,26),29,30,33,34,41,...range(55,59),61,62,63
 for(const [id,x,y] of [[255,74,88],[2,42,155],[3,33,157],[4,69,156],[233,53,158],[234,49,154],[230,31,145],[27,26,151],[28,26,152],[31,78,152],[32,58,150]])place(id,x,y,'deck');
 for(let x=115;x<193;x+=2)place(124,x,33,'deck');
 for(let x=117;x<193;x+=9)place(125,x,31);
-for(let x=1;x<94;x+=5)place(163,x,4+seed(x,0)%4);
+// Preserve key alpine peaks, but leave gaps for the new native rock and snow.
+for(const [x,y] of [[2,3],[8,5],[19,4],[25,3],[39,3],[51,5],[60,3],[72,4],[77,3],[89,5]])place(163,x,y);
 for(const [x,y] of [[35,80],[61,82],[85,87],[64,98],[77,97],[99,105],[41,91],[113,69],[188,64],[57,143],[39,147],[99,143],[201,94],[242,162]])place(244,x,y);
 for(const [x,y,w,h,id] of [[204,15,12,25,287],[242,30,10,12,100],[200,91,20,13,102],[245,55,13,17,103],[273,55,13,20,103],[207,17,10,10,101]]){
  for(let j=y;j<y+h;j+=2)for(let i=x;i<x+w;i+=2)if(!get(i,j)?.solid)place(id===103?id:[100,101,102,288,289,290,291][Math.floor(j/5)%7],i,j);
@@ -159,6 +170,7 @@ function plant(x,y,id){
  if(x>=235&&y<15||x>198&&y>10&&y<47||x>162&&x<194&&y<19||x>130&&x<164&&y>26&&y<36)return;
  if(nearBed(x,y)||!c||c.highShelf||protectedPlot(x,y)||c.solid||c.apron||c.ground!=='grass'||crowns.has(index(x,y)))return;
  rect(x-1,y-1,3,3,(i,j)=>crowns.add(index(i,j)));
+ if(farmTerracePath(x+.5,y+.5))return; // preserve spacing of neighboring trees
  place(id,x,y,'tree');
 }
 for(const [u,v,r,k] of PLANO_ARBOLES){
@@ -174,7 +186,7 @@ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
  if(x>192&&x<220&&y>90&&y<105||x>243&&y>53&&y<76||x>=201&&x<219&&y>12&&y<45)continue;
  if(c.ground==='grass'){
   if((x>155&&y>108||y<14||x<11||x>190&&y<10||y>44&&y<54||x>105&&x<124||x>185&&x<202)&&n%3===0)plant(x,y,[145,148,146,153,557,198][n%6]);
-  else if(n%8===1)place([154,155,156,157,158,159,160,551,552,553,554,559][n%13%12],x,y);
+  else if(n%8===1&&!farmTerracePath(x+.5,y+.5))place([154,155,156,157,158,159,160,551,552,553,554,559][n%13%12],x,y);
  }else if(c.ground==='water'){
   if(n%11===1)place(333,x,y,'wave');
   if(n%8===0&&y<148&&!suppressScatter(x,y)&&[get(x+1,y),get(x-1,y),get(x,y+1),get(x,y-1)].some(t=>t&&t.ground!=='water'&&t.ground!=='bridge'))place([325,331,332][n%3],x,y);
@@ -271,7 +283,7 @@ for(const {home} of residencePlots)for(const [x,y] of home.approach){
 
 const landscapeDetails=[];
 for(const o of [...sierraDecorationCandidates((x,y)=>worldCell(x,y,active),occupied),...FARM_DECOR.filter(v=>farmDecorCanPlace(v.x,v.y,get(v.x,v.y))&&!occupied(v.x,v.y)),...densitySpots(get,occupied)])
- landscapeDetails.push({kind:'piece',id:o.sprite,x:o.x,y:o.y,type:'prop'});
+ if(!southeastOmitProp(o.sprite,o.x,o.y))landscapeDetails.push({kind:'piece',id:o.sprite,x:o.x,y:o.y,type:'prop'});
 let edgeProps=Object.freeze([]);
 export const exteriorEdgeProps=()=>edgeProps;
 const scenicDetailCells=new Set(landscapeDetails.map(p=>index(Math.round(p.x),Math.round(p.y))));
@@ -393,11 +405,14 @@ export function arrive(s,map,x,y,from,restore){
 const pinsIndex={ridge:0,'pine-pass':1,station:2,'villa-alta':5,town:6,lake:7,'orchard-road':8,ranch:9,river:10,port:11,beach:12,ruins:13,umbria:14,festival:16};
 const cache=new Map();
 function landscaped(x,y,b,c){
+ const retired=disusedRiberaTrail(x,y,b,c);if(retired)return retired;
+ const southeast=southeastLandingGround(x,y,b,c);
+ if(southeast)return southeast;
  if(c?.apron&&x>194&&y<110&&b.k==='grass')return {k:'pave',d:1};
  const urban=quarter(x,y,b);if(urban)return urban;
  const v=villaLandscape(x,y,b,c);
  if(v)return v;
- return portLandscape(x,y,b,c)??farmLandscape(x,y,b,c)??sierraLandscape(x,y,b,c)??b;
+ return mirtoApproach(x,y,c,b)??portLandscape(x,y,b,c)??farmLandscape(x,y,b,c)??sierraLandscape(x,y,b,c)??b;
 }
 function ground(x,y){
  const c=get(Math.floor(x),Math.floor(y));
@@ -475,8 +490,8 @@ function chunk(cx,cy,season){
   if(!stone){
    // Candil's new link is stamped above the matching main pier below.
    if(c.wy===149&&c.wx>=48&&c.wx<=49)continue;
-   // The south bridge ends at the eastern pier. The rest is an approach on land.
-   if(c.wy>=151&&c.wy<=152&&c.wx>=143)continue;
+   // The special stone abutment covers the last two deck cells.
+   if(c.wy>=151&&c.wy<=152&&c.wx===143)continue;
    const X=u*16,Y=v*16;
    const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(X+x,Y+y,w,h)};
    const horizontal=c.wx>110||c.wy===150||c.wy===151||c.wy===149&&c.wx>=59;
@@ -530,7 +545,7 @@ function nativeTree(o,season){
  const variant=Math.abs(Math.floor(o.x*7+o.y*19))%9;
  const townCherry=o.id===146&&o.x>=7&&o.x<=111&&o.y>=49&&o.y<=118&&(o.x+2*o.y)%5<2;
  const kind=o.id===151?'cypress':o.id===148?'pine':o.id===146&&!townCherry?'cherry':'leafy';
- const confined=get(o.x,o.y)?.paint==='rock'||o.x>164&&o.x<195&&Math.abs(o.y-83)<5;
+ const confined=get(o.x,o.y)?.paint==='rock'||o.x>164&&o.x<195&&Math.abs(o.y-83)<5||southeastTreeClearance(o,get);
  return tallerTree(o.id,season,variant,confined)??arbolPixel(kind,(confined?1.12:1.55)+variant*.075,variant,season);
 }
 const isNativeTree=o=>o.type==='tree'||[145,146,147,148,151,152,153,198,557,558].includes(o.id);
@@ -695,6 +710,7 @@ export function piece(g,o,time,hero={}){
   cornice(g,o.id,x,y);
   lightWindows(g,o,x,y,hero);
  }
+ paintServiceEntrance(g,o,o.x*16+8,o.y*16+15);
  if(o.type==='falls')paintFallFoam(g,x,y,time);
  accents(g,o,a,time,hero);
  if(o.id===108){

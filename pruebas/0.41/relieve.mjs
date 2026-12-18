@@ -1,6 +1,7 @@
 // The colour trace includes shadows, boats and roofs. Close these false holes
 // with contours in play coordinates, preserving sub-tile sand and grass edges.
 import {material} from './plano-suelo.mjs';
+import {northStationApproach} from './north-station-approaches.mjs';
 function polygon(points){
  return (x,y)=>{
   let inside=false,best=1e6;
@@ -111,7 +112,17 @@ function riverside(x,y,reach){
  if(t.k==='grass'&&reach>-.9)return {k:'grass',d:-reach,bank:true};
  return t;
 }
+/** Keep the southern wood walkable, but retire the marked dead-end past
+ * the working junction to Candil beach. Painting only (never route logic).
+ * The sloped cutoff preserves the westbound leg of the fork. */
+export function disusedRiberaTrail(x,y,base,c){
+ const westEdge=y<157.8?115.65-(y-156.2)*.92:113.8;
+ if(base?.k!=='path'||y<156.2||y>=181||x<westEdge||x>125||
+    c?.apron||c?.resource||c?.paint||c?.facade!=null)return null;
+ return {k:'grass',d:2};
+}
 export function terrainAt(x,y){
+ const northX=x,northY=y;
  x+=.16*Math.sin(y*1.7)+.065*Math.cos(y*3+x);
  y+=.135*Math.sin(x*1.5)+.055*Math.cos(x*3+y);
  // Uniones cortas dibujadas a escala, no parches rectangulares encima del suelo.
@@ -184,6 +195,7 @@ export function terrainAt(x,y){
   if(material(x/1.2,y/1.2).k==='path')return k;
  }
  const m=material(x/1.2,y/1.2);
+ const station=northStationApproach(northX,northY,m);if(station)return station;
  if(m.k==='water'&&(y>115||y>48&&y<117||x<113&&y>124||x>181||x<55||x>64&&y<44))return area('grass');
  if(m.k==='rock'&&y>117&&x<158&&x>110)return area('grass');
  if(m.k==='rock'&&y>53&&y<103&&x<117)return area('grass');

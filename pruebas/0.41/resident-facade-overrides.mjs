@@ -1,13 +1,14 @@
-/** Two replacement façades use individually anchored native artwork. The
- * threshold is a world tile and is owned by resident-home-sites, not this file. */
+/** Detailed façades use individually anchored native artwork. The threshold is
+ * owned by resident-home-sites. Feet are opaque [left,right) columns of the
+ * final seven native rows, not projected roofs or padded frame bounds. */
 import {ART_UNITS_PER_PIXEL as U,snapArt} from './pixel-grid.mjs';
 export const detailedFacades=Object.freeze({
- adrian:Object.freeze({path:'./assets/fachada-adrian-0424.png',width:96,height:104,doorX:48,doorY:104}),
- bruno:Object.freeze({path:'./assets/fachada-bruno-0424.png',width:96,height:104,doorX:48,doorY:104})
+ adrian:Object.freeze({path:'./assets/fachada-adrian-0424.png',width:96,height:104,doorX:48,doorY:104,feet:Object.freeze([19,77])}),
+ bruno:Object.freeze({path:'./assets/fachada-bruno-0424.png',width:96,height:104,doorX:48,doorY:104,feet:Object.freeze([19,77])})
 ,
- mateo:Object.freeze({"path":"./assets/fachada-mateo-0425.png","width":96,"height":104,"doorX":48,"doorY":104}),
- hugo:Object.freeze({"path":"./assets/fachada-hugo-0425.png","width":96,"height":104,"doorX":48,"doorY":104}),
- nora:Object.freeze({"path":"./assets/fachada-nora-0425.png","width":96,"height":104,"doorX":48,"doorY":104})
+ mateo:Object.freeze({"path":"./assets/fachada-mateo-0425.png","width":96,"height":104,"doorX":48,"doorY":104,feet:Object.freeze([17,78])}),
+ hugo:Object.freeze({"path":"./assets/fachada-hugo-0425.png","width":96,"height":104,"doorX":48,"doorY":104,feet:Object.freeze([15,81])}),
+ nora:Object.freeze({"path":"./assets/fachada-nora-0425.png","width":96,"height":104,"doorX":48,"doorY":104,feet:Object.freeze([16,79])})
 });
 const images=new Map();
 if(typeof Image!=='undefined'){

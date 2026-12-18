@@ -1,4 +1,5 @@
 /** Native north-bank wall and masked animated waterline, independent of walkability. */
+import {isSeaTile} from './water-bands.mjs?v=0425';
 export const BANK_FOAM=128;
 export const BASE_DEPTH=127;
 const walls={
@@ -11,7 +12,7 @@ const hard=k=>paving.has(k)||k==='rock';
 const wet=k=>k==='water'||k==='marsh';
 const hash=(x,y)=>(Math.imul(x+6253,374761393)^Math.imul(y+9527,668265263))>>>0;
 export const freshwaterNorthBank=(x,y,material,isDeck)=>
- !(y>=130&&x<118)&&!isDeck(x,y)&&material(x,y)==='water'&&!wet(material(x,y-1));
+ !isSeaTile(x,y)&&!isDeck(x,y)&&material(x,y)==='water'&&!wet(material(x,y-1));
 
 /** Draw only where the existing depth mask says visible water. Covered
  * masonry/decks, dry corner cutouts and the sandy sea all stay untouched. */

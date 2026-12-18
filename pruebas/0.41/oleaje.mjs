@@ -1,6 +1,7 @@
 // Coordinates are native art pixels. Depth zero is reserved for dry ground.
 import {eveningLight} from './local-light.mjs';
-import {BANK_FOAM,BASE_DEPTH} from './freshwater-bank.mjs';
+import {BANK_FOAM,BASE_DEPTH} from './freshwater-bank.mjs?v=0425';
+import {isSeaTile} from './water-bands.mjs?v=0425';
 
 // Each crest is a succession of horizontal pixel runs [x,y,length] in a 16px tile.
 const crests=[
@@ -38,7 +39,7 @@ export function drawTide(ctx,tile,cx,cy,frame,light,rain){
   for(let i=0;i<65536;i++){
    const cell=depth[i],d0=cell&BASE_DEPTH;
    if(!d0)continue;
-   const x=X+(i&255),y=Y+(i>>8),sea=y>2080&&x<1890;
+   const x=X+(i&255),y=Y+(i>>8),sea=isSeaTile(x>>4,y>>4);
    const j=i*4;
    a[j]=base[j]*r;a[j+1]=base[j+1]*v;a[j+2]=base[j+2]*b;
    if(cell&BANK_FOAM){
@@ -61,7 +62,7 @@ export function drawTide(ctx,tile,cx,cy,frame,light,rain){
    const u=(X+x)>>4,w=(Y+y)>>4;
    const seed=Math.imul(u,374761393)^Math.imul(w,668265263);
    const h=Math.imul(seed^(seed>>>13),1274126177)>>>0;
-   const sea=Y+y>=2080&&X+x<1888;
+   const sea=isSeaTile(u,w);
    if(h%7<(rain?6:sea?4:2)){
     const row=y+((h>>>10)%11)-5,phase=(frame+(h>>>16))&7;
     for(const [dx,dy,len] of crests[phase]){

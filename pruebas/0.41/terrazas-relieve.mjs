@@ -8,6 +8,7 @@ const walls=[[11,72,93],[10,94,50],[35,105,66],[13,118,86],[119,36,70],[207,48,7
 const palette={
  sierra:[[82,72,65],[109,96,79],[129,114,91],[148,132,103],[171,150,115]],
  coast:[[70,79,80],[94,101,96],[121,125,108],[147,146,123],[176,165,137]],
+ loma:[[83,69,62],[109,89,70],[136,113,88],[163,138,104],[189,164,123]],
  town:['#665144','#8c7260','#a88c72','#bea183','#d1b99a','#e1cba9'],
 };
 const dirt=[135,113,80],dark=[61,53,49];
@@ -19,7 +20,7 @@ const mod=(n,d)=>((n%d)+d)%d;
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const unit=(t)=>Math.max(0,Math.min(1,t));
 function fill(g,k,x,y,w,h){g.fillStyle=k;g.fillRect(x,y,w,h)}
-const setting=(x,y)=>x<111&&y<53||x>=240&&y>=110?'sierra':x<119&&y>=119?'coast':null;
+const setting=(x,y)=>x<111&&y<53||x>=240&&y>=110?'sierra':x<119&&y>=119?'coast':'loma';
 const pick=(x,y,row)=>hash(x,y,row)%31;
 function ledgeKind(x,y,c){
  return c?.paint==='rock'&&walls.some(([a,j,w])=>j===y&&x>=a&&x<a+w)?'masonry':null;
@@ -27,12 +28,18 @@ function ledgeKind(x,y,c){
 // Sampling columns with a halo rather than drawing a wall per rock cell.
 // The next non-rock coordinate defines the toe; deepest rock uses a quiet slope.
 export function makeReliefProfile(cx,cy,sample){
- const S=1,W=256,H=256,pad=18,span=48,w=W+pad*2,h=H+span*2;
- if(!setting(cx,cy)&&!(cx<119&&cy+16>119)&&!(cx>=240&&cy+16>110))return null;
+ const W=256,H=256,pad=18,span=48,w=W+pad*2,h=H+span*2;
+ // The world already uses one material sample per tile. Cache the halo
+ // at that same scale, then expand only the rock mask, not the texture.
+ const ox=Math.floor(cx-pad/16),oy=Math.floor(cy-span/16);
+ const tw=Math.ceil(cx+(W+pad)/16)-ox,th=Math.ceil(cy+(H+span)/16)-oy;
+ const tileRock=new Uint8Array(tw*th);
+ for(let v=0;v<th;v++)for(let u=0;u<tw;u++)tileRock[v*tw+u]=sample(ox+u+.5,oy+v+.5).k==='rock';
+ if(!tileRock.some(Boolean))return null;
  const run=new Uint16Array(w*h),up=new Uint16Array(w*h),side=new Uint8Array(w*h),rock=new Uint8Array(w*h);
- for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-  const x=cx+(i-pad+.5)*S/16,y=cy+(j-span+.5)*S/16;
-  if(setting(x,y)&&sample(x,y).k==='rock')rock[j*w+i]=1;
+ for(let j=0;j<h;j++){
+  const y=cy+Math.floor((j-span)/16)-oy,row=y*tw;
+  for(let i=0;i<w;i++)rock[j*w+i]=tileRock[row+cx+Math.floor((i-pad)/16)-ox];
  }
  for(let i=0;i<w;i++){
   let n=0;for(let j=h-1;j>=0;j--){const o=j*w+i;n=rock[o]?n+1:0;run[o]=n;}
@@ -89,9 +96,9 @@ export function reliefGround(k,x,y,season,d,old,profile,grass){
  const {toe,back,side,turn}=profile;
  if(toe==null)return old;
  const p=palette[s],sun=hash(x>>2,y>>2,41);
- const natural=s==='sierra';
+ const natural=s==='sierra',foothill=s==='loma';
  const recess=Math.max(0,1-Math.abs(x-296)/67)*Math.max(0,1-Math.abs(y-475)/72);
- const crest=natural?(x>=3840?47:Math.min(47,sierraHeight(x)+lipOffset+Math.round(17*recess))):17;
+ const crest=natural?(x>=3840?47:Math.min(47,sierraHeight(x)+lipOffset+Math.round(17*recess))):foothill?19:17;
  const turf=season==='winter'?[209,224,210]:season==='autumn'?[193,152,65]:[154,181,64];
  const root=season==='winter'?[95,108,116]:season==='autumn'?[123,82,52]:[85,103,43];
  const cap=natural?Math.max(0,Math.min(toe-crest,side-4,back-1)):0;
@@ -100,6 +107,12 @@ export function reliefGround(k,x,y,season,d,old,profile,grass){
  const depth=toe+back+1;
  const top=Math.min(back,crest-toe,side+1);
  const nick=(hash(x>>2,0,66)%4);
+ if(foothill&&top>=0&&top<=2&&toe>5)return mix(root,p[3],top===1?.59:.33);
+ // A broad exposed shelf remains visibly rocky: not green or walkable.
+ if(foothill&&toe>crest) {
+  const t=terrainArt[10],j=3*((x&63)+(y&63)*64),hashShade=hash(x>>2,y>>2,48)%11;
+  return mix(p[hashShade<=1?1:hashShade>=8?3:2],[t[j],t[j+1],t[j+2]],.27);
+ }
  if(natural&&top<=2+nick&&toe>2){
   if(cap>0&&grass)return mix(turf,grass,cap/6);
   if(top<=0)return mix(turf,grass||turf,.5);
@@ -125,7 +138,7 @@ export function reliefGround(k,x,y,season,d,old,profile,grass){
  }
  if(depth>=10&&toe<=crest&&side>1){
   const foldX=mod(x,1024),u=Math.min(foldX,1023-foldX);
-  const a=strata[!natural||x>=3840?1:0];
+  const a=strata[!natural&&!foothill||natural&&x>=3840?1:0];
   const v=Math.floor(39*(1-toe/Math.min(crest,depth-1))),j=4*(512*v+u);
   let rock=[a[j],a[j+1],a[j+2]],alpha=a[j+3];
   if(natural&&x<650&&y>300){

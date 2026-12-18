@@ -18,7 +18,7 @@ export const FARM_TRAILS=[
  ['paseo-del-corral',3.4,[[258.5,38.5],[261.5,35.6],[265.2,35.7],[269.4,35],[274.3,35.2],[277.1,33.2],[278,30]]],
  ['jardin-del-naranjal',2.1,[[267.5,12.5],[267.4,16.1],[272,18.3],[275,20.7],[277.5,25.3]]],
  ['bajo-el-huerto',2.85,[[219.5,44],[226,43.7],[230.5,44.2],[235.8,45.1],[241,44.1],[251.3,44.9],[258.5,45.7]]],
- ['escaleras-finca-huerta',3.2,[[230,46.6],[230,51.4],[228.3,54.1],[226.8,58.4],[223.8,62.1],[220.3,66.1]]],
+
  ['vereda-de-las-masias-altas',3.65,[[203.2,67.1],[206.3,67.5],[211.2,68.8],[219.9,67.4],[225.3,67.8],[231.6,69.1],[237.4,69.3],[241.4,72.8]]],
  ['paso-entre-cortijos',3.0,[[199.5,78.6],[203.7,78],[208.5,76.8],[216.3,76.5],[220.9,76.4],[227.3,77.4],[234.9,78.2],[237.5,78.4],[241.4,80.8],[247.2,82.5]]],
  ['ramal-huerta-baja',3.45,[[212.5,83.5],[216.7,83.1],[224.5,84.8],[226.8,88.9],[227.3,93.2],[225.2,97.8],[222,100.9],[219.7,106.8]]],
@@ -122,9 +122,21 @@ function masiasLandscape(x,y,base,c){
  }
  return null;
 }
+/** Orthogonal paths at the two real vineyard stairways. The west lane goes
+ * round the limestone outcrop rather than heading straight into the rock. */
+const connectors=[
+ [230,46,233,48],[231,49,233,56],[230,55,233,58],
+ [227,57,232,59],[227,58,230,62],[224,61,228,64],[222,63,226,65],
+ [258,46,261,48],[258,49,261,53],[259,52,261,58],[259,57,262,60],
+ [261,59,263,63],[262,62,264,64]
+];
+export function farmTerracePath(x,y){
+ return connectors.some(b=>contains(b,x,y));
+}
 export function farmLandscape(x,y,base,c){
  const masias=masiasLandscape(x,y,base,c);if(masias)return masias;
  if(protectsFarmGround(x,y,base,c))return null;
+ if(farmTerracePath(x,y))return {k:'path',d:1};
  let path=-9,pave=-9;
  for(const s of bins.get((y>>3)*64+(x>>3))||[]){
   if(!contains(s.b,x,y))continue;

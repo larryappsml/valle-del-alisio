@@ -22,7 +22,7 @@ export function paintWaterworks(g,box){
  }
  g.save();g.scale(2,2);
  if(box.left<=50&&box.right>=47&&box.top<=151&&box.bottom>=148)quayLink(g);
- if(box.left<=144&&box.right>=142&&box.top<=153&&box.bottom>=150)southLanding(g);
+ if(ready&&box.left<=144&&box.right>=142&&box.top<=153&&box.bottom>=150)southLanding(g);
  g.restore();
  return count;
 }
@@ -44,16 +44,27 @@ function quayLink(g){
   b('#6f4a36',u,-2,4,4);b('#dab287',u+1,-2,2,2);
  }
 }
-// Join the stone span to its already traversable dirt path without extending
-// the bridge across the full dry east approach. Align with the native apron.
+// Intact final stones from the same authored plate cross the old crop.
+// Blend only the first dry tile into the native dirt below it, pixel by pixel.
+// No data or overlay changes to the playable bridge or bank beyond this tile.
+let southApron;
 function southLanding(g){
- const y=151*16,x=143*16;
- const b=(c,u,v,w,h)=>{g.fillStyle=c;g.fillRect(x+u,y+v,w,h);};
- b('#807467',0,1,2,30);
- for(let j=2;j<30;j+=6){
-  const n=j%5,w=6+n;
-  b('#aa9982',2,j,w,5);b('#c7b49a',2,j,w,1);
-  b('#93836e',2,j+4,w,1);
-  b('#b5a183',2+w,j+1,3+(j%3),2);
+ if(!southApron){
+  const c=document.createElement('canvas');c.width=16;c.height=38;
+  const layer=c.getContext('2d');layer.imageSmoothingEnabled=false;
+  layer.drawImage(sprite,256,140,16,38,0,0,16,38);
+  const out=layer.getImageData(0,0,16,38),pixels=out.data;
+  for(let y=0;y<38;y++)for(let x=0;x<16;x++){
+   const k=(y*16+x)*4+3;
+   // Keep the outside posts intact; where stone becomes packed earth
+   // gradually hand off to the gravel/dirt tile, not a row of brick dashes.
+   const rough=((x*29+y*17+(y>>2)*13)%19)/19-.5;
+   const east=1-Math.max(0,x-3+rough*2.7)/11.5;
+   const taper=x<4?1:Math.min(1,Math.min(y+1,38-y)/3);
+   pixels[k]=Math.round(pixels[k]*Math.max(0,Math.min(1,east))*taper);
+  }
+  layer.putImageData(out,0,0);southApron=c;
  }
+ g.imageSmoothingEnabled=false;
+ g.drawImage(southApron,143*16,151*16-4);
 }
