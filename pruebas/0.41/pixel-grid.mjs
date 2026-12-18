@@ -6,7 +6,10 @@ export const ACTOR_NATIVE=Object.freeze({width:TILE_PIXELS,height:TILE_PIXELS*2}
 
 export function screenGrid(width,height,zoom){
  const w=Math.max(1,Math.round(width)),h=Math.max(1,Math.round(height));
- const magnification=ART_UNITS_PER_PIXEL*([1,2,3,4].includes(zoom)?zoom:w<690?1:2);
+ // Stored choices are logical zoom units. 1.5 logical units are exactly
+ // three screen pixels per native texel; no fractional bitmap resampling.
+ const magnification=[1,1.5,2,3,4].includes(zoom)?ART_UNITS_PER_PIXEL*zoom:
+  w<690||h<540?2:3;
  return {width:w,height:h,magnification,
   pixelsWide:Math.ceil(w/magnification),pixelsHigh:Math.ceil(h/magnification),
   unitsWide:w*ART_UNITS_PER_PIXEL/magnification,unitsHigh:h*ART_UNITS_PER_PIXEL/magnification};

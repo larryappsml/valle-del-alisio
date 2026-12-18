@@ -30,8 +30,8 @@ setInterval(()=>{
 },540)
 export function options({card,btn,renderPanel}){
  const version=document.querySelector('meta[name=alisio-version]')?.content
- const c=card('Pantalla y sonido','La escala automática se adapta al tamaño de la ventana.'+(version?' · Versión '+version:''))
- for(const z of [0,1,2,3,4])btn(c,z?z*ART_UNITS_PER_PIXEL+'×':'Auto',()=>{settings.zoom=z;persist();renderPanel()},{off:z===settings.zoom})
+ const c=card('Pantalla y sonido','Auto: 3× en ventanas amplias y 2× en pantallas pequeñas.'+(version?' · Versión '+version:''))
+ for(const z of [0,1,1.5,2,3,4])btn(c,z?z*ART_UNITS_PER_PIXEL+'×':'Auto',()=>{settings.zoom=z;persist();renderPanel()},{off:z===settings.zoom})
  btn(c,'Pantalla completa',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
  btn(c,'Movimiento reducido · '+(settings.reduced?'Sí':'No'),()=>{settings.reduced=!settings.reduced;persist();renderPanel()})
  const label=document.createElement('label'),v=document.createElement('input')

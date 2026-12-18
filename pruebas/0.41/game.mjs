@@ -1560,7 +1560,7 @@ let fitGrid=null,fitZoom=null;
 if(typeof ResizeObserver==='function')new ResizeObserver(()=>{fitGrid=null;}).observe(ui.world);
 else addEventListener('resize',()=>{fitGrid=null;});
 function fit(){
- const zoom=settings.zoom||1;
+ const zoom=settings.zoom??0;
  if(fitGrid&&zoom===fitZoom){reduced=settings.reduced;return;}
  const b=ui.world.getBoundingClientRect();
  const grid=screenGrid(b.width,b.height,zoom);fitGrid=grid;fitZoom=zoom;
