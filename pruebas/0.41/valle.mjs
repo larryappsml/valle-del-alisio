@@ -1,3 +1,4 @@
+import {plazaFrame,drawPlazaFacade} from './plaza-fachadas.mjs?v=plaza01';
 import {quarter,connectPatio,connectPorch} from './barrios.mjs?v=0424';
 import {terraces,arch} from './miradores.mjs?v=0425';
 import {tiles as materials} from './taller-suelos.mjs';
@@ -10,7 +11,7 @@ import {drawVillaPropArt,SHOPS,HABITATS,THRESHOLDS} from './villa-oficios.mjs';
 import {residentHomeSites,residentHomeInterior} from './resident-home-sites.mjs';
 import {paintServiceEntrance} from './service-entrances.mjs';
 import {drawResidentFacade} from './resident-house-art.mjs?v=04211';
-import {exteriorContact,paintExteriorContact} from './exterior-contact.mjs?v=04211';
+import {exteriorContact,paintExteriorContact} from './exterior-contact.mjs?v=04212';
 import {makeEdgeProps,edgePropContact,paintEdgeProp} from './exterior-edge-props.mjs?v=0424';
 import {southeastTreeClearance,southeastOmitProp,southeastLandingGround} from './exterior-southeast.mjs?v=0427';
 import {sierraLandscape,paintSierraMoss,sierraDecorationCandidates} from './sierra-polish.mjs';
@@ -672,9 +673,11 @@ export function piece(g,o,time,hero={}){
  const upperFall=o.type==='falls'&&o.x===57&&o.y<=24;
  const x=(o.x-(upperFall?1:0))*16+8-a.a[0],y=(o.y-(upperFall&&o.y===24?1:0))*16+15-a.a[1]+(o.type==='wave'?[0,1,2,1][f%4]:0);
  g.save();g.scale(2,2);
- if((o.type==='tree'||o.type==='house')&&hero.x*16+8>=x&&hero.x*16+8<x+a.w&&hero.y<o.y&&hero.y*16+12>=y)g.globalAlpha=.5;
+ const plaza=plazaFrame(o),u=o.x*16+8,v=o.y*16+15;
+ const left=plaza?u-plaza.ax:x,top=plaza?v-plaza.ay:y,width=plaza?.w??a.w;
+ if((o.type==='tree'||o.type==='house')&&hero.x*16+8>=left&&hero.x*16+8<left+width&&hero.y<o.y&&hero.y*16+12>=top)g.globalAlpha=.5;
  const heave=o.id>=1&&o.id<=7?[0,1,1,0,-1,-1][(f+o.id)%6]:0;
- const packed=!isNativeTree(o)&&(drawTaller(g,o.id,o.x*16+8,o.y*16+15+heave,hero,time)||drawProductionPiece(g,a.id,o,time,hero));
+ const packed=!isNativeTree(o)&&(drawPlazaFacade(g,o,plaza,u,v)||drawTaller(g,o.id,o.x*16+8,o.y*16+15+heave,hero,time)||drawProductionPiece(g,a.id,o,time,hero));
  if(packed){}else if(isNativeTree(o)){
   const tree=nativeTree(o,hero.season);
   // Test head and chest against real foliage, not the old atlas rectangle.

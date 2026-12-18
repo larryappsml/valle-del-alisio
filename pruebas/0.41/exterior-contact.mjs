@@ -1,3 +1,4 @@
+import {plazaHouseContact} from './plaza-fachadas.mjs?v=plaza01';
 /** World-space contact shadows; coordinates and sizes are in native pixels.
  * One non-overlapping scanline mask per object, underneath the depth-sorted art.
  */
@@ -19,6 +20,7 @@ const profile=(x,y,l,r,rows,drift,alpha=.37)=>({x,y,l,r,rows,drift,alpha});
 
 export function exteriorContact(o){
  const {x,y}=ground(o);
+ const custom=plazaHouseContact(o,x,y);if(custom)return custom;
  if(o.kind==='tree'||o.kind==='pine')return profile(x,y-1,5,7,7,7,.40);
  if(o.kind==='planted-orchard'&&o.opts?.stage>=1)return profile(x,y-1,3,5,5,5,.31);
  // Renderers for loose furniture carry a weak contact patch already. Continue
