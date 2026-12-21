@@ -36,18 +36,27 @@ img = cv2.cvtColor(hsv, cv2.COLOR_HSV2RGB)
 # paleta limitada (k-medias en Lab), sin tramado
 lab = cv2.cvtColor(img, cv2.COLOR_RGB2LAB).reshape(-1, 3)
 crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, .5)
-_, lbl, cen = cv2.kmeans(lab.astype(np.float32), 48, None, crit, 3, cv2.KMEANS_PP_CENTERS)
+_, lbl, cen = cv2.kmeans(lab.astype(np.float32), 64, None, crit, 3, cv2.KMEANS_PP_CENTERS)
 img = cv2.cvtColor(cen[lbl.ravel()].reshape(img.shape).astype(np.float32), cv2.COLOR_LAB2RGB)
 
 # contornos: el píxel más cercano a la cámara de cada borde se oscurece con su propio tono
 edge = np.zeros(obj.shape, bool)
 for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
     o2 = np.roll(obj, (dy, dx), (0, 1)); d2 = np.roll(dep, (dy, dx), (0, 1))
-    edge |= ((o2 != obj) & (d2 > dep + .08)) | ((obj == o2) & (d2 > dep + 1.2))
+    edge |= ((o2 != obj) & (d2 > dep)) | ((obj == o2) & (d2 > dep + 1.2))
 edge[0, :] = edge[-1, :] = edge[:, 0] = edge[:, -1] = False
 dark = cv2.cvtColor(img, cv2.COLOR_RGB2HSV); dark[..., 2] *= .45; dark[..., 1] = np.clip(dark[..., 1] * 1.2, 0, 1)
 img = np.where(edge[..., None], cv2.cvtColor(dark, cv2.COLOR_HSV2RGB), img)
 
+# remate de hierba: el borde de una terraza lleva una línea clara y debajo una sombra oscura
+hsv2 = cv2.cvtColor(img.astype(np.float32), cv2.COLOR_RGB2HSV)
+green = (hsv2[..., 0] > 60) & (hsv2[..., 0] < 150) & (hsv2[..., 1] > .35) & (obj == obj[240, 240]) if False else (hsv2[..., 0] > 60) & (hsv2[..., 0] < 150) & (hsv2[..., 1] > .35)
+terrain_id = np.bincount(obj.astype(int).ravel()).argmax()
+below = np.roll(green, -1, 0); below2 = np.roll(green, -2, 0)
+lip = green & ~below & (obj == terrain_id) & (np.roll(obj, -1, 0) == terrain_id)
+img = np.where(lip[..., None], np.clip(img * np.array([1.15, 1.18, 1.0]), 0, 1), img)
+under = np.roll(lip, 1, 0) & ~green
+img = np.where(under[..., None], img * .55, img)
 im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
 im.save(out1); im.resize((im.width * 3, im.height * 3), Image.NEAREST).save(out3)
 print('pixel art', im.size, '->', out3)

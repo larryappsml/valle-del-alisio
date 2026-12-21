@@ -199,26 +199,61 @@ def terrain_material():
     def mix(a, b, fac, blend='MIX'):
         mx = N_.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = blend
         L.new(fac, mx.inputs['Factor']); L.new(a, mx.inputs[6]); L.new(b, mx.inputs[7]); return mx.outputs[2]
-    # hierba: dos verdes con manchas
-    gn = noise(7, 3); grass = ramp(gn.outputs['Fac'], [(.38, (.16, .40, .04)), (.46, (.30, .60, .06)), (.62, (.42, .72, .08)), (.7, (.62, .82, .18))])
-    for e in grass.color_ramp.elements: pass
-    grass.color_ramp.interpolation = 'CONSTANT'
-    # roca: columnas verticales violáceas
-    vc = voronoi(1.4, (2.2, 2.2, .35)); rk = ramp(vc.outputs['Distance'], [(0, (.08, .06, .10)), (.07, (.27, .20, .30)), (.35, (.44, .35, .47))])
-    rn = noise(4, 8); rock = mix(rk.outputs[0], ramp(rn.outputs['Fac'], [(.3, (.28, .21, .31)), (.7, (.52, .42, .54))]).outputs[0], rn.outputs['Fac'], 'OVERLAY')
-    # senda de tierra
-    pn = noise(3, 8); path = ramp(pn.outputs['Fac'], [(.35, (.72, .50, .25)), (.6, (.86, .66, .36)), (.8, (.93, .78, .48))])
-    # agua y nieve
-    wn = noise(2.5, 4, mapping=(1, 1, 1)); water = ramp(wn.outputs['Fac'], [(.35, (.06, .32, .75)), (.6, (.15, .55, .92)), (.8, (.6, .85, 1))])
-    fn = noise(1.5, 6, mapping=(9, 9, .6)); fall = ramp(fn.outputs['Fac'], [(.4, (.10, .45, .90)), (.55, (.35, .72, 1)), (.68, (.9, .97, 1))])
-    snow = ramp(noise(2).outputs['Fac'], [(.3, (.72, .74, .92)), (.7, (.97, .98, 1))])
-    stone = ramp(noise(6).outputs['Fac'], [(.3, (.62, .58, .58)), (.7, (.86, .83, .80))])
+    def cramp(inp, stops):
+        r = ramp(inp, stops); r.color_ramp.interpolation = 'CONSTANT'; return r
+    def vor(scale, mapping=(1, 1, 1), offset=(0, 0, 0), feature='F1'):
+        v = N_.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = scale; v.feature = feature
+        mp = N_.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = mapping; mp.inputs['Location'].default_value = offset
+        L.new(tex.outputs['Object'], mp.inputs[0]); L.new(mp.outputs[0], v.inputs['Vector']); return v
+    def spots(base, v, radius, color, out='Distance'):
+        lt = N_.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'; lt.inputs[1].default_value = radius
+        L.new(v.outputs[out], lt.inputs[0])
+        rgb = N_.new('ShaderNodeRGB'); rgb.outputs[0].default_value = (*color, 1)
+        return mix(base, rgb.outputs[0], lt.outputs[0])
+    # hierba: manchas de tono + matas oscuras + briznas claras
+    gp = noise(1.1, 2); grass = cramp(gp.outputs['Fac'], [(0, (.16, .42, .06)), (.47, (.24, .52, .08)), (.6, (.33, .62, .10))]).outputs[0]
+    grass = spots(grass, vor(3.4), .2, (.08, .27, .05))
+    grass = spots(grass, vor(3.4, offset=(.07, .1, 0)), .13, (.16, .40, .05))
+    grass = spots(grass, vor(5, offset=(3.1, 1.7, 0)), .1, (.50, .76, .16))
+    # roca: bloques verticales (ladrillo alargado) con grietas oscuras y vetas
+    oc = N_.new('ShaderNodeSeparateXYZ'); L.new(tex.outputs['Object'], oc.inputs[0])
+    sx_ = N_.new('ShaderNodeMath'); sx_.operation = 'MULTIPLY_ADD'; sx_.inputs[1].default_value = .6
+    L.new(oc.outputs['Y'], sx_.inputs[0]); L.new(oc.outputs['X'], sx_.inputs[2])
+    cv = N_.new('ShaderNodeCombineXYZ'); L.new(sx_.outputs[0], cv.inputs[0]); L.new(oc.outputs['Z'], cv.inputs[1])
+    dn = N_.new('ShaderNodeTexNoise'); dn.inputs['Scale'].default_value = 1.3; L.new(tex.outputs['Object'], dn.inputs['Vector'])
+    dv = N_.new('ShaderNodeVectorMath'); dv.operation = 'MULTIPLY_ADD'; dv.inputs[1].default_value = (.35, .35, 0)
+    L.new(dn.outputs['Color'], dv.inputs[0]); L.new(cv.outputs[0], dv.inputs[2])
+    br = N_.new('ShaderNodeTexBrick'); L.new(dv.outputs[0], br.inputs['Vector'])
+    br.inputs['Scale'].default_value = .75; br.inputs['Mortar Size'].default_value = .03
+    br.inputs['Color1'].default_value = (.34, .25, .38, 1); br.inputs['Color2'].default_value = (.45, .35, .48, 1)
+    br.inputs['Mortar'].default_value = (.10, .06, .13, 1); br.offset = .5; br.squash = 1
+    br.inputs['Brick Width'].default_value = .42; br.inputs['Row Height'].default_value = 1.1
+    rn = noise(1.6, 1); rock = mix(br.outputs['Color'], cramp(rn.outputs['Fac'], [(0, (.30, .22, .34)), (.42, (.42, .32, .46)), (.62, (.56, .46, .58))]).outputs[0], rn.outputs['Fac'], 'OVERLAY')
+    vc = vor(2.2, (2.4, 2.4, .5), feature='DISTANCE_TO_EDGE')
+    lt = N_.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'; lt.inputs[1].default_value = .05; L.new(vc.outputs['Distance'], lt.inputs[0])
+    crack = N_.new('ShaderNodeRGB'); crack.outputs[0].default_value = (.12, .07, .15, 1); rock = mix(rock, crack.outputs[0], lt.outputs[0])
+    # senda: tierra en tres tonos con piedrecitas claras de borde oscuro
+    pn = noise(2.2, 3); path = cramp(pn.outputs['Fac'], [(0, (.74, .52, .26)), (.45, (.84, .63, .34)), (.6, (.91, .73, .44))]).outputs[0]
+    pv = vor(5.5, offset=(7, 3, 0)); path = spots(path, pv, .19, (.58, .40, .20)); path = spots(path, pv, .12, (.96, .88, .68))
+    path = spots(path, vor(8, offset=(1, 9, 0)), .07, (.66, .46, .24))
+    # agua: ondas con reflejos blancos
+    wv = N_.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 1.6; wv.inputs['Distortion'].default_value = 7
+    wv.inputs['Detail'].default_value = 3; L.new(tex.outputs['Object'], wv.inputs['Vector'])
+    water = cramp(wv.outputs['Fac'], [(0, (.08, .38, .82)), (.55, (.16, .52, .93)), (.86, (.55, .82, 1)), (.94, (1, 1, 1))]).outputs[0]
+    fn = noise(1.5, 6, mapping=(12, 12, .4)); fall = cramp(fn.outputs['Fac'], [(0, (.10, .42, .88)), (.42, (.28, .64, .98)), (.55, (.68, .88, 1)), (.64, (1, 1, 1))]).outputs[0]
+    snow = cramp(noise(3, 3).outputs['Fac'], [(0, (.60, .62, .86)), (.45, (.82, .86, 1)), (.58, (1, 1, 1))])
+    sb = N_.new('ShaderNodeTexBrick'); L.new(tex.outputs['Object'], sb.inputs['Vector'])
+    sb.inputs['Scale'].default_value = 1; sb.inputs['Brick Width'].default_value = .9; sb.inputs['Row Height'].default_value = .38
+    sb.inputs['Color1'].default_value = (.80, .77, .74, 1); sb.inputs['Color2'].default_value = (.70, .67, .66, 1); sb.inputs['Mortar'].default_value = (.32, .29, .30, 1)
+    sb.inputs['Mortar Size'].default_value = .04
+    class _O: pass
+    stone = _O(); stone.outputs = [sb.outputs['Color']]
     # mezcla: roca por pendiente o máscara
     slope = ramp(nz.outputs['Z'], [(.62, (1, 1, 1)), (.8, (0, 0, 0))])
     rockf = N_.new('ShaderNodeMath'); rockf.operation = 'MAXIMUM'; rockf.use_clamp = True
     L.new(slope.outputs[0], rockf.inputs[0]); L.new(sep.outputs[2], rockf.inputs[1])
-    c = mix(grass.outputs[0], rock, rockf.outputs[0])
-    c = mix(c, path.outputs[0], sep.outputs[0])
+    c = mix(grass, rock, rockf.outputs[0])
+    c = mix(c, path, sep.outputs[0])
     sn = N_.new('ShaderNodeMath'); sn.operation = 'MULTIPLY'; L.new(sep2.outputs[0], sn.inputs[0])
     hz = N_.new('ShaderNodeSeparateXYZ'); L.new(tex.outputs['Object'], hz.inputs[0])
     hr = ramp(hz.outputs['Z'], [(.0, (0, 0, 0)), (1, (1, 1, 1))]); hr.color_ramp.elements[0].position = 0
@@ -229,8 +264,8 @@ def terrain_material():
     L.new(sm2.outputs[0], sm3.inputs[0]); L.new(ramp(nz.outputs['Z'], [(.25, (0, 0, 0)), (.55, (1, 1, 1))]).outputs[0], sm3.inputs[1])
     c = mix(c, snow.outputs[0], sm3.outputs[0])
     c = mix(c, stone.outputs[0], sep2.outputs[2])
-    c = mix(c, water.outputs[0], sep.outputs[1])
-    c = mix(c, fall.outputs[0], sep2.outputs[1])
+    c = mix(c, water, sep.outputs[1])
+    c = mix(c, fall, sep2.outputs[1])
     L.new(c, bsdf.inputs['Base Color'])
     # brillo del agua
     wr = N_.new('ShaderNodeMapRange'); L.new(sep.outputs[1], wr.inputs[0]); wr.inputs[3].default_value = .9; wr.inputs[4].default_value = .15
@@ -238,7 +273,7 @@ def terrain_material():
     # relieve: columnas de roca + grano
     bump = N_.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = .55
     bmix = N_.new('ShaderNodeMath'); bmix.operation = 'ADD'
-    L.new(vc.outputs['Distance'], bmix.inputs[0]); L.new(rn.outputs['Fac'], bmix.inputs[1])
+    L.new(br.outputs['Fac'], bmix.inputs[0]); L.new(rn.outputs['Fac'], bmix.inputs[1])
     L.new(bmix.outputs[0], bump.inputs['Height']); L.new(bump.outputs[0], bsdf.inputs['Normal'])
     return m
 
@@ -281,6 +316,55 @@ def roof_tiles(m):
     b = N_.new('ShaderNodeBump'); b.inputs['Strength'].default_value = .8; L.new(ad.outputs[0], b.inputs['Height'])
     L.new(b.outputs[0], N_['Principled BSDF'].inputs['Normal'])
 roof_tiles(M_['roof']); roof_tiles(M_['roof2'])
+
+# ---------------------------------------------------------------- texturas pixel art de los objetos
+def _nodes(m):
+    nt = m.node_tree; return nt.nodes, nt.links, nt.nodes['Principled BSDF'], nt.nodes.new('ShaderNodeTexCoord')
+def _cramp(N_, L, inp, stops):
+    r = N_.new('ShaderNodeValToRGB'); r.color_ramp.interpolation = 'CONSTANT'; e = r.color_ramp.elements
+    e[0].position, e[0].color = stops[0][0], (*stops[0][1], 1); e[1].position, e[1].color = stops[1][0], (*stops[1][1], 1)
+    for pp, c in stops[2:]: el = e.new(pp); el.color = (*c, 1)
+    L.new(inp, r.inputs[0]); return r.outputs[0]
+def tones(c, k):
+    return tuple(min(1, v * k) for v in c)
+def tex_brick(m, c1, c2, mortar, scale, w, h, mortar_size=.03, swap=False):
+    N_, L, b, tc = _nodes(m); br = N_.new('ShaderNodeTexBrick')
+    if swap:
+        sp = N_.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Object'], sp.inputs[0]); cb = N_.new('ShaderNodeCombineXYZ')
+        L.new(sp.outputs['X'], cb.inputs[0]); L.new(sp.outputs['Z'], cb.inputs[1]); L.new(cb.outputs[0], br.inputs['Vector'])
+    else: L.new(tc.outputs['Object'], br.inputs['Vector'])
+    br.inputs['Scale'].default_value = scale; br.inputs['Brick Width'].default_value = w; br.inputs['Row Height'].default_value = h
+    br.inputs['Mortar Size'].default_value = mortar_size
+    br.inputs['Color1'].default_value = (*c1, 1); br.inputs['Color2'].default_value = (*c2, 1); br.inputs['Mortar'].default_value = (*mortar, 1)
+    L.new(br.outputs['Color'], b.inputs['Base Color'])
+def tex_noise(m, c, scale, spread=(.65, 1, 1.3), cuts=(.44, .58), speck=None):
+    N_, L, b, tc = _nodes(m); n = N_.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = 3
+    L.new(tc.outputs['Object'], n.inputs['Vector'])
+    out = _cramp(N_, L, n.outputs['Fac'], [(0, tones(c, spread[0])), (cuts[0], tones(c, spread[1])), (cuts[1], tones(c, spread[2]))])
+    if speck:
+        v = N_.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = speck[0]; L.new(tc.outputs['Object'], v.inputs['Vector'])
+        lt = N_.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'; lt.inputs[1].default_value = speck[1]; L.new(v.outputs['Distance'], lt.inputs[0])
+        mx = N_.new('ShaderNodeMix'); mx.data_type = 'RGBA'; L.new(lt.outputs[0], mx.inputs['Factor']); L.new(out, mx.inputs[6])
+        mx.inputs[7].default_value = (*speck[2], 1); out = mx.outputs[2]
+    L.new(out, b.inputs['Base Color'])
+def tex_wood(m, c, scale=5):
+    N_, L, b, tc = _nodes(m); w = N_.new('ShaderNodeTexWave'); w.inputs['Scale'].default_value = scale; w.inputs['Distortion'].default_value = 3
+    w.bands_direction = 'Z'; L.new(tc.outputs['Object'], w.inputs['Vector'])
+    L.new(_cramp(N_, L, w.outputs['Fac'], [(0, tones(c, .7)), (.4, c), (.75, tones(c, 1.3))]), b.inputs['Base Color'])
+
+tex_brick(M_['roof'], (.80, .33, .14), (.70, .26, .10), (.36, .11, .05), 1, .32, .22, .05)
+tex_brick(M_['roof2'], (.90, .45, .18), (.80, .37, .14), (.42, .16, .06), 1, .32, .22, .05)
+tex_noise(M_['plaster'], (.93, .84, .66), 2.5, (.9, 1, 1.05), (.35, .7), (9, .05, (.78, .68, .52)))
+tex_noise(M_['plaster2'], (.95, .78, .60), 2.5, (.9, 1, 1.05), (.35, .7), (9, .05, (.80, .62, .46)))
+tex_brick(M_['stone'], (.66, .62, .60), (.56, .53, .52), (.28, .25, .26), 1, .45, .22, .04, swap=True)
+for k in ('wood', 'wood2'): tex_wood(M_[k], M_[k].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3])
+tex_noise(M_['canvas'], (.92, .80, .55), 3, (.8, 1, 1.08))
+for mm in leafjit + [M_['leaf'], M_['leaf2']]:
+    tex_noise(mm, mm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3], 3.2, (.55, 1, 1.45), (.42, .6), (7, .1, (.62, .86, .28)))
+for mm in (M_['pine'], M_['pine2']):
+    tex_noise(mm, mm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3], 4, (.55, 1, 1.6), (.45, .62), (8, .08, (.32, .62, .30)))
+tex_noise(M_['blossom'], (.98, .55, .72), 3.5, (.75, 1, 1.15), (.42, .6), (8, .12, (1, .9, .95)))
+tex_noise(M_['bark'], (.30, .17, .08), 6, (.7, 1, 1.3))
 
 # ---------------------------------------------------------------- objetos
 def ground(sx, r):
