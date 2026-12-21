@@ -13,7 +13,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 args = sys.argv[1:]
 def arg(k, d):
     return type(d)(args[args.index(k) + 1]) if k in args else d
-SAMPLES, RES = arg('--muestras', 64), arg('--res', 1254)
+PIXEL = '--pixel' in args
+SAMPLES, RES = arg('--muestras', 64), arg('--res', 480 if PIXEL else 1254)
 OUT = arg('--salida', os.path.join(ROOT, 'capturas', 'blender-1no.png'))
 
 tr = json.load(open(os.path.join(ROOT, 'traza.json')))
@@ -199,15 +200,17 @@ def terrain_material():
         mx = N_.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = blend
         L.new(fac, mx.inputs['Factor']); L.new(a, mx.inputs[6]); L.new(b, mx.inputs[7]); return mx.outputs[2]
     # hierba: dos verdes con manchas
-    gn = noise(1.6); grass = ramp(gn.outputs['Fac'], [(.3, (.20, .42, .05)), (.55, (.36, .62, .10)), (.75, (.55, .74, .16))])
+    gn = noise(7, 3); grass = ramp(gn.outputs['Fac'], [(.38, (.16, .40, .04)), (.46, (.30, .60, .06)), (.62, (.42, .72, .08)), (.7, (.62, .82, .18))])
+    for e in grass.color_ramp.elements: pass
+    grass.color_ramp.interpolation = 'CONSTANT'
     # roca: columnas verticales violáceas
-    vc = voronoi(1.4, (2.2, 2.2, .35)); rk = ramp(vc.outputs['Distance'], [(0, (.10, .07, .12)), (.08, (.30, .22, .32)), (.4, (.46, .36, .47))])
-    rn = noise(4, 8); rock = mix(rk.outputs[0], ramp(rn.outputs['Fac'], [(.3, (.32, .25, .33)), (.7, (.56, .46, .55))]).outputs[0], rn.outputs['Fac'], 'OVERLAY')
+    vc = voronoi(1.4, (2.2, 2.2, .35)); rk = ramp(vc.outputs['Distance'], [(0, (.08, .06, .10)), (.07, (.27, .20, .30)), (.35, (.44, .35, .47))])
+    rn = noise(4, 8); rock = mix(rk.outputs[0], ramp(rn.outputs['Fac'], [(.3, (.28, .21, .31)), (.7, (.52, .42, .54))]).outputs[0], rn.outputs['Fac'], 'OVERLAY')
     # senda de tierra
     pn = noise(3, 8); path = ramp(pn.outputs['Fac'], [(.35, (.72, .50, .25)), (.6, (.86, .66, .36)), (.8, (.93, .78, .48))])
     # agua y nieve
     wn = noise(2.5, 4, mapping=(1, 1, 1)); water = ramp(wn.outputs['Fac'], [(.35, (.06, .32, .75)), (.6, (.15, .55, .92)), (.8, (.6, .85, 1))])
-    fn = noise(1.5, 6, mapping=(9, 9, .6)); fall = ramp(fn.outputs['Fac'], [(.35, (.25, .62, .95)), (.55, (.72, .9, 1)), (.7, (1, 1, 1))])
+    fn = noise(1.5, 6, mapping=(9, 9, .6)); fall = ramp(fn.outputs['Fac'], [(.4, (.10, .45, .90)), (.55, (.35, .72, 1)), (.68, (.9, .97, 1))])
     snow = ramp(noise(2).outputs['Fac'], [(.3, (.72, .74, .92)), (.7, (.97, .98, 1))])
     stone = ramp(noise(6).outputs['Fac'], [(.3, (.62, .58, .58)), (.7, (.86, .83, .80))])
     # mezcla: roca por pendiente o máscara
@@ -445,7 +448,9 @@ for p in ((25.3, 17.3), (26.4, 18.1), (27.4, 18.0), (29.3, 18.2), (24.8, 15.4), 
 CON = [(14.3, 2.6, 1.1), (18.2, 1.4, 1.2), (21.1, 2.8, 1.1), (28.6, 6.6, 1.1), (27.6, 4.2, 1.0),
        (6.5, 11.4, 1.2), (8.2, 11.6, 1.1), (13.0, 12.6, 1.25), (2.4, 13.6, 1.0), (4.1, 14.0, 1.0), (24.4, 17.6, 1.2),
        (2.6, 21.6, 1.1), (28.0, 20.8, 1.1), (21.6, 24.0, 1.1), (2.2, 27.0, 1.1), (5.3, 25.8, 1.0), (7.0, 25.2, 1.1),
-       (10.0, 27.4, 1.0), (12.4, 26.6, 1.1), (14.0, 27.0, 1.0), (19.3, 21.0, .0)]
+       (10.0, 27.4, 1.0), (12.4, 26.6, 1.1), (14.0, 27.0, 1.0), (19.3, 21.0, .0),
+       (5.0, 9.0, 1.1), (7.0, 8.6, 1.0), (1.8, 13.2, .9), (11.0, 10.8, .8), (24.9, 16.4, 1.0), (29.2, 24.8, 1.0),
+       (27.6, 25.8, 1.1), (16.3, 25.6, 1.0), (23.4, 21.4, .9), (0.8, 24.6, 1.0), (8.6, 27.8, .9), (11.2, 28.6, 1.0)]
 for x, r, s in CON:
     if s: conifer(x, r, s * 1.35)
 for x, r, s in ((24.9, 2.8, 1.0), (11.4, 6.6, 1.1), (10.3, 5.2, .9), (3.1, 9.4, 1.0), (1.4, 10.6, .9), (1.2, 17.6, 1.0),
@@ -461,7 +466,7 @@ for x, r, f in ((13.6, 7.4, M_['flowerP']), (7.9, 9.6, M_['flowerY']), (10.6, 11
 # ---------------------------------------------------------------- luz, cielo y cámara
 sun = bpy.data.lights.new('sol', 'SUN'); sun.energy = 4.2; sun.color = (1, .95, .85); sun.angle = math.radians(3)
 so = bpy.data.objects.new('sol', sun); col.objects.link(so)
-so.rotation_euler = (Vector((.5, .5, -1)).to_track_quat('-Z', 'Y')).to_euler()
+so.rotation_euler = (Vector((.6, .15, -1)).to_track_quat('-Z', 'Y')).to_euler()
 world_ = bpy.data.worlds.new('cielo'); scene.world = world_; world_.use_nodes = True
 bg = world_.node_tree.nodes['Background']; bg.inputs[0].default_value = (.62, .74, .95, 1); bg.inputs[1].default_value = .9
 
@@ -477,6 +482,30 @@ scene.render.resolution_x = scene.render.resolution_y = RES; scene.render.resolu
 scene.view_settings.view_transform = 'AgX'; scene.view_settings.look = 'AgX - Punchy'
 scene.cycles.max_bounces = 4
 scene.render.filepath = OUT
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, '1-NO.blend'))
+if PIXEL:
+    # tamaño de juego: 480 px = 30 casillas de 16 px; sin filtro para píxeles nítidos
+    scene.cycles.filter_width = .01; scene.view_settings.view_transform = 'Standard'; scene.view_settings.look = 'None'
+    for i, o in enumerate(o for o in scene.objects if o.type == 'MESH'): o.pass_index = i + 1
+    vl = scene.view_layers[0]; vl.use_pass_diffuse_color = True; vl.use_pass_z = True; vl.use_pass_object_index = True
+    scene.use_nodes = True; nt = scene.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    rl = nt.nodes.new('CompositorNodeRLayers'); fo = nt.nodes.new('CompositorNodeOutputFile')
+    fo.base_path = PASSDIR = arg('--pases', '/tmp/no/pases'); fo.format.file_format = 'PNG'; fo.format.color_depth = '16'; fo.format.color_mode = 'RGBA'
+    fo.file_slots.clear()
+    for name, out, div in (('color', 'Image', 0), ('albedo', 'DiffCol', 0), ('prof', 'Depth', 300.), ('obj', 'IndexOB', 65535.)):
+        fo.file_slots.new(name); src = rl.outputs[out]
+        if div:
+            m_ = nt.nodes.new('CompositorNodeMath'); m_.operation = 'DIVIDE'; m_.inputs[1].default_value = div
+            nt.links.new(src, m_.inputs[0]); src = m_.outputs[0]
+        nt.links.new(src, fo.inputs[name])
+    comp = nt.nodes.new('CompositorNodeComposite'); nt.links.new(rl.outputs['Image'], comp.inputs[0])
+    for k in ('prof', 'obj'):
+        fo.file_slots[k].use_node_format = False; fo.file_slots[k].format.file_format = 'PNG'
+        fo.file_slots[k].format.color_mode = 'BW'; fo.file_slots[k].format.color_depth = '16'
+        fo.file_slots[k].format.color_management = 'OVERRIDE'; fo.file_slots[k].format.view_settings.view_transform = 'Standard'
+    for k in ('albedo', 'color'):
+        fo.file_slots[k].use_node_format = False; fo.file_slots[k].format.file_format = 'PNG'; fo.file_slots[k].format.color_mode = 'RGBA'
+        fo.file_slots[k].format.color_depth = '16'
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, '1-NO-pixel.blend' if PIXEL else '1-NO.blend'))
 bpy.ops.render.render(write_still=True)
 print('render', OUT)
