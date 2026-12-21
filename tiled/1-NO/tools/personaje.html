@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><canvas id="c" width="160" height="160"></canvas>
+<script type="module">
+// Extrae el personaje real de Alisio (hero-art.mjs). El juego lo dibuja a ×2; la herramienta
+// que llama a esta página lo reduce a 1:1 con vecino más próximo.
+import {drawHero} from '../../../hero-art.mjs';
+const g=document.getElementById('c').getContext('2d');g.imageSmoothingEnabled=false;
+drawHero(g,60,80,'playerdownidle0');
+window.done=document.getElementById('c').toDataURL('image/png');
+</script>

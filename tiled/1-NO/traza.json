@@ -1,0 +1,226 @@
+{
+ "ancho": 30,
+ "alto": 30,
+ "casilla": 16,
+ "escala_png": 41.8,
+ "terreno": [
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+  "MMMMMMMMMMMMMMgggggggMMMMMMMMM",
+  "MMMMMMMMMMggggggggggggggMMMMMM",
+  "MMMMMMMMMMggggggggppggggggMMMM",
+  "MMMMMMMMMCggggggggppggggggCCMM",
+  "MMMMMMMMMCgggggggggSSgggggCWWW",
+  "MMMMMMMMMMCCCCCCCCCSSCCCCCFFCC",
+  "ggggggggggCCCCCCCCCpppCCCCFFCC",
+  "ggggggggggggggCCggggppppggFFgg",
+  "ggggggggggggggggggggCpppCCFFCC",
+  "CCggggggggggggggCCCCpppCCCFFCC",
+  "CCggggCCCCCCCCCCCCCpppCCCCFFCC",
+  "CCggggCCCCCCCCCCggggppppCCFFCg",
+  "gggCCCCCCCCgggggCCCCCpppCWWWWg",
+  "gggCCCCCCCCCCCCCCCCpppCCCWWWWW",
+  "gggCCCCCCCCCCCCCCCCpppCCCRWWWW",
+  "CCCCppppppppppppppppCSSCggggCR",
+  "CCCCppppppppppppppppCSSCCCCCCC",
+  "CCCCpppppppppppppppppppCCCCCCC",
+  "ggggpppppppppppppppppggggggggg",
+  "ppppppppppppppppppppgggggggggg",
+  "ppppppppppppppppppSSgggggggggg",
+  "ppCCCCCCCCCCCCCCCCSSggCCCCCCCC",
+  "CCCCCCCCggggggggggSSggpppppppp",
+  "CCggggggggggggggggCSSCpppppppp",
+  "CCggggggggppppppppppSSppppppSS",
+  "gggggCCCCCppppppppppSSppppppSS",
+  "gggggCCCCCppppppppppSSppppppSS"
+ ],
+ "cota": [
+  "555555555555555555555555555555",
+  "555555555555555555555555555555",
+  "555555555555555555555555555555",
+  "555555555555554444444555555555",
+  "555555555544444444444444555555",
+  "555555555544444444444444445555",
+  "555555555444444444444444443355",
+  "555555555444444444433444443333",
+  "555555555533333333333333333333",
+  "333333333333333333333333333333",
+  "333333333333333333333333333333",
+  "333333333333333333332333223322",
+  "223333333333333322223332223322",
+  "332222222222222222222222223322",
+  "332222333322222222222222223321",
+  "222111111112222211112222211111",
+  "222111111111111111122222211111",
+  "222111111111111111111122211111",
+  "111111111111111111112112111121",
+  "111111111111111111111111111111",
+  "111111111111111111111111111111",
+  "111111111111111111111111111111",
+  "111111111111111111110011111111",
+  "111111111111111111000011111111",
+  "000000000000000000000000000000",
+  "000000000000000000000000000000",
+  "000000000000000000300300000000",
+  "000000000000000000000000000000",
+  "000000000000000000000000000000",
+  "000000000000000000000000000000"
+ ],
+ "puntos": {
+  "casa_superior": [
+   18,
+   5
+  ],
+  "primera_escalera": [
+   19,
+   7
+  ],
+  "senda_s_inicio": [
+   20,
+   9
+  ],
+  "senda_s_fin": [
+   21,
+   17
+  ],
+  "boca_mina": [
+   8,
+   17
+  ],
+  "caseta_izquierda": [
+   7,
+   21
+  ],
+  "caseta_derecha": [
+   13,
+   20
+  ],
+  "cascada_labio": [
+   26,
+   7
+  ],
+  "cascada_pie": [
+   26,
+   15
+  ],
+  "escalera_baja": [
+   18,
+   23
+  ],
+  "casa_baja_grande": [
+   25,
+   29
+  ],
+  "casa_baja_izquierda": [
+   17,
+   29
+  ]
+ },
+ "senda_vertices": {
+  "region": [
+   18,
+   9,
+   25,
+   17
+  ],
+  "vertices": [
+   [
+    19,
+    9
+   ],
+   [
+    20,
+    9
+   ],
+   [
+    20,
+    10
+   ],
+   [
+    20,
+    13
+   ],
+   [
+    20,
+    14
+   ],
+   [
+    20,
+    17
+   ],
+   [
+    21,
+    9
+   ],
+   [
+    21,
+    10
+   ],
+   [
+    21,
+    12
+   ],
+   [
+    21,
+    13
+   ],
+   [
+    21,
+    14
+   ],
+   [
+    21,
+    16
+   ],
+   [
+    21,
+    18
+   ],
+   [
+    22,
+    10
+   ],
+   [
+    22,
+    11
+   ],
+   [
+    22,
+    12
+   ],
+   [
+    22,
+    14
+   ],
+   [
+    22,
+    16
+   ],
+   [
+    22,
+    18
+   ],
+   [
+    23,
+    11
+   ],
+   [
+    23,
+    12
+   ],
+   [
+    23,
+    15
+   ],
+   [
+    23,
+    16
+   ],
+   [
+    23,
+    18
+   ]
+  ]
+ }
+}
