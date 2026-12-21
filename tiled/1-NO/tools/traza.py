@@ -83,6 +83,6 @@ P={'casa_superior':[18,5],'primera_escalera':[19,7],'senda_s_inicio':[20,9],'sen
    'cascada_pie':[26,15],'escalera_baja':[18,23],'casa_baja_grande':[25,29],'casa_baja_izquierda':[17,29]}
 WALK=set('gpS')
 out={'ancho':N,'alto':N,'casilla':16,'escala_png':1254/N,'terreno':[''.join(r) for r in T],'cota':[''.join(str(v) for v in r) for r in L],'puntos':P}
-out['senda_vertices']={'region':REG,'vertices':sorted(PV)}
+out['senda_vertices']={'region':REG,'vertices':sorted(PV),'eje':EJE}
 json.dump(out,open(os.path.join(ROOT,'traza.json'),'w'),ensure_ascii=False,indent=1)
 print('\n'.join(f'{i:2d} '+''.join(r) for i,r in enumerate(T)))
